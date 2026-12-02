@@ -19,6 +19,26 @@
     <meta name="twitter:image" content="https://sfuchs-de.github.io/profile5.jpg">
     <link rel="stylesheet" type="text/css" href="/css/main.css">
     <link rel="stylesheet" type="text/css" href="/css/refinements.css?v=20260730-tools">
+    <style>
+      .analytics-panel {
+        position: fixed; z-index: 10; bottom: max(1rem, env(safe-area-inset-bottom)); right: 1rem;
+        box-sizing: border-box; width: min(26rem, calc(100% - 2rem)); padding: .9rem 1rem;
+        max-height: calc(100dvh - 2rem); overflow: auto; color: #242424; background: #fff;
+        border: 1px solid #c8cdd5; border-radius: .5rem; box-shadow: 0 .2rem .8rem #0002;
+      }
+      .analytics-panel p { margin: 0 0 .65rem; font-size: .875rem; line-height: 1.45; }
+      .analytics-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+      .analytics-actions button {
+        min-height: 2.5rem; padding: .25rem .65rem; font: inherit; font-size: .875rem;
+        color: #242424; background: #fff; border: 1px solid #727b89; border-radius: .25rem;
+      }
+      .analytics-settings {
+        margin-top: .45rem; padding: .2rem 0; font: inherit; color: #345b9e;
+        background: none; border: 0; text-decoration: underline;
+      }
+      .analytics-actions button, .analytics-settings { cursor: pointer; }
+      .analytics-actions button:focus-visible, .analytics-settings:focus-visible { outline: 2px solid #345b9e; outline-offset: 2px; }
+    </style>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -284,7 +304,18 @@
 
     <footer>
       <p class="footer-disclaimer">Views are my own and do not necessarily reflect those of the Federal Reserve Bank of Atlanta or the Federal Reserve System.</p>
+      <button type="button" id="analytics-settings" class="analytics-settings" aria-controls="analytics-panel" aria-expanded="false" hidden>Analytics settings</button>
     </footer>
+
+    <aside id="analytics-panel" class="analytics-panel" aria-labelledby="analytics-heading" hidden>
+      <p id="analytics-heading"><strong>Optional site analytics</strong></p>
+      <p>With your permission, this homepage uses Google Analytics and analytics cookies to measure visits and where readers come from. You can change your choice in the footer. <a href="https://policies.google.com/technologies/partner-sites">How Google uses this data</a>.</p>
+      <div class="analytics-actions">
+        <button type="button" id="analytics-decline">Decline analytics</button>
+        <button type="button" id="analytics-allow">Allow analytics</button>
+      </div>
+    </aside>
+    <script src="/js/homepage-analytics.js" defer></script>
 
     <script>
       document.querySelectorAll('details[data-lazy-embed]').forEach(function (details) {
