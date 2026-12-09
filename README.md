@@ -11,7 +11,8 @@ The site presents current working papers, publications, policy work, work in pro
 - `Pictures/CV.pdf` — current CV
 - `research/` — paper and presentation files
 - `maritime-pressure/` — maritime-disruption dashboard, public aggregate data,
-  and the accompanying research draft; October 1, 2026 snapshot through August
-  2026, not a live data feed
+  and the published Policy Hub paper. The index uses dated snapshots, not a live
+  data feed. See the [dashboard's Methods tab](https://sfuchs-de.github.io/maritime-pressure/#view=methods)
+  for the latest release and source details.
 
 Research content and views are Simon Fuchs's own and do not necessarily reflect those of the Federal Reserve Bank of Atlanta or the Federal Reserve System.
