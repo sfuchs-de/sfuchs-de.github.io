@@ -18,10 +18,18 @@
   ];
 
   const DETOURS = [
-    { key: "hex_31929", short: "Bab el-Mandeb", label: "Bab el-Mandeb (+3,500 nm)" },
-    { key: "hex_40348", short: "Malacca",       label: "Malacca (+1,150 nm)" },
-    { key: "hex_14594", short: "Panama",        label: "Panama (+4,900 nm)" },
-    { key: "taiwan",    short: "Taiwan",        label: "Taiwan (+420 nm)" },
+    { key: "global_risk", short: "Global risk",    label: "Global detour severity (2,225 ocean cells)" },
+    { key: "hex_31929",   short: "Bab el-Mandeb",  label: "Bab el-Mandeb → Cape (+4,256 nm)" },
+    { key: "hex_40348",   short: "Malacca",        label: "Malacca → Sunda (+1,102 nm) / Lombok" },
+    { key: "hex_14594",   short: "Panama",         label: "Panama → Cape Horn (+8,645 nm)" },
+    { key: "taiwan",      short: "Taiwan",         label: "Taiwan → East of Taiwan (+174 nm)" },
+  ];
+
+  const HOP_CHOKES = [
+    { key: "suez",    short: "Suez",    label: "Suez–Bab el-Mandeb" },
+    { key: "malacca", short: "Malacca", label: "Malacca Strait" },
+    { key: "taiwan",  short: "Taiwan",  label: "Taiwan Strait" },
+    { key: "panama",  short: "Panama",  label: "Panama Canal" },
   ];
 
   function agendaHtml(activeIdx, subtitle = "") {
@@ -420,8 +428,8 @@
       end: 455,
       print: false,
       state: { mode: "global_network" },
-      mapHeading: `<span class="map-kicker">1,606 scheduled liner services &middot; 768 ports</span><span class="map-meta">Hover hubs for annual TEU</span>`,
-      legend: `<span class="legend-item"><i class="legend-line" style="background:#3333b3"></i>Scheduled trunk corridors</span><span class="legend-item"><i class="legend-swatch" style="background:#3333b3;border-radius:50%"></i>Hub port</span>`,
+      mapHeading: `<span class="map-kicker">1,606 scheduled liner services &middot; 4,817 legs &middot; 768 ports</span><span class="map-meta">Hover ports for TEU &amp; trade</span>`,
+      legend: `<span class="legend-item"><i class="legend-line" style="background:#64748b;opacity:.45"></i>Feeder (&lt;2M TEU)</span><span class="legend-item"><i class="legend-line" style="background:#3b42c4"></i>Regional</span><span class="legend-item"><i class="legend-line" style="background:#1e1f85;height:4px"></i>Trunk (&gt;55M TEU)</span>`,
       copy: `
         <ul class="bq-list split-scale">
           <li><strong>Data:</strong> containership registry and schedules (<strong>1,606 services</strong>, <strong>5,245 ships</strong>, <strong>768 ports</strong>) plus <strong>$5.8T</strong> BACI container trade.</li>
@@ -444,13 +452,13 @@
       start: 455,
       end: 495,
       state: { mode: "irina_rotation" },
-      mapHeading: `<span class="map-kicker">Example rotation: MSC Irina (China &rarr; Spain)</span><span class="map-meta">Consecutive calls build directed supply legs</span>`,
-      legend: `<span class="legend-item"><i class="legend-line" style="background:#b22c2c"></i>MSC Irina loop</span><span class="legend-item"><i class="legend-swatch" style="background:#3333b3;border-radius:50%"></i>Scheduled port call</span>`,
+      mapHeading: `<span class="map-kicker">Actual rotation: Premier Alliance/MSC MD5/Jade (13 legs)</span><span class="map-meta">Hover port calls for annual slots</span>`,
+      legend: `<span class="legend-item"><i class="legend-line" style="background:#b22c2c"></i>MSC Irina / MD5 loop</span><span class="legend-item"><i class="legend-swatch" style="background:#3333b3;border-radius:50%"></i>Scheduled port call</span><span class="legend-item"><i class="legend-line" style="background:#94a3b8;opacity:.5"></i>Other 1,605 services</span>`,
       copy: `
         <ul class="bq-list split-scale">
-          <li><strong>Example: <em>MSC Irina</em></strong> sails a multi-stop Asia–Mediterranean rotation: Shanghai &rarr; Ningbo &rarr; Yantian &rarr; Singapore &rarr; Suez &rarr; Algeciras &rarr; Valencia.</li>
-          <li>Summing vessel capacity <span data-math="\\times"></span> annual sailings across all 1,606 loops yields <strong>2.07 bn TEU/yr</strong> in leg-level offered slots <span class="c-red" data-math="T_e"></span> across 4,817 port pairs.</li>
-          <li>Press <strong>&rarr;</strong> to assign BACI trade flows onto the network and locate chokepoint bottlenecks.</li>
+          <li><strong>Example: <em>MSC Irina</em> (MD5/Jade)</strong> sails a 13-leg closed loop: Qingdao &rarr; Busan &rarr; Shanghai &rarr; Yantian &rarr; Singapore &rarr; Vizhinjam &rarr; Sines &rarr; Valencia &rarr; Gioia Tauro &rarr; back to Asia.</li>
+          <li>Summing vessel capacity <span data-math="\\times"></span> annual sailings across all <strong>1,606 loops</strong> yields <strong>2.07 bn TEU/yr</strong> across 4,817 port pairs (10,457 ocean hex segments).</li>
+          <li>Press <strong>&rarr;</strong> to assign $5.8T BACI trade flows onto the network and locate chokepoint bottlenecks.</li>
         </ul>
       `,
     },
@@ -464,13 +472,13 @@
       start: 495,
       end: 535,
       state: { mode: "chokepoint_flows" },
-      mapHeading: `<span class="map-kicker">67.7% of world container traffic crosses eight chokepoints</span><span class="map-meta">Hover chokepoints for detail</span>`,
-      legend: `<span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>Major chokepoint</span><span class="legend-item"><i class="legend-line" style="background:#3333b3;opacity:.6"></i>Routed container lanes</span>`,
+      mapHeading: `<span class="map-kicker">67.7% of world container traffic crosses eight chokepoints</span><span class="map-meta">Hover chokepoints for $B &amp; slots</span>`,
+      legend: `<span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>Major chokepoint (routed $)</span><span class="legend-item"><i class="legend-line" style="background:#142473;height:4px"></i>High-value trade lanes</span>`,
       copy: `
         <ul class="bq-list split-scale">
-          <li><strong>Trade &amp; traffic (demand):</strong> assign BACI 2023 container trade onto actual schedules subject to slot capacity (<span class="c-blue" data-math="F_e \\le T_e"></span>).</li>
+          <li><strong>Trade &amp; traffic (demand):</strong> assign BACI 2023 container trade ($5.8T) onto actual schedules subject to slot capacity (<span class="c-blue" data-math="F_e \\le T_e"></span>).</li>
           <li>Route weights yield country-lane exposure <span class="c-blue" data-math="\\Xi^X_{m,e}"></span> and fit held-out U.S. shipment records.</li>
-          <li><strong>67.7% of world container traffic</strong> crosses just eight maritime chokepoints.</li>
+          <li><strong>67.7% of world container traffic</strong> crosses just eight maritime chokepoints — led by Taiwan Strait ($1.88T) and Malacca ($1.61T).</li>
         </ul>
       `,
     },
@@ -530,35 +538,52 @@
     {
       key: "8/eez-irina",
       slideId: "fact2",
-      layout: "prose",
-      canvas: false,
+      layout: "split",
+      canvas: true,
       title: "Fact 2: Routing through foreign waters",
       label: "Fact 2 · MSC Irina EEZs",
       start: 600,
       end: 645,
-      print: false,
+      state: { mode: "irina_eez_live" },
+      renderMapHeading: (st) => {
+        const isBlocs = (st.eezView || "own_foreign") === "blocs";
+        return `<span class="map-kicker">MSC Irina (162 cells) &middot; ${isBlocs ? "UN Political Blocs" : "Own vs. Foreign EEZs"}</span><span class="map-meta">Hover any cell for sovereign</span>`;
+      },
+      renderLegend: (st) => {
+        const isBlocs = (st.eezView || "own_foreign") === "blocs";
+        return isBlocs
+          ? `<span class="legend-item"><i class="legend-swatch" style="background:#1e40af;border-radius:50%"></i>Own EEZ (16)</span><span class="legend-item"><i class="legend-swatch" style="background:#007a72;border-radius:50%"></i>Same UN bloc (23)</span><span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>Opposing bloc (105)</span><span class="legend-item"><i class="legend-swatch" style="background:#94a3b8;border-radius:50%"></i>High seas (18)</span>`
+          : `<span class="legend-item"><i class="legend-swatch" style="background:#1e40af;border-radius:50%"></i>Own EEZ (16)</span><span class="legend-item"><i class="legend-swatch" style="background:#c2410c;border-radius:50%"></i>Foreign EEZ (128)</span><span class="legend-item"><i class="legend-swatch" style="background:#64748b;border-radius:50%"></i>High seas (18)</span>`;
+      },
       renderCopy: (st) => {
-        const v = st.eezView || "own_foreign";
+        const isBlocs = (st.eezView || "own_foreign") === "blocs";
         return `
-          <div class="view-bar">
-            <ul class="bq-list tight" style="margin:0">
-              <li style="margin:0">Overlay <em>MSC Irina</em> (China &rarr; Spain) on coastal <strong>Exclusive Economic Zones (EEZs)</strong>:</li>
-            </ul>
-            <div class="view-tabs">
-              <button class="view-tab ${v === "own_foreign" ? "active" : ""}" data-eez="own_foreign">Own / Foreign / High Seas</button>
-              <button class="view-tab ${v === "blocs" ? "active" : ""}" data-eez="blocs">UN Political Blocs</button>
-            </div>
-          </div>
-          <div class="fig-stage">
-            <img class="fig-img" style="max-height:440px" src="assets/figs/${v === "own_foreign" ? "irina_eez_own.png" : "irina_eez_pol.png"}" alt="MSC Irina EEZ routing">
-          </div>
-          <ul class="bq-list tight">
-            <li><strong>Coastal transit:</strong> most of the voyage sails inside <strong>foreign EEZs</strong> rather than the open high seas.</li>
-            <li><strong>Political alignment:</strong> UN voting blocs (Bailey et al., 2017) show long stretches through opposing countries' waters.</li>
+          <ul class="bq-list split-scale">
+            <li>Overlay <em>MSC Irina</em> (Yantian &rarr; Singapore &rarr; Vizhinjam &rarr; Sines &rarr; Valencia) onto coastal <strong>Exclusive Economic Zones (EEZs)</strong> across <strong>162</strong> 100-km ocean cells.</li>
+            <li><strong>Coastal transit:</strong> <strong>79%</strong> of the voyage sails inside <strong>20 foreign countries' EEZs</strong> rather than open high seas.</li>
+            <li><strong>Political alignment (Bailey et al., 2017):</strong> <strong>65%</strong> of cells cross waters of an opposing UN voting bloc.</li>
           </ul>
+          <div class="kpi-strip">
+            ${
+              isBlocs
+                ? `<div class="kpi-box"><div class="kpi-label">Opposing bloc</div><div class="kpi-num c-red">64.8%</div></div>
+                   <div class="kpi-box"><div class="kpi-label">Same bloc</div><div class="kpi-num c-teal">14.2%</div></div>
+                   <div class="kpi-box"><div class="kpi-label">Own / High seas</div><div class="kpi-num c-blue">21.0%</div></div>`
+                : `<div class="kpi-box"><div class="kpi-label">Foreign EEZ</div><div class="kpi-num c-red">79.0%</div></div>
+                   <div class="kpi-box"><div class="kpi-label">Own EEZ</div><div class="kpi-num c-blue">9.9%</div></div>
+                   <div class="kpi-box"><div class="kpi-label">High seas</div><div class="kpi-num" style="color:#475569">11.1%</div></div>`
+            }
+          </div>
         `;
       },
-      bindCopy: (root, st, { updateInteractive }) => {
+      renderControls: (st) => {
+        const v = st.eezView || "own_foreign";
+        return `<div class="ctrl-card"><span class="ctrl-label">Color cells by:</span><span class="ctrl-group">
+          <button class="ctrl-btn ${v === "own_foreign" ? "active" : ""}" data-eez="own_foreign">Own / Foreign / High Seas</button>
+          <button class="ctrl-btn ${v === "blocs" ? "active is-red" : ""}" data-eez="blocs">UN Political Blocs</button>
+        </span></div>`;
+      },
+      bindControls: (root, st, { updateInteractive }) => {
         root.querySelectorAll("[data-eez]").forEach((b) => {
           b.onclick = () => updateInteractive({ eezView: b.dataset.eez });
         });
@@ -598,10 +623,17 @@
       end: 755,
       state: { mode: "detour_lab" },
       renderMapHeading: (st) => {
-        const d = DETOURS.find((x) => x.key === (st.detourFocus || "hex_31929")) || DETOURS[0];
-        return `<span class="map-kicker">Interactive detour preview: ${d.label}</span><span class="map-meta">Click straits below to compare bypasses</span>`;
+        const cur = st.detourFocus || "global_risk";
+        const d = DETOURS.find((x) => x.key === cur) || DETOURS[0];
+        return `<span class="map-kicker">${d.label}</span><span class="map-meta">${cur === "global_risk" ? "Hover cells for $B & detour %" : "Exact 100-km ocean-graph Dijkstra bypass"}</span>`;
       },
-      legend: `<span class="legend-item"><i class="legend-line dashed" style="color:#b22c2c"></i>Closed passage</span><span class="legend-item"><i class="legend-line" style="background:#007a72"></i>Bypass route</span>`,
+      renderLegend: (st) => {
+        const cur = st.detourFocus || "global_risk";
+        if (cur === "global_risk") {
+          return `<span class="legend-item"><i class="legend-swatch" style="background:#64748b;border-radius:50%"></i>&lt;8% detour</span><span class="legend-item"><i class="legend-swatch" style="background:#0d9488;border-radius:50%"></i>8–30%</span><span class="legend-item"><i class="legend-swatch" style="background:#d97706;border-radius:50%"></i>30–100%</span><span class="legend-item"><i class="legend-swatch" style="background:#b91c1c;border-radius:50%"></i>&gt;100%</span>`;
+        }
+        return `<span class="legend-item"><i class="legend-line dashed" style="color:#b22c2c"></i>Closed baseline</span><span class="legend-item"><i class="legend-line" style="background:#007a72"></i>Dijkstra bypass</span>${cur === "hex_40348" ? `<span class="legend-item"><i class="legend-line dashed" style="color:#b45309"></i>Lombok</span>` : ""}`;
+      },
       copy: `
         <ul class="bq-list split-scale" style="margin-bottom:6px">
           <li>Close one 100-km ocean cell <span data-math="g"></span> at a time and measure sea-distance detour <span data-math="\\Delta_{r,g}^{\\mathrm{geo}}=(d_r^g-d_r^0)/d_r^0"></span>:</li>
@@ -610,18 +642,18 @@
           <img class="fig-img" style="max-height:335px" src="assets/figs/fact3_scatter.png" alt="Fact 3 traffic vs detour scatter">
         </div>
         <ul class="bq-list split-scale">
-          <li><strong>13&times; higher long-detour risk</strong> near chokepoints; similar traffic yields short detours at Taiwan vs. long ones at Malacca &amp; Panama.</li>
+          <li><strong>13&times; higher long-detour risk</strong> near chokepoints; similar traffic yields short detours at Taiwan (+4%) vs. massive ones at Malacca (+236%) &amp; Panama (+642%).</li>
         </ul>
       `,
       renderControls: (st) => {
-        const cur = st.detourFocus || "hex_31929";
-        return `<div class="ctrl-card"><span class="ctrl-label">Preview bypass:</span><span class="ctrl-group">${DETOURS.map(
+        const cur = st.detourFocus || "global_risk";
+        return `<div class="ctrl-card"><span class="ctrl-label">View:</span><span class="ctrl-group">${DETOURS.map(
           (d) => `<button class="ctrl-btn ${cur === d.key ? "active is-teal" : ""}" data-detour="${d.key}">${d.short}</button>`
         ).join("")}</span></div>`;
       },
       bindControls: (root, st, { updateInteractive }) => {
         root.querySelectorAll("[data-detour]").forEach((b) => {
-          b.onclick = () => updateInteractive({ detourFocus: b.dataset.detour });
+          b.onclick = () => updateInteractive({ detourFocus: b.dataset.detour }, { animateCamera: true });
         });
       },
     },
@@ -636,8 +668,17 @@
       start: 755,
       end: 825,
       state: { mode: "loops_hops" },
-      mapHeading: `<span class="map-kicker">Share of world vessel slots within 3 calls of each chokepoint</span><span class="map-meta">Hover chokepoints for detail</span>`,
-      legend: `<span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>Chokepoint (3-call slot share)</span><span class="legend-item"><i class="legend-line" style="background:#3333b3;opacity:.6"></i>Liner rotations</span>`,
+      renderMapHeading: (st) => {
+        const rm = window.REAL_MARITIME;
+        const hk = st.hopChoke || "suez";
+        const hm = st.hopMax != null ? Number(st.hopMax) : 3;
+        const hs = rm && rm.hop_summary && rm.hop_summary[hk];
+        const pct = hs ? hs[`h${hm}`].toFixed(1) : "25.1";
+        const name = hs ? hs.name : "Suez–Bab el-Mandeb";
+        const waveLbl = hm === 0 ? "direct crossing" : `within ${hm} rotation call${hm > 1 ? "s" : ""}`;
+        return `<span class="map-kicker">${name}: ${pct}% of world slots ${waveLbl}</span><span class="map-meta">1,606 circular services</span>`;
+      },
+      legend: `<span class="legend-item"><i class="legend-line" style="background:#B84F49;height:3.5px"></i>Direct (0)</span><span class="legend-item"><i class="legend-line" style="background:#D67E2C;height:3px"></i>+1 call</span><span class="legend-item"><i class="legend-line" style="background:#1C7392;height:3px"></i>+2 calls</span><span class="legend-item"><i class="legend-line" style="background:#5C97B8;height:3px"></i>+3 calls</span>`,
       copy: `
         <ul class="bq-list split-scale" style="margin-bottom:8px">
           <li><strong>Ships sail multi-stop loops</strong> linking distant ports — placing chokepoints at the hub of global shipping capacity.</li>
@@ -650,6 +691,28 @@
           <li><strong>High connectivity:</strong> <strong>25–43%</strong> of world slots sit within 3 calls of Suez, Malacca, or Taiwan (vs. <strong>0.24%</strong> median).</li>
         </ul>
       `,
+      renderControls: (st) => {
+        const hk = st.hopChoke || "suez";
+        const hm = st.hopMax != null ? Number(st.hopMax) : 3;
+        const chokeBtns = HOP_CHOKES.map(
+          (c) => `<button class="ctrl-btn ${hk === c.key ? "active is-red" : ""}" data-hop-choke="${c.key}">${c.short}</button>`
+        ).join("");
+        const waveBtns = [0, 1, 2, 3].map(
+          (w) => `<button class="ctrl-btn ${hm === w ? "active" : ""}" data-hop-max="${w}">${w === 0 ? "Direct" : w === 1 ? "≤1 call" : `≤${w} calls`}</button>`
+        ).join("");
+        return `
+          <div class="ctrl-card"><span class="ctrl-label">Passage:</span><span class="ctrl-group">${chokeBtns}</span></div>
+          <div class="ctrl-card"><span class="ctrl-label">Wave:</span><span class="ctrl-group">${waveBtns}</span></div>
+        `;
+      },
+      bindControls: (root, st, { updateInteractive }) => {
+        root.querySelectorAll("[data-hop-choke]").forEach((b) => {
+          b.onclick = () => updateInteractive({ hopChoke: b.dataset.hopChoke });
+        });
+        root.querySelectorAll("[data-hop-max]").forEach((b) => {
+          b.onclick = () => updateInteractive({ hopMax: Number(b.dataset.hopMax) });
+        });
+      },
     },
 
     // =======================================================================
@@ -1190,7 +1253,7 @@
       title: "Shipping supply multiplies losses & flips rankings",
       label: "1,055 cell closures",
       start: 1675,
-      end: 1730,
+      end: 1715,
       copy: `
         <ul class="bq-list tight" style="margin-bottom:6px">
           <li>World welfare losses from closing one 100-km ocean cell at a time (<strong>1,055 closures</strong>):</li>
@@ -1205,6 +1268,67 @@
         </ul>
       `,
     },
+    {
+      key: "24/closure-map",
+      slideId: "closure_map",
+      layout: "split",
+      canvas: true,
+      title: "Global closure risk: 912 solved ocean-cell counterfactuals",
+      label: "912-cell risk map",
+      start: 1715,
+      end: 1750,
+      state: { mode: "closures_912_map" },
+      renderMapHeading: (st) => {
+        const isGE = (st.closureMode || "full_ge") === "full_ge";
+        return `<span class="map-kicker">912 solved ocean closures &middot; ${isGE ? "Full multi-stop GE (World EV)" : "Direct PE sailing detour (S)"}</span><span class="map-meta">Hover cells for S / F / C split</span>`;
+      },
+      legend: `<span class="legend-item"><i class="legend-swatch" style="background:#0284c7;border-radius:50%"></i>$15–50B</span><span class="legend-item"><i class="legend-swatch" style="background:#d97706;border-radius:50%"></i>$50–150B</span><span class="legend-item"><i class="legend-swatch" style="background:#dc2626;border-radius:50%"></i>$350–800B</span><span class="legend-item"><i class="legend-swatch" style="background:#991b1b;border-radius:50%"></i>&gt;$800B</span>`,
+      renderCopy: (st) => {
+        const isGE = (st.closureMode || "full_ge") === "full_ge";
+        const rows = [
+          { name: "Bab el-Mandeb", pe: 153.2, ge: 1081.2 },
+          { name: "Malacca",       pe: 202.8, ge: 1030.8 },
+          { name: "Gibraltar",     pe: 194.4, ge: 981.4  },
+          { name: "Panama",        pe: 84.2,  ge: 577.7  },
+        ].sort((a, b) => (isGE ? b.ge - a.ge : b.pe - a.pe));
+        const maxVal = 1100;
+        const bars = rows.map((r, i) => {
+          const val = isGE ? r.ge : r.pe;
+          const pct = Math.max(4, (val / maxVal) * 100).toFixed(1);
+          const col = isGE ? "#b22c2c" : "#007a72";
+          const valTxt = val >= 1000 ? `$${(val / 1000).toFixed(2)}T` : `$${Math.round(val)}B`;
+          return `
+            <div class="tufte-row ${i === 0 ? "is-active" : ""}">
+              <span>${i + 1}. ${r.name}</span>
+              <div class="tufte-track"><div class="tufte-fill" style="width:${pct}%;background:${col}"></div></div>
+              <span class="tufte-val" style="color:${col}">${valTxt}</span>
+            </div>
+          `;
+        }).join("");
+        return `
+          <ul class="bq-list split-scale" style="margin-bottom:8px">
+            <li>Every circle is a solved <strong>100-km ocean cell closure</strong> from the quantitative model (shared dollar scale).</li>
+            <li>Toggle below to watch shipping supply <strong>multiply losses 5–7&times;</strong> and lift <strong>Bab el-Mandeb</strong> to #1.</li>
+          </ul>
+          <div class="tufte-panel">
+            <div class="tufte-panel-title">Top 4 closures (${isGE ? "Full multi-stop GE" : "Direct PE detour S"})</div>
+            ${bars}
+          </div>
+        `;
+      },
+      renderControls: (st) => {
+        const cur = st.closureMode || "full_ge";
+        return `<div class="ctrl-card"><span class="ctrl-label">Model:</span><span class="ctrl-group">
+          <button class="ctrl-btn ${cur === "pe_direct" ? "active is-teal" : ""}" data-cmode="pe_direct">1. Direct PE detour (S)</button>
+          <button class="ctrl-btn ${cur === "full_ge" ? "active is-red" : ""}" data-cmode="full_ge">2. Full multi-stop GE</button>
+        </span></div>`;
+      },
+      bindControls: (root, st, { updateInteractive }) => {
+        root.querySelectorAll("[data-cmode]").forEach((b) => {
+          b.onclick = () => updateInteractive({ closureMode: b.dataset.cmode });
+        });
+      },
+    },
 
     {
       key: "25/chokepoint-ladder",
@@ -1213,13 +1337,13 @@
       canvas: true,
       title: "Interactive counterfactual explorer: 4 chokepoints × 4 rungs",
       label: "Certified FLW ladder",
-      start: 1730,
+      start: 1750,
       end: 1820,
       state: { mode: "welfare_choropleth" },
       renderMapHeading: (st) => {
         const scenObj = SCENARIOS.find((s) => s.key === st.scenario) || SCENARIOS[0];
         const rungObj = RUNGS.find((r) => r.key === st.rung) || RUNGS[3];
-        return `<span class="map-kicker">${scenObj.label} closure &middot; ${rungObj.label}</span><span class="map-meta">Hover any country for certified FLW welfare loss</span>`;
+        return `<span class="map-kicker">${scenObj.label} closure &middot; ${rungObj.label}</span><span class="map-meta">Hover countries · real lanes &amp; bypass</span>`;
       },
       legend: `
         <span class="legend-item"><i class="legend-swatch" style="background:#d5f0ed"></i>Gain</span>
@@ -1328,8 +1452,8 @@
       start: 1885,
       end: 1945,
       state: { mode: "taiwan_blockade" },
-      mapHeading: `<span class="map-kicker">Selective Taiwan blockade (China-related cargo exempt)</span><span class="map-meta">Hover countries for incidence</span>`,
-      legend: `<span class="legend-item"><i class="legend-swatch" style="background:#b91c1c"></i>Taiwan (−10.8 pp)</span><span class="legend-item"><i class="legend-swatch" style="background:#d5f0ed"></i>China (exempt gain)</span><span class="legend-item"><i class="legend-line" style="background:#3333b3"></i>Diverted trunk</span>`,
+      mapHeading: `<span class="map-kicker">Selective Taiwan blockade (real East Asian shipping web)</span><span class="map-meta">Hover countries or hub ports</span>`,
+      legend: `<span class="legend-item"><i class="legend-swatch" style="background:#b91c1c"></i>Taiwan (−10.8 pp)</span><span class="legend-item"><i class="legend-line" style="background:#007a72"></i>China-exempt lanes</span><span class="legend-item"><i class="legend-line" style="background:#3333b3"></i>East-of-Taiwan bypass</span>`,
       copy: `
         <ul class="bq-list split-scale" style="margin-bottom:6px">
           <li><strong>Selective Taiwan blockade</strong> (non-Chinese cargo barred near Taiwan; China-related cargo exempt):</li>

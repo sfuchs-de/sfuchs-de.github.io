@@ -250,9 +250,9 @@
       }
     }
 
-    function updateInteractive(patch) {
+    function updateInteractive(patch, opts = {}) {
       Object.assign(interactiveState, patch);
-      refreshInteractiveView({ immediateCamera: true });
+      refreshInteractiveView({ immediateCamera: !opts.animateCamera });
     }
 
     function goToKey(key) {

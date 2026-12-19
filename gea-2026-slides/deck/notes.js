@@ -33,6 +33,7 @@ window.DECK_NOTES = {
   "22/redsea-events": "Untargeted Panjiva rerouting and U.S. Census freight event studies: full multi-stop GE matches both and passes Adao–Costinot–Donaldson (2025) J-tests; fixed freight is strongly rejected.",
   "23/redsea-summary": "Paired micro DiD summary comparing Data vs. Full model (eps^S=3, p=0.51, 0.16) vs. Elastic Markovian (eps^S=19) and A&A fixed link q_e (both rejected, p<=0.017). Click tabs 1 -> 2 -> 3 to step cleanly.",
   "24/global-closures": "Closing 1,055 ocean cells one by one: shipping supply multiplies losses >5x and reverses rankings — Bab el-Mandeb and Malacca top $1T, and multi-stop loops lift Panama 6x.",
+  "24/closure-map": "Live interactive map of all 912 solved ocean-hex closures: toggle between Direct PE detour (S) and Full multi-stop GE to watch Bab el-Mandeb and Malacca overtake Gibraltar and surge past $1T. Hover any high-impact cell for the exact S / F / C decomposition.",
   "25/chokepoint-ladder": "Interactive 4-chokepoint x 4-model-rung certified equilibrium explorer. Click any chokepoint or rung to update both the Tufte bars and the 241-country welfare choropleth live.",
   "26/decomposition": "Shapley decomposition for U.S. and China: shared fleets and multi-stop loops account for over 90% of freight losses, while port congestion relief offsets roughly half.",
   "27/taiwan-blockade": "Selective Taiwan blockade (China-related cargo exempt): Taiwan loses 10.8 pp while China gains modestly from substitution.",

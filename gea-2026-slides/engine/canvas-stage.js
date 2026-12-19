@@ -156,6 +156,7 @@
       worldProject,
       fitBounds,
       project: projectToScreen,
+      getCamera: () => camera,
       applyCamera: applyCameraTransform,
       resetScreen: resetScreenTransform,
       roundedRectPath,
@@ -437,6 +438,8 @@
         color = "#111827",
         halo = "#ffffff",
         pill = false,
+        pillStroke = "rgba(178,44,44,0.35)",
+        pillFill = "rgba(255,255,255,0.95)",
       } = {}) {
         const [x, y] = projectToScreen(lonLat);
         ctx.save();
@@ -451,9 +454,9 @@
           const h = size + 9;
           const px = align === "right" ? tx - w + 7 : align === "center" ? tx - w / 2 : tx - 7;
           roundedRectPath(ctx, px, ty - h / 2, w, h, 4);
-          ctx.fillStyle = "rgba(255,255,255,0.95)";
+          ctx.fillStyle = pillFill;
           ctx.fill();
-          ctx.strokeStyle = "rgba(178,44,44,0.35)";
+          ctx.strokeStyle = pillStroke;
           ctx.lineWidth = 1;
           ctx.stroke();
         } else if (halo) {
