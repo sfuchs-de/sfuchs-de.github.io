@@ -1,0 +1,1021 @@
+/* ==========================================================================
+   bq-atlas-slides — Light Minimalist Academic Theme (BQ / Treb Beamer style)
+   Pure white canvas, BQBlue (#3333b3), crisp blue-dot lists, KaTeX math,
+   persistent interactive HTML5 Canvas, whisper-quiet presentation chrome.
+   ========================================================================== */
+
+:root {
+  --bq-bg: #ffffff;
+  --bq-ink: #111827;
+  --bq-ink-soft: #334155;
+  --bq-muted: #64748b;
+  --bq-faint: #94a3b8;
+  --bq-hairline: #e2e8f0;
+  --bq-surface: #f8fafc;
+  --bq-blue: #3333b3;       /* Exact match to Beamer BQBlue rgb(.2,.2,.7) */
+  --bq-blue-soft: #eef0fb;
+  --bq-red: #b22c2c;        /* Exact match to Beamer BQRed */
+  --bq-red-soft: #fdf2f2;
+  --bq-teal: #007a72;       /* Exact match to Beamer BQTeal */
+  --bq-teal-soft: #effaf9;
+  --bq-amber: #b45309;      /* Exact match to Beamer BQAmber */
+  --bq-amber-soft: #fef9ee;
+  --font-sans: "Helvetica Neue", Helvetica, "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --stage-w: 1600px;
+  --stage-h: 900px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: #f1f5f9;
+  color: var(--bq-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+}
+
+/* Centered 16:9 stage scaled smoothly to any viewport */
+#viewport {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eef2f6;
+}
+
+.bq-stage {
+  position: relative;
+  width: var(--stage-w);
+  height: var(--stage-h);
+  background: var(--bq-bg);
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05);
+  overflow: hidden;
+  transform-origin: center center;
+  user-select: text;
+}
+
+.bq-stage.no-transition,
+.bq-stage.no-transition * {
+  transition: none !important;
+}
+
+body.is-fullscreen #viewport {
+  background: #ffffff;
+}
+
+body.is-fullscreen .bq-stage {
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   Persistent Live HTML5 Canvas Layer
+   ========================================================================== */
+#atlas {
+  position: absolute;
+  inset: 0;
+  width: 1600px;
+  height: 900px;
+  display: block;
+  z-index: 1;
+  transition: opacity 380ms var(--ease);
+  cursor: default;
+}
+
+.bq-stage[data-canvas="hidden"] #atlas {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bq-stage[data-canvas="visible"] #atlas {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ==========================================================================
+   Slide Content Regions
+   ========================================================================== */
+.slide-header {
+  position: absolute;
+  top: 44px;
+  left: 68px;
+  right: 68px;
+  z-index: 4;
+  pointer-events: none;
+  transition: opacity 240ms var(--ease);
+}
+
+.slide-title {
+  margin: 0;
+  font-size: 46px;
+  line-height: 1.16;
+  font-weight: 400;
+  letter-spacing: -0.014em;
+  color: var(--bq-blue);
+}
+
+.slide-subtitle {
+  margin: 8px 0 0;
+  font-size: 21px;
+  line-height: 1.35;
+  font-weight: 400;
+  color: var(--bq-muted);
+}
+
+.bq-stage[data-layout="title"] .slide-header {
+  display: none;
+}
+
+.slide-copy {
+  position: absolute;
+  z-index: 4;
+  transition: opacity 240ms var(--ease), transform 280ms var(--ease);
+}
+
+.slide-copy.is-transitioning {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+/* Layout: Title slide (pure minimalist BQ Beamer title) */
+.bq-stage[data-layout="title"] .slide-copy {
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 72px 110px 96px;
+  text-align: center;
+}
+
+/* Layout: Pure Prose / Equations slide (Beamer 12pt proportion on 1600x900) */
+.bq-stage[data-layout="prose"] .slide-copy {
+  top: 132px;
+  left: 68px;
+  right: 72px;
+  bottom: 72px;
+}
+
+/* Layout: Split (Left crisp BQ prose + Right persistent interactive canvas) */
+.bq-stage[data-layout="split"] .slide-copy {
+  top: 132px;
+  left: 68px;
+  width: 572px;
+  bottom: 74px;
+}
+
+/* Layout: Wide Map Stage + compact overlay */
+.bq-stage[data-layout="stage"] .slide-copy {
+  top: 124px;
+  left: 68px;
+  width: 470px;
+  bottom: 84px;
+}
+
+/* ==========================================================================
+   Title Slide Typography
+   ========================================================================== */
+.bq-title-main {
+  margin: 0;
+  max-width: 1120px;
+  font-size: 56px;
+  line-height: 1.18;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  color: var(--bq-blue);
+}
+
+.bq-title-authors {
+  margin: 56px 0 0;
+  display: flex;
+  gap: 72px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.bq-author-name {
+  font-size: 27px;
+  font-weight: 400;
+  color: var(--bq-ink);
+}
+
+.bq-author-affil {
+  margin-top: 6px;
+  font-size: 19px;
+  color: var(--bq-muted);
+}
+
+.bq-title-venue {
+  margin-top: 52px;
+  font-size: 23px;
+  color: var(--bq-ink-soft);
+}
+
+.bq-title-footnote {
+  position: absolute;
+  left: 68px;
+  right: 68px;
+  bottom: 58px;
+  font-size: 15px;
+  color: var(--bq-faint);
+  text-align: center;
+}
+
+/* ==========================================================================
+   BQ / Treb Blue-Dot Lists & Typography
+   ========================================================================== */
+.bq-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bq-list > li {
+  position: relative;
+  padding-left: 28px;
+  margin-bottom: 30px;
+  font-size: 29px;
+  line-height: 1.38;
+  color: var(--bq-ink);
+}
+
+.bq-list.compact > li {
+  margin-bottom: 20px;
+  font-size: 26px;
+  line-height: 1.36;
+}
+
+.bq-list.split-scale > li {
+  margin-bottom: 18px;
+  font-size: 24px;
+  line-height: 1.38;
+}
+
+/* Treb-style flat BQBlue round dot */
+.bq-list > li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0.56em;
+  width: 8.5px;
+  height: 8.5px;
+  border-radius: 50%;
+  background: var(--bq-blue);
+  transform: translateY(-50%);
+}
+
+.bq-sub {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.bq-sub > li {
+  position: relative;
+  padding-left: 24px;
+  margin-bottom: 11px;
+  font-size: 24px;
+  line-height: 1.38;
+  color: var(--bq-ink);
+}
+
+.bq-list.split-scale .bq-sub > li {
+  font-size: 21px;
+  line-height: 1.38;
+  margin-bottom: 9px;
+}
+
+/* Smaller BQBlue dot for nested items */
+.bq-sub > li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0.56em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bq-blue);
+  transform: translateY(-50%);
+}
+
+/* Clean BQBlue numbered list */
+.bq-enum {
+  list-style: none;
+  counter-reset: bq-enum;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.bq-enum > li {
+  counter-increment: bq-enum;
+  position: relative;
+  padding-left: 34px;
+  margin-bottom: 11px;
+  font-size: 24px;
+  line-height: 1.38;
+}
+
+.bq-enum > li::before {
+  content: counter(bq-enum) ".";
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--bq-blue);
+  font-weight: 500;
+}
+
+/* Stepped reveals inside a single prose slide */
+.bq-dim {
+  opacity: 0.16;
+  transition: opacity 280ms var(--ease);
+}
+
+.bq-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Semantic inline emphasis matching Beamer semantic_colors.tex */
+.c-blue  { color: var(--bq-blue); }
+.c-red   { color: var(--bq-red); }
+.c-teal  { color: var(--bq-teal); }
+.c-amber { color: var(--bq-amber); }
+.c-muted { color: var(--bq-muted); }
+
+/* ==========================================================================
+   KaTeX Equation Blocks
+   ========================================================================== */
+.bq-eq {
+  margin: 22px 0 24px;
+  padding: 16px 24px;
+  text-align: center;
+  font-size: 29px;
+}
+
+.bq-eq.boxed {
+  border: 1.5px solid #cbd5e1;
+  border-radius: 4px;
+  background: #ffffff;
+  display: inline-block;
+  padding: 16px 32px;
+}
+
+.bq-eq-wrap {
+  text-align: center;
+  margin: 20px 0 24px;
+}
+
+.katex-display {
+  margin: 0 !important;
+}
+
+/* ==========================================================================
+   Map Controls, Heading, Legend & Hover Tooltip (Light Academic Styling)
+   ========================================================================== */
+.map-heading {
+  position: absolute;
+  top: 124px;
+  left: 664px;
+  right: 52px;
+  z-index: 4;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.map-heading:empty {
+  display: none;
+}
+
+.map-kicker {
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--bq-blue);
+}
+
+.map-meta {
+  font-size: 16px;
+  color: var(--bq-muted);
+}
+
+#mapControls {
+  position: absolute;
+  left: 664px;
+  right: 52px;
+  bottom: 62px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+#mapControls:empty {
+  display: none;
+}
+
+.ctrl-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 14px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--bq-hairline);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  font-size: 16px;
+  color: var(--bq-ink);
+}
+
+.ctrl-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--bq-ink-soft);
+}
+
+.ctrl-group {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.ctrl-btn {
+  appearance: none;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: var(--bq-ink-soft);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 500;
+  padding: 5px 11px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.ctrl-btn:hover {
+  border-color: var(--bq-blue);
+  color: var(--bq-blue);
+}
+
+.ctrl-btn.active {
+  background: var(--bq-blue);
+  border-color: var(--bq-blue);
+  color: #ffffff;
+}
+
+.ctrl-btn.active.is-red {
+  background: var(--bq-red);
+  border-color: var(--bq-red);
+}
+
+.ctrl-btn.active.is-teal {
+  background: var(--bq-teal);
+  border-color: var(--bq-teal);
+}
+
+.ctrl-btn.active.is-amber {
+  background: var(--bq-amber);
+  border-color: var(--bq-amber);
+}
+
+.ctrl-slider {
+  accent-color: var(--bq-blue);
+  width: 150px;
+  cursor: pointer;
+}
+
+.ctrl-readout {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--bq-blue);
+  min-width: 68px;
+}
+
+/* Inline data readout card on left column (Tufte horizontal bars) */
+.tufte-panel {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--bq-hairline);
+}
+
+.tufte-panel-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--bq-blue);
+  margin: 0 0 12px;
+}
+
+.tufte-row {
+  display: grid;
+  grid-template-columns: 162px 1fr 94px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 17px;
+  color: var(--bq-ink-soft);
+  padding: 4px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.tufte-row:hover {
+  background: var(--bq-surface);
+}
+
+.tufte-row.is-active {
+  background: var(--bq-blue-soft);
+  color: var(--bq-ink);
+  font-weight: 600;
+}
+
+.tufte-track {
+  height: 11px;
+  background: #f1f5f9;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.tufte-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 360ms var(--ease);
+}
+
+.tufte-val {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+}
+
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--bq-hairline);
+}
+
+.kpi-box {
+  background: var(--bq-surface);
+  border: 1px solid var(--bq-hairline);
+  border-radius: 5px;
+  padding: 10px 12px;
+}
+
+.kpi-label {
+  font-size: 14px;
+  color: var(--bq-muted);
+}
+
+.kpi-num {
+  margin-top: 3px;
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--bq-ink);
+}
+
+/* Map Legend */
+.map-legend {
+  position: absolute;
+  top: 154px;
+  right: 52px;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  font-size: 14.5px;
+  color: var(--bq-ink-soft);
+  background: rgba(255, 255, 255, 0.92);
+  padding: 4px 10px;
+  border-radius: 4px;
+}
+
+.map-legend:empty {
+  display: none;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-line {
+  width: 20px;
+  height: 3px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.legend-line.dashed {
+  background: none !important;
+  border-top: 2.5px dashed currentColor;
+  height: 0;
+}
+
+.legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+/* Hover Tooltip */
+#tooltip {
+  position: absolute;
+  z-index: 12;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(12px, -12px);
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  padding: 8px 12px;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.12);
+  font-size: 15px;
+  line-height: 1.38;
+  color: var(--bq-ink);
+  max-width: 300px;
+  transition: opacity 110ms ease;
+}
+
+#tooltip.visible {
+  opacity: 1;
+}
+
+#tooltip b {
+  display: block;
+  color: var(--bq-blue);
+  margin-bottom: 2px;
+}
+
+/* ==========================================================================
+   Whisper-Quiet Footer Bar (matches BQ Beamer slide number + underlined links)
+   ========================================================================== */
+.bq-footer {
+  position: absolute;
+  left: 68px;
+  right: 54px;
+  bottom: 20px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 16px;
+  color: var(--bq-faint);
+}
+
+.bq-footer-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+#slideNumber {
+  font-variant-numeric: tabular-nums;
+  color: #7c8798;
+}
+
+.bq-step-label {
+  color: #94a3b8;
+  font-size: 15px;
+}
+
+.bq-progress-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: #f1f5f9;
+  z-index: 7;
+}
+
+#progress {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: var(--bq-blue);
+  opacity: 0.55;
+  transition: width 260ms var(--ease);
+}
+
+.bq-tools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  opacity: 0.45;
+  transition: opacity 180ms ease;
+}
+
+.bq-tools:hover,
+.bq-tools:focus-within {
+  opacity: 1;
+}
+
+.bq-tool-btn {
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 2px 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  color: var(--bq-blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(51, 51, 179, 0.35);
+  cursor: pointer;
+}
+
+.bq-tool-btn:hover {
+  text-decoration-color: var(--bq-blue);
+}
+
+.bq-tool-btn.active {
+  font-weight: 600;
+  text-decoration-color: var(--bq-blue);
+}
+
+.bq-nav-arrow {
+  appearance: none;
+  border: none;
+  background: none;
+  color: var(--bq-muted);
+  font-size: 17px;
+  padding: 0 4px;
+  cursor: pointer;
+}
+
+.bq-nav-arrow:hover:not(:disabled) {
+  color: var(--bq-blue);
+}
+
+.bq-nav-arrow:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+/* ==========================================================================
+   Inline Notes Drawer (N key)
+   ========================================================================== */
+#notesDrawer {
+  position: absolute;
+  left: 68px;
+  right: 54px;
+  bottom: 58px;
+  z-index: 15;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid var(--bq-blue);
+  border-radius: 6px;
+  padding: 16px 22px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+  display: none;
+}
+
+#notesDrawer.open {
+  display: block;
+}
+
+.notes-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bq-blue);
+}
+
+#inlineNotesBody {
+  font-size: 19px;
+  line-height: 1.48;
+  color: var(--bq-ink);
+  max-height: 185px;
+  overflow-y: auto;
+}
+
+/* ==========================================================================
+   Contents / Outline Dialog (O key)
+   ========================================================================== */
+dialog#contents {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0;
+  width: min(760px, 90vw);
+  max-height: 82vh;
+  background: #ffffff;
+  color: var(--bq-ink);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+  font-family: var(--font-sans);
+}
+
+dialog#contents::backdrop {
+  background: rgba(15, 23, 42, 0.35);
+  backdrop-filter: blur(2px);
+}
+
+.dlg-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--bq-hairline);
+}
+
+.dlg-eyebrow {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bq-muted);
+}
+
+.dlg-header h2 {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--bq-blue);
+}
+
+.dlg-close {
+  appearance: none;
+  border: none;
+  background: none;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--bq-muted);
+  cursor: pointer;
+}
+
+#contentsList {
+  padding: 12px 16px;
+  overflow-y: auto;
+  max-height: 58vh;
+}
+
+.toc-item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 54px 1fr 110px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  text-align: left;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  color: var(--bq-ink);
+  cursor: pointer;
+}
+
+.toc-item:hover {
+  background: var(--bq-surface);
+}
+
+.toc-item.current {
+  background: var(--bq-blue-soft);
+  color: var(--bq-blue);
+  font-weight: 600;
+}
+
+.toc-num {
+  font-variant-numeric: tabular-nums;
+  color: var(--bq-blue);
+  font-weight: 500;
+}
+
+.toc-time {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: var(--bq-muted);
+}
+
+.dlg-footer {
+  padding: 12px 24px;
+  border-top: 1px solid var(--bq-hairline);
+  font-size: 13px;
+  color: var(--bq-muted);
+  background: var(--bq-surface);
+}
+
+/* ==========================================================================
+   Synchronized Presenter Window (P key)
+   ========================================================================== */
+body.speaker-view {
+  background: #f8fafc;
+  color: var(--bq-ink);
+  overflow: auto;
+}
+
+.presenter-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 20px 28px;
+  gap: 18px;
+}
+
+.presenter-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--bq-hairline);
+}
+
+.presenter-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 500;
+  color: var(--bq-blue);
+}
+
+.presenter-cue {
+  margin-top: 4px;
+  font-size: 15px;
+  color: var(--bq-muted);
+}
+
+.presenter-clock-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#presenterClock {
+  font-family: var(--font-mono);
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--bq-ink);
+}
+
+.presenter-main {
+  background: #ffffff;
+  border: 1px solid var(--bq-hairline);
+  border-radius: 8px;
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+#presenterText {
+  flex: 1;
+  font-size: 23px;
+  line-height: 1.55;
+  color: var(--bq-ink);
+  overflow-y: auto;
+}
+
+#presenterEditor {
+  display: none;
+  width: 100%;
+  min-height: 240px;
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 1.5;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+
+.presenter-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--bq-hairline);
+  font-size: 16px;
+  color: var(--bq-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

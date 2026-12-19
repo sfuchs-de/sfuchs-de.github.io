@@ -1,0 +1,381 @@
+/* ==========================================================================
+   GEA 2026 Interactive Deck — Supplemental Light BQ Components
+   (Agenda dividers, 2x2 literature matrix, Joint Equilibrium SVG architecture,
+    retina figure grids, inline view toggles, and interactive mechanism controls)
+   ========================================================================== */
+
+/* Minimalist BQ Agenda Divider */
+.bq-stage[data-layout="agenda"] .slide-copy {
+  top: 152px;
+  left: 68px;
+  right: 72px;
+  bottom: 72px;
+}
+
+.agenda-list {
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+}
+
+.agenda-item {
+  font-size: 36px;
+  line-height: 1.3;
+  font-weight: 400;
+  color: rgba(51, 51, 179, 0.22);
+  margin-bottom: 42px;
+}
+
+.agenda-item.is-active {
+  color: var(--bq-blue);
+  font-weight: 400;
+}
+
+.agenda-sub {
+  margin-top: 12px;
+  padding-left: 32px;
+  font-size: 24px;
+  color: #242480;
+}
+
+/* Crisp 2x2 Literature Quadrant Matrix */
+.lit-matrix {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 4px 0 18px;
+  font-size: 18px;
+  line-height: 1.42;
+}
+
+.lit-matrix th {
+  font-weight: 600;
+  font-size: 19px;
+  padding: 8px 14px 10px;
+  text-align: center;
+  color: var(--bq-ink);
+}
+
+.lit-matrix th.is-blue {
+  color: var(--bq-blue);
+}
+
+.lit-matrix td.row-head {
+  width: 170px;
+  font-weight: 600;
+  font-size: 19px;
+  text-align: center;
+  vertical-align: middle;
+  padding: 12px 10px;
+  border: none;
+}
+
+.lit-matrix td.cell {
+  width: 44%;
+  vertical-align: top;
+  padding: 14px 18px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: var(--bq-ink-soft);
+}
+
+.lit-matrix td.cell.is-focus {
+  background: #f4f5fc;
+}
+
+.lit-matrix .q-sub {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed #d8dee9;
+}
+
+.lit-matrix .q-dim {
+  opacity: 0.14;
+  transition: opacity 280ms var(--ease);
+}
+
+/* Retina Figure Containers (clean white academic layout) */
+.fig-stage {
+  margin: 10px 0 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.fig-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+  width: 100%;
+  margin: 8px 0 14px;
+}
+
+.fig-triple {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+  width: 100%;
+  margin: 4px 0 6px;
+}
+
+.fig-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.fig-title {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--bq-blue);
+  margin: 0 0 6px;
+  text-align: center;
+  width: 100%;
+}
+
+.fig-img {
+  display: block;
+  max-width: 100%;
+  object-fit: contain;
+  background: #ffffff;
+}
+
+.fig-caption {
+  margin-top: 4px;
+  font-size: 18px;
+  color: var(--bq-ink-soft);
+  text-align: center;
+}
+
+/* Inline View Toggle Bar (subtle BQ academic tabs on top-right of slide) */
+.view-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.view-tabs {
+  display: inline-flex;
+  gap: 4px;
+  background: var(--bq-surface);
+  border: 1px solid var(--bq-hairline);
+  border-radius: 6px;
+  padding: 3px;
+}
+
+.view-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--bq-ink-soft);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 500;
+  padding: 6px 13px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.view-tab:hover {
+  color: var(--bq-blue);
+}
+
+.view-tab.active {
+  background: var(--bq-blue);
+  color: #ffffff;
+}
+
+/* 3-Stage Joint Equilibrium Architecture Diagram */
+.eq-arch {
+  margin: 26px auto 10px;
+  width: 100%;
+  max-width: 1380px;
+}
+
+.eq-grid {
+  display: grid;
+  grid-template-columns: 1fr 112px 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.eq-box {
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 24px 28px;
+  background: #ffffff;
+  transition: opacity 280ms var(--ease), border-color 280ms var(--ease), background 280ms var(--ease);
+}
+
+.eq-box.is-blue { border-color: var(--bq-blue); background: #f8f9fe; }
+.eq-box.is-red  { border-color: var(--bq-red);  background: #fdf8f8; }
+.eq-box.is-dim  { opacity: 0.22; }
+
+.eq-box-head {
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0 0 14px;
+}
+
+.eq-box ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.eq-box li {
+  position: relative;
+  padding-left: 20px;
+  margin-bottom: 10px;
+  font-size: 20px;
+  line-height: 1.38;
+  color: var(--bq-ink);
+}
+
+.eq-box li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.56em;
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translateY(-50%);
+}
+
+.eq-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--bq-red);
+  text-align: center;
+  transition: opacity 280ms var(--ease);
+}
+
+.eq-mid.is-dim { opacity: 0.2; }
+
+.eq-connectors {
+  margin: 4px 0 -4px;
+  transition: opacity 280ms var(--ease);
+}
+
+.eq-connectors.is-dim {
+  opacity: 0.16;
+}
+
+.eq-clearing-bar {
+  margin-top: 4px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 18px 28px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  transition: opacity 280ms var(--ease), border-color 280ms var(--ease);
+}
+
+.eq-clearing-bar.is-active {
+  border-color: var(--bq-teal);
+  background: #f5fbfa;
+}
+
+.eq-clearing-bar.is-dim {
+  opacity: 0.2;
+}
+
+/* 3-Channel Mechanism Diagram (Mechanism 1/2) */
+.mech-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  margin: 16px 0 18px;
+}
+
+.mech-card {
+  border: 1.5px solid #e2e8f0;
+  border-top-width: 4px;
+  border-radius: 6px;
+  padding: 18px 20px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: all 180ms ease;
+}
+
+.mech-card.c1 { border-top-color: var(--bq-teal); }
+.mech-card.c2 { border-top-color: var(--bq-blue); }
+.mech-card.c3 { border-top-color: var(--bq-red); }
+
+.mech-card.is-active {
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+  background: #fbfcfe;
+}
+
+.mech-card-title {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+.mech-card-body {
+  font-size: 18px;
+  line-height: 1.4;
+  color: var(--bq-ink-soft);
+  margin: 0;
+}
+
+.mech-svg {
+  width: 100%;
+  height: 168px;
+  display: block;
+  margin: 10px 0 6px;
+}
+
+/* Compact split prose adjustment for tighter slides */
+.bq-list.tight > li {
+  margin-bottom: 13px;
+  font-size: 24px;
+  line-height: 1.34;
+}
+
+.bq-list.tight .bq-sub > li {
+  margin-bottom: 7px;
+  font-size: 20.5px;
+  line-height: 1.34;
+}
+
+/* Full-canvas layout for Intuition simple network & SD simulator */
+.bq-stage[data-layout="canvas-top"] .slide-copy {
+  top: 118px;
+  left: 68px;
+  right: 68px;
+  bottom: 74px;
+  pointer-events: none;
+}
+
+.bq-stage[data-layout="canvas-top"] .slide-copy .interactive-allow {
+  pointer-events: auto;
+}
+
+.canvas-bottom-eq {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+}
+
+/* Print adjustments for extra components */
+.print-page .view-tabs {
+  display: none !important;
+}
