@@ -274,7 +274,7 @@
           <li>Close one 100-km ocean cell <span data-math="g"></span> at a time and measure sea-distance detour <span data-math="\\Delta_{r,g}^{\\mathrm{geo}}=(d_r^g-d_r^0)/d_r^0"></span>:</li>
         </ul>
         <div class="fig-stage" style="margin:4px 0 8px">
-          <img class="fig-img" style="max-height:335px" src="assets/figs/fact3_scatter.png" alt="Fact 3 traffic vs detour scatter">
+          <img class="fig-img" style="max-height:315px" src="assets/figs/fact3_scatter.png" alt="Fact 3 traffic vs detour scatter">
         </div>
         <ul class="bq-list split-scale">
           <li><strong>13&times; higher long-detour risk</strong> near chokepoints; similar traffic yields short detours at Taiwan (+4%) vs. massive ones at Malacca (+236%) &amp; Panama (+642%).</li>
@@ -325,7 +325,7 @@
             <li><strong>Ships sail multi-stop loops</strong> linking distant ports — placing chokepoints at the hub of global shipping capacity.</li>
           </ul>
           <div class="fig-stage" style="margin:6px 0 10px">
-            <div class="fig-title" style="font-size:17px">World slot share on transiting loops (within 3 calls)</div>
+            <div class="fig-title split">World slot share on transiting loops (within 3 calls)</div>
             <img class="fig-img" style="max-height:310px" src="assets/figs/chokepoint_hops_bars.png" alt="World slot share within 3 calls">
           </div>
           <ul class="bq-list split-scale">
@@ -375,7 +375,7 @@
         const c2cls = revealed < 2 ? "is-dim" : ch === 2 ? "is-active" : "";
         const c3cls = revealed < 3 ? "is-dim" : ch === 3 ? "is-active" : "";
         return `
-          <div class="bq-eq" style="margin:0 0 10px;padding:8px 16px;font-size:25px" data-display="true" data-math="\\text{Trade cost} \\;=\\; \\underbrace{\\textcolor{#007a72}{\\text{Direct detour} - \\text{port relief}}}_{\\text{(1) fixed freight}} \\;+\\; \\underbrace{\\textcolor{#3333b3}{\\text{Local freight}}}_{\\text{(2) local 1-leg}} \\;+\\; \\underbrace{\\textcolor{#b45309}{\\text{Fleet ripples}} + \\textcolor{#b22c2c}{\\text{Loop delays}}}_{\\text{(3) shared fleets \\& loops}}"></div>
+          <div class="bq-eq compact" data-display="true" data-math="\\text{Trade cost} \\;=\\; \\underbrace{\\textcolor{#007a72}{\\text{Direct detour} - \\text{port relief}}}_{\\text{(1) fixed freight}} \\;+\\; \\underbrace{\\textcolor{#3333b3}{\\text{Local freight}}}_{\\text{(2) local 1-leg}} \\;+\\; \\underbrace{\\textcolor{#b45309}{\\text{Fleet ripples}} + \\textcolor{#b22c2c}{\\text{Loop delays}}}_{\\text{(3) shared fleets \\& loops}}"></div>
           <div class="mech-grid">
             <div class="mech-card c1 ${ch === 1 ? "is-active" : ""}" data-mch="1">
               <div class="mech-card-title c-teal">1. Fixed freight (A&amp;A)</div>
@@ -470,7 +470,7 @@
         <ul class="bq-list tight" style="margin-bottom:4px">
           <li>Lengthen each international lane by <strong>10%</strong> one at a time and test <strong>Prop.&nbsp;2</strong> against solved full-model <strong>China–U.S. losses</strong>:</li>
         </ul>
-        <div class="bq-eq" style="margin:2px 0 8px;padding:4px;font-size:21px" data-display="true" data-math="-E_m\\,\\partial_g\\log W_m = \\underbrace{\\textcolor{#007a72}{S_{m,g}}}_{\\text{(A) 1. Direct exposure}} + \\underbrace{\\textcolor{#b22c2c}{F^{\\mathrm{dir}}+F^{\\mathrm{pool}}+F^{\\mathrm{loop}}}+\\textcolor{#007a72}{C_{m,g}}}_{\\text{(B) + 2. Shipping capacity}} + \\underbrace{\\textcolor{#3333b3}{\\mathcal{T}_{m,g}}}_{\\text{(C) + 3. GE price ripples}}"></div>
+        <div class="bq-eq compact" data-display="true" data-math="-E_m\\,\\partial_g\\log W_m = \\underbrace{\\textcolor{#007a72}{S_{m,g}}}_{\\text{(A) 1. Direct exposure}} + \\underbrace{\\textcolor{#b22c2c}{F^{\\mathrm{dir}}+F^{\\mathrm{pool}}+F^{\\mathrm{loop}}}+\\textcolor{#007a72}{C_{m,g}}}_{\\text{(B) + 2. Shipping capacity}} + \\underbrace{\\textcolor{#3333b3}{\\mathcal{T}_{m,g}}}_{\\text{(C) + 3. GE price ripples}}"></div>
         <div class="fig-triple">
           <div class="fig-card"><img class="fig-img" style="max-height:270px" src="assets/figs/lane_exog.png" alt="Direct exposure fit"><div class="fig-caption">(A) 1. Direct exposure (<strong>6%</strong>)</div></div>
           <div class="fig-card ${revealed < 2 ? "is-dim" : ""}"><img class="fig-img" style="max-height:270px" src="assets/figs/lane_exposure.png" alt="Plus capacity fit"><div class="fig-caption">(B) + 2. Shipping capacity (<strong>77%</strong>)</div></div>
@@ -515,9 +515,9 @@
               <button class="view-tab ${step === 3 ? "active" : ""}" data-sstep="3">3. + Elastic &amp; A&amp;A</button>
             </div>
           </div>
-          <div class="bq-eq" style="margin:0 0 6px;padding:4px;font-size:21px" data-display="true" data-math="y_{ct}^{s,k} = \\gamma_c^{s,k} + \\Lambda_{ct}^{s,k} + \\textcolor{#3333b3}{\\pi_k^s}\\,Z_c^0\\,\\operatorname{Post}_t + u_{ct}^{s,k} \\qquad (\\operatorname{Post}_t:\\text{ Jan–Aug 2024 vs. Jul–Oct 2023})"></div>
+          <div class="bq-eq compact" data-display="true" data-math="y_{ct}^{s,k} = \\gamma_c^{s,k} + \\Lambda_{ct}^{s,k} + \\textcolor{#3333b3}{\\pi_k^s}\\,Z_c^0\\,\\operatorname{Post}_t + u_{ct}^{s,k} \\qquad (\\operatorname{Post}_t:\\text{ Jan–Aug 2024 vs. Jul–Oct 2023})"></div>
           <div class="fig-stage" style="margin:2px 0 8px">
-            <img class="fig-img" style="max-height:365px" src="assets/figs/${img}" alt="Red Sea validation summary bars">
+            <img class="fig-img" style="max-height:355px" src="assets/figs/${img}" alt="Red Sea validation summary bars">
           </div>
           <ul class="bq-list tight">
             <li class="${step < 2 ? "bq-dim" : ""}"><strong>Full model (<span data-math="\\bar\\varepsilon^S=3"></span>):</strong> matches rerouting, freight, and TEU; passes ACD <em>J</em>-tests (<span data-math="p=0.51,\\;0.16"></span>).</li>
@@ -715,14 +715,14 @@
         const v = st.counterView || viewVal;
         return `
           <div class="view-bar" style="margin-bottom:4px">
-            <span style="font-size:16px;font-weight:600;color:#3333b3">8-strait counterblockade results:</span>
+            <span class="fig-title split" style="width:auto;margin:0;text-align:left">8-strait counterblockade results:</span>
             <div class="view-tabs">
               <button class="view-tab ${v === "frontier" ? "active" : ""}" data-cv="frontier">China frontier</button>
               <button class="view-tab ${v === "sunda" ? "active" : ""}" data-cv="sunda">Sunda waterfall</button>
             </div>
           </div>
           <div class="fig-stage" style="margin:2px 0 8px">
-            <img class="fig-img" style="max-height:320px" src="assets/figs/${v === "frontier" ? "taiwan_frontier.png" : "sunda_waterfall.png"}" alt="Counterblockade results">
+            <img class="fig-img" style="max-height:310px" src="assets/figs/${v === "frontier" ? "taiwan_frontier.png" : "sunda_waterfall.png"}" alt="Counterblockade results">
           </div>
           <ul class="bq-list split-scale">
             <li><strong>Primary straits flip China:</strong> closing <strong>Taiwan + Malacca</strong> turns China's welfare negative in most subsets.</li>
@@ -857,32 +857,32 @@
       start: 150,
       end: 240,
       copy: `
-        <ol class="bq-enum" style="margin-top:0">
-          <li style="font-size:25px;margin-bottom:20px">
+        <ol class="bq-enum top-level">
+          <li>
             Derive a <strong>sufficient statistic</strong> for maritime vulnerability (Prop.&nbsp;2).
-            <ul class="bq-sub" style="margin-top:8px">
-              <li style="font-size:21.5px"><strong>Exogenous trade costs:</strong> welfare loss <span data-math="\\approx"></span> <span class="c-blue">trade exposure</span> <span data-math="\\times"></span> <span class="c-red">cost response</span> <span data-math="+"></span> <span class="c-blue">producer prices</span>.</li>
+            <ul class="bq-sub">
+              <li><strong>Exogenous trade costs:</strong> welfare loss <span data-math="\\approx"></span> <span class="c-blue">trade exposure</span> <span data-math="\\times"></span> <span class="c-red">cost response</span> <span data-math="+"></span> <span class="c-blue">producer prices</span>.</li>
             </ul>
           </li>
-          <li style="font-size:25px;margin-bottom:20px">
+          <li>
             Measure <span class="c-blue">exposure</span>, <span class="c-teal">detours</span>, and <span class="c-red">vessel loops</span> from <strong>1,606 ship schedules</strong> ($5.8T trade, 768 ports).
-            <ul class="bq-sub" style="margin-top:8px">
-              <li style="font-size:21.5px"><strong>Foreign dependence is pervasive:</strong> median trade spends <strong>78%</strong> in foreign EEZs (<strong>22.2%</strong> rival bloc).</li>
-              <li style="font-size:21.5px"><strong>Chokepoints are highly connected:</strong> multi-stop loops place <strong>25–43%</strong> of world slots within three calls of Suez, Malacca, or Taiwan.</li>
+            <ul class="bq-sub">
+              <li><strong>Foreign dependence is pervasive:</strong> median trade spends <strong>78%</strong> in foreign EEZs (<strong>22.2%</strong> rival bloc).</li>
+              <li><strong>Chokepoints are highly connected:</strong> multi-stop loops place <strong>25–43%</strong> of world slots within three calls of Suez, Malacca, or Taiwan.</li>
             </ul>
           </li>
-          <li style="font-size:25px;margin-bottom:20px">
+          <li>
             Endogenize <span class="c-blue">cargo routing</span> and <span class="c-red">multi-stop fleet supply</span> in a quantitative spatial model.
-            <ul class="bq-sub" style="margin-top:8px">
-              <li style="font-size:21.5px">Local detours cascade across shared fleets and loops when <strong>both demand and supply elasticities are low</strong>.</li>
-              <li style="font-size:21.5px"><strong>Red Sea validation:</strong> passes <strong>Ad&atilde;o–Costinot–Donaldson (2025) <em>J</em>-tests</strong>, rejecting fixed freight; exposure alone fits <strong>6%</strong> vs. <strong>97%</strong> for Prop.&nbsp;2.</li>
+            <ul class="bq-sub">
+              <li>Local detours cascade across shared fleets and loops when <strong>both demand and supply elasticities are low</strong>.</li>
+              <li><strong>Red Sea validation:</strong> passes <strong>Ad&atilde;o–Costinot–Donaldson (2025) <em>J</em>-tests</strong>, rejecting fixed freight; exposure alone fits <strong>6%</strong> vs. <strong>97%</strong> for Prop.&nbsp;2.</li>
             </ul>
           </li>
-          <li style="font-size:25px;margin-bottom:0">
+          <li>
             Quantify <strong>global closures</strong>, a <strong>Taiwan blockade</strong>, and <strong>counterblockades</strong>.
-            <ul class="bq-sub" style="margin-top:8px">
-              <li style="font-size:21.5px"><strong>Shipping supply multiplies losses 4–6&times; and flips rankings:</strong> Bab el-Mandeb and Malacca top <strong>$1T</strong>; shared fleets and loops drive <strong>&gt;90%</strong> of freight costs.</li>
-              <li style="font-size:21.5px"><strong>Selective blockades shift who loses:</strong> Taiwan loses <strong>10.8 pp</strong> while China gains modestly; <strong>Taiwan + Malacca</strong> flips China and lifts <strong>Sunda ~8&times;</strong>.</li>
+            <ul class="bq-sub">
+              <li><strong>Shipping supply multiplies losses 4–6&times; and flips rankings:</strong> Bab el-Mandeb and Malacca top <strong>$1T</strong>; shared fleets and loops drive <strong>&gt;90%</strong> of freight costs.</li>
+              <li><strong>Selective blockades shift who loses:</strong> Taiwan loses <strong>10.8 pp</strong> while China gains modestly; <strong>Taiwan + Malacca</strong> flips China and lifts <strong>Sunda ~8&times;</strong>.</li>
             </ul>
           </li>
         </ol>
@@ -1195,7 +1195,7 @@
           <li>Origin <span data-math="O"></span> ships to destination <span data-math="D"></span> via preferred chokepoint <span data-math="c"></span> or longer bypasses <span data-math="b_1,b_2"></span>; freight is fixed at <span data-math="\\bar q_c"></span>.</li>
         </ul>
         <div class="canvas-bottom-eq">
-          <div class="bq-eq" style="margin:0 0 8px;padding:6px 12px;font-size:25px" data-display="true" data-math="\\tau_{OD}=\\Bigl(\\sum_{m\\in\\{c,b_1,b_2\\}}\\kappa_m^{-\\theta}\\Bigr)^{-1/\\theta} \\quad\\Longrightarrow\\quad \\mathrm{d}\\log\\tau_{OD} = \\underbrace{\\textcolor{#3333b3}{\\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c}}_{\\text{direct detour only }(\\mathrm{d}q_m=0)}"></div>
+          <div class="bq-eq compact" data-display="true" data-math="\\tau_{OD}=\\Bigl(\\sum_{m\\in\\{c,b_1,b_2\\}}\\kappa_m^{-\\theta}\\Bigr)^{-1/\\theta} \\quad\\Longrightarrow\\quad \\mathrm{d}\\log\\tau_{OD} = \\underbrace{\\textcolor{#3333b3}{\\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c}}_{\\text{direct detour only }(\\mathrm{d}q_m=0)}"></div>
           <ul class="bq-list tight" style="margin:0">
             <li style="margin:0"><strong>Exogenous freight (<span data-math="\\mathrm{d}q_m=0"></span>):</strong> trade cost rises only by <span data-math="\\pi_c"></span> times the physical detour; bypasses stay untouched.</li>
           </ul>
@@ -1258,7 +1258,7 @@
           </div>
         </div>
         <div class="canvas-bottom-eq">
-          <div class="bq-eq" style="margin:0 0 8px;padding:6px 12px;font-size:25px" data-display="true" data-math="\\mathrm{d}\\log q_c = \\frac{\\Delta_D - \\Delta_S}{\\varepsilon_D + \\varepsilon_S} > 0 \\quad\\Longrightarrow\\quad \\mathrm{d}\\log\\tau_{OD} = \\underbrace{\\textcolor{#3333b3}{\\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c}}_{\\text{direct detour}} + \\underbrace{\\sum_{m\\in\\{c,b_1,b_2\\}}\\textcolor{#b22c2c}{\\pi_m\\,\\xi_m\\,\\mathrm{d}\\log q_m}}_{\\text{endogenous freight across }c,b_1,b_2}"></div>
+          <div class="bq-eq compact" data-display="true" data-math="\\mathrm{d}\\log q_c = \\frac{\\Delta_D - \\Delta_S}{\\varepsilon_D + \\varepsilon_S} > 0 \\quad\\Longrightarrow\\quad \\mathrm{d}\\log\\tau_{OD} = \\underbrace{\\textcolor{#3333b3}{\\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c}}_{\\text{direct detour}} + \\underbrace{\\sum_{m\\in\\{c,b_1,b_2\\}}\\textcolor{#b22c2c}{\\pi_m\\,\\xi_m\\,\\mathrm{d}\\log q_m}}_{\\text{endogenous freight across }c,b_1,b_2}"></div>
           <ul class="bq-list tight" style="margin:0">
             <li style="margin:0"><strong>Complementarity &amp; multiplier:</strong> tying up shared ships amplifies <span data-math="q_c"></span> and spills onto bypasses and return leg <span data-math="R"></span> (<span data-math="q_R\\uparrow"></span>).</li>
           </ul>
@@ -1709,7 +1709,7 @@
         <ul class="bq-list tight" style="margin-bottom:4px">
           <li>Exact Shapley decomposition of national welfare loss (U.S. and China):</li>
         </ul>
-        <div class="bq-eq" style="margin:2px 0 8px;padding:4px;font-size:23px" data-display="true" data-math="-\\Delta\\log W_m = \\underbrace{\\textcolor{#b22c2c}{\\text{sailing }S_m}}_{\\text{PE detour}} + \\underbrace{\\textcolor{#3333b3}{F_m^{\\mathrm{dir}}+F_m^{\\mathrm{pool}}+F_m^{\\mathrm{loop}}}}_{\\text{local + shared fleet + loop freight}} + \\underbrace{\\textcolor{#007a72}{\\text{congestion }C_m}}_{\\text{port relief}} + \\underbrace{\\textcolor{#475569}{\\mathcal{T}_m}}_{\\text{ToT}}"></div>
+        <div class="bq-eq compact" data-display="true" data-math="-\\Delta\\log W_m = \\underbrace{\\textcolor{#b22c2c}{\\text{sailing }S_m}}_{\\text{PE detour}} + \\underbrace{\\textcolor{#3333b3}{F_m^{\\mathrm{dir}}+F_m^{\\mathrm{pool}}+F_m^{\\mathrm{loop}}}}_{\\text{local + shared fleet + loop freight}} + \\underbrace{\\textcolor{#007a72}{\\text{congestion }C_m}}_{\\text{port relief}} + \\underbrace{\\textcolor{#475569}{\\mathcal{T}_m}}_{\\text{ToT}}"></div>
         <div class="fig-stage" style="margin:4px 0 10px">
           <img class="fig-img" style="max-height:400px" src="assets/figs/shapley_channels.png" alt="Shapley channel decomposition">
         </div>

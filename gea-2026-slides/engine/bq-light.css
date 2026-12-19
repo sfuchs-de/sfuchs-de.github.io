@@ -243,22 +243,22 @@ body.is-fullscreen .bq-stage {
 .bq-list > li {
   position: relative;
   padding-left: 28px;
-  margin-bottom: 30px;
-  font-size: 29px;
+  margin-bottom: 26px;
+  font-size: 26px;
   line-height: 1.38;
   color: var(--bq-ink);
 }
 
 .bq-list.compact > li {
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   font-size: 26px;
-  line-height: 1.36;
+  line-height: 1.38;
 }
 
 .bq-list.split-scale > li {
-  margin-bottom: 18px;
-  font-size: 24px;
-  line-height: 1.38;
+  margin-bottom: 16px;
+  font-size: 23.5px;
+  line-height: 1.36;
 }
 
 /* Treb-style flat BQBlue round dot */
@@ -283,16 +283,16 @@ body.is-fullscreen .bq-stage {
 .bq-sub > li {
   position: relative;
   padding-left: 24px;
-  margin-bottom: 11px;
-  font-size: 24px;
+  margin-bottom: 10px;
+  font-size: 22px;
   line-height: 1.38;
   color: var(--bq-ink);
 }
 
 .bq-list.split-scale .bq-sub > li {
-  font-size: 21px;
-  line-height: 1.38;
-  margin-bottom: 9px;
+  font-size: 20.5px;
+  line-height: 1.36;
+  margin-bottom: 8px;
 }
 
 /* Smaller BQBlue dot for nested items */
@@ -320,9 +320,33 @@ body.is-fullscreen .bq-stage {
   counter-increment: bq-enum;
   position: relative;
   padding-left: 34px;
-  margin-bottom: 11px;
-  font-size: 24px;
+  margin-bottom: 10px;
+  font-size: 22px;
   line-height: 1.38;
+}
+
+.bq-enum.top-level {
+  margin-top: 0;
+}
+
+.bq-enum.top-level > li {
+  font-size: 26px;
+  margin-bottom: 20px;
+  line-height: 1.36;
+}
+
+.bq-enum.top-level > li:last-child {
+  margin-bottom: 0;
+}
+
+.bq-enum.top-level .bq-sub {
+  margin-top: 9px;
+}
+
+.bq-enum.top-level .bq-sub > li {
+  font-size: 21.5px;
+  margin-bottom: 7px;
+  line-height: 1.36;
 }
 
 .bq-enum > li::before {
@@ -356,10 +380,16 @@ body.is-fullscreen .bq-stage {
    KaTeX Equation Blocks
    ========================================================================== */
 .bq-eq {
-  margin: 22px 0 24px;
-  padding: 16px 24px;
+  margin: 20px 0 22px;
+  padding: 14px 24px;
   text-align: center;
-  font-size: 29px;
+  font-size: 27px;
+}
+
+.bq-eq.compact {
+  margin: 4px 0 10px;
+  padding: 6px 14px;
+  font-size: 23px;
 }
 
 .bq-eq.boxed {
