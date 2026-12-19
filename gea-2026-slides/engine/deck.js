@@ -65,6 +65,7 @@
     const mapHeadEl = document.getElementById("mapHeading");
     const mapCtrlEl = document.getElementById("mapControls");
     const mapLegendEl = document.getElementById("mapLegend");
+    const slideLinksEl = document.getElementById("slideLinks");
     const tooltipEl = document.getElementById("tooltip");
     const slideNumEl = document.getElementById("slideNumber");
     const stepLabelEl = document.getElementById("stepLabel");
@@ -148,6 +149,8 @@
 
     // 3. Normal Interactive Seminar Mode
     let stepIndex = initialIdx;
+    let lastMainStepIndex = steps[initialIdx] && !steps[initialIdx].isAppendix ? initialIdx : 0;
+    const mainStepsCount = steps.filter((s) => !s.isAppendix).length || steps.length;
     let motionPaused = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let elapsedSec = 0;
     let clockRunning = false;
@@ -166,16 +169,23 @@
     document.addEventListener("fullscreenchange", fitStage);
     fitStage();
 
-    // Build Contents / Outline Dialog
+    // Build Contents / Outline Dialog (with clean Appendix section divider)
     function renderContents() {
       if (!contentsList) return;
+      let sawAppendix = false;
       contentsList.innerHTML = steps
         .map((s, i) => {
+          let divider = "";
+          if (s.isAppendix && !sawAppendix) {
+            sawAppendix = true;
+            divider = `<div class="toc-divider">Technical Backup (Appendix A0–A44)</div>`;
+          }
           const timing =
-            s.start != null ? window.BQPresenter.formatTime(s.start) : "";
+            !s.isAppendix && s.start != null ? window.BQPresenter.formatTime(s.start) : "";
+          const badge = s.isAppendix ? (s.appendixNum || s.key.split("/")[0]) : i + 1;
           const label = s.label ? `${s.title} — ${s.label}` : s.title || s.key;
-          return `<button class="toc-item ${i === stepIndex ? "current" : ""}" data-jump="${i}">
-            <span class="toc-num">${i + 1}</span>
+          return `${divider}<button class="toc-item ${i === stepIndex ? "current" : ""}" data-jump="${i}">
+            <span class="toc-num">${badge}</span>
             <span>${label}</span>
             <span class="toc-time">${timing}</span>
           </button>`;
@@ -268,8 +278,14 @@
     function goTo(nextIdx, { immediate = false } = {}) {
       const clamped = Math.max(0, Math.min(steps.length - 1, nextIdx));
       const prevStep = steps[stepIndex];
+      if (prevStep && !prevStep.isAppendix) {
+        lastMainStepIndex = stepIndex;
+      }
       stepIndex = clamped;
       const step = steps[stepIndex];
+      if (!step.isAppendix) {
+        lastMainStepIndex = stepIndex;
+      }
 
       // Allow step-level reset of interactive defaults if specified
       if (step.resetInteractive) {
@@ -302,12 +318,19 @@
 
       stage.setState(merged, { immediate });
 
-      // Update footer & progress
-      slideNumEl.textContent = `${stepIndex + 1} / ${steps.length}`;
+      // Update footer & progress (main talk counts 1..N; appendix shows A0..A44)
+      if (step.isAppendix) {
+        slideNumEl.textContent = `Appendix · ${step.appendixNum || step.key.split("/")[0]}`;
+        progressEl.style.width = "100%";
+      } else {
+        slideNumEl.textContent = `${stepIndex + 1} / ${mainStepsCount}`;
+        progressEl.style.width = `${((stepIndex + 1) / mainStepsCount) * 100}%`;
+      }
       stepLabelEl.textContent = step.label || "";
-      progressEl.style.width = `${((stepIndex + 1) / steps.length) * 100}%`;
       prevBtn.disabled = stepIndex === 0;
       nextBtn.disabled = stepIndex === steps.length - 1;
+      const bBtn = document.getElementById("backupBtn");
+      if (bBtn) bBtn.classList.toggle("active", !!step.isAppendix);
 
       // Update inline notes drawer
       inlineNotesBody.innerHTML = window.BQNotes.renderHtml(
@@ -352,6 +375,37 @@
       if (typeof step.bindControls === "function") {
         step.bindControls(mapCtrlEl, merged, { updateInteractive, goToKey });
       }
+
+      if (slideLinksEl) {
+        const links = typeof step.renderLinks === "function" ? step.renderLinks(merged) : step.links || [];
+        if (links && links.length) {
+          slideLinksEl.innerHTML = links
+            .map((lk) => {
+              if (lk.returnToTalk) {
+                return `<button class="bq-jump-link is-return" data-return-talk="1" data-fallback="${lk.key || ""}">${lk.label}</button>`;
+              }
+              return `<button class="bq-jump-link" data-jump-key="${lk.key}">${lk.label}</button>`;
+            })
+            .join("");
+          slideLinksEl.querySelectorAll("[data-jump-key]").forEach((btn) => {
+            btn.onclick = () => goToKey(btn.dataset.jumpKey);
+          });
+          slideLinksEl.querySelectorAll("[data-return-talk]").forEach((btn) => {
+            btn.onclick = () => {
+              const fb = btn.dataset.fallback;
+              if (lastMainStepIndex >= 0 && steps[lastMainStepIndex] && !steps[lastMainStepIndex].isAppendix) {
+                goTo(lastMainStepIndex);
+              } else if (fb) {
+                goToKey(fb);
+              } else {
+                goTo(0);
+              }
+            };
+          });
+        } else {
+          slideLinksEl.innerHTML = "";
+        }
+      }
     }
 
     // Wire UI buttons
@@ -361,6 +415,16 @@
       renderContents();
       contentsDlg.showModal();
     };
+    const backupBtn = document.getElementById("backupBtn");
+    if (backupBtn) {
+      backupBtn.onclick = () => {
+        if (steps[stepIndex] && steps[stepIndex].isAppendix) {
+          goTo(lastMainStepIndex);
+        } else {
+          goToKey("A0/backup");
+        }
+      };
+    }
     document.getElementById("closeContentsBtn").onclick = () => contentsDlg.close();
     notesBtn.onclick = () => {
       notesDrawer.classList.toggle("open");
@@ -409,6 +473,10 @@
           renderContents();
           contentsDlg.showModal();
         }
+      } else if (ev.key === "b" || ev.key === "B") {
+        ev.preventDefault();
+        if (steps[stepIndex] && steps[stepIndex].isAppendix) goTo(lastMainStepIndex);
+        else goToKey("A0/backup");
       } else if (ev.key === "n" || ev.key === "N") {
         ev.preventDefault();
         notesBtn.click();

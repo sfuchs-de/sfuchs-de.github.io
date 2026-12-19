@@ -396,6 +396,174 @@
 }
 
 /* Print adjustments for extra components */
-.print-page .view-tabs {
+.print-page .view-tabs,
+.print-page .slide-links {
   display: none !important;
+}
+
+/* ==========================================================================
+   Technical Backup / Appendix Jump Strip & Full-Slide Layout (BQ Style)
+   ========================================================================== */
+.slide-links {
+  position: absolute;
+  right: 68px;
+  bottom: 54px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  pointer-events: auto;
+}
+
+.slide-links:empty {
+  display: none;
+}
+
+.bq-stage[data-layout="split"] .slide-links {
+  left: 68px;
+  right: auto;
+  bottom: 58px;
+}
+
+.bq-jump-link {
+  appearance: none;
+  border: none;
+  background: rgba(255, 255, 255, 0.92);
+  padding: 2px 4px;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--bq-blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(51, 51, 179, 0.45);
+  cursor: pointer;
+  border-radius: 3px;
+  transition: color 140ms ease, background 140ms ease;
+}
+
+.bq-jump-link:hover {
+  color: #1e1f85;
+  background: rgba(51, 51, 179, 0.08);
+  text-decoration-color: #1e1f85;
+}
+
+.bq-jump-link.is-return {
+  color: #0f766e;
+  text-decoration-color: rgba(15, 118, 110, 0.45);
+  font-weight: 600;
+}
+
+/* Full-bleed crisp lossless WebP appendix slides */
+.bq-stage[data-layout="appendix"] .slide-header {
+  display: none;
+}
+
+.bq-stage[data-layout="appendix"] .slide-copy {
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 82px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+}
+
+.appendix-slide-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.appendix-badge {
+  position: absolute;
+  left: 68px;
+  bottom: 56px;
+  z-index: 6;
+  font-size: 14px;
+  font-weight: 600;
+  color: #64748b;
+  letter-spacing: 0.02em;
+}
+
+/* Interactive Technical Backup Index (A0) */
+.backup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px 44px;
+  margin-top: 6px;
+}
+
+.backup-sec-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--bq-blue);
+  margin: 0 0 10px;
+  padding-bottom: 5px;
+  border-bottom: 1.5px solid #e2e8f0;
+}
+
+.backup-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.backup-list li {
+  position: relative;
+  padding-left: 16px;
+  margin-bottom: 8px;
+  font-size: 17px;
+  line-height: 1.45;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.backup-list li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.62em;
+  width: 5.5px;
+  height: 5.5px;
+  border-radius: 50%;
+  background: var(--bq-blue);
+  opacity: 0.72;
+}
+
+.backup-pill {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 1px 2px;
+  font-family: var(--font-sans);
+  font-size: 16.5px;
+  font-weight: 400;
+  color: #1e293b;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(51, 51, 179, 0.38);
+  cursor: pointer;
+  transition: color 140ms ease, background 140ms ease;
+}
+
+.backup-pill:hover {
+  color: var(--bq-blue);
+  background: rgba(51, 51, 179, 0.07);
+  border-radius: 3px;
+}
+
+/* Section divider inside Contents (O) modal */
+.toc-divider {
+  margin: 14px 0 8px;
+  padding: 8px 12px 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--bq-blue);
+  border-top: 1px solid var(--bq-hairline);
 }

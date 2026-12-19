@@ -19,6 +19,7 @@
   <script defer src="deck/notes.js"></script>
   <script defer src="deck/gea-canvas-layer.js"></script>
   <script defer src="deck/steps.js"></script>
+  <script defer src="deck/appendix.js"></script>
   <script defer src="engine/notes.js"></script>
   <script defer src="engine/canvas-stage.js"></script>
   <script defer src="engine/presenter.js"></script>
@@ -38,6 +39,7 @@
       <div id="mapHeading" class="map-heading"></div>
       <div id="mapLegend" class="map-legend"></div>
       <div id="mapControls"></div>
+      <div id="slideLinks" class="slide-links"></div>
       <div id="tooltip" role="status"></div>
 
       <aside id="notesDrawer" aria-label="Inline speaker notes">
@@ -57,6 +59,7 @@
           <button class="bq-nav-arrow" id="prevBtn" title="Previous (&larr;)" aria-label="Previous">&larr;</button>
           <button class="bq-nav-arrow" id="nextBtn" title="Next (&rarr;)" aria-label="Next">&rarr;</button>
           <button class="bq-tool-btn" id="contentsBtn" title="Outline (O)">Contents</button>
+          <button class="bq-tool-btn" id="backupBtn" title="Technical backup index (B)">Backup</button>
           <button class="bq-tool-btn" id="notesBtn" title="Inline notes (N)">Notes</button>
           <button class="bq-tool-btn" id="presenterBtn" title="Presenter window (P)">Presenter</button>
           <button class="bq-tool-btn" id="motionBtn" title="Pause motion (M)">Pause motion</button>
@@ -87,6 +90,7 @@
       <strong>P</strong>: presenter window &nbsp;&middot;&nbsp;
       <strong>N</strong>: notes &nbsp;&middot;&nbsp;
       <strong>O</strong>: contents &nbsp;&middot;&nbsp;
+      <strong>B</strong>: backup &nbsp;&middot;&nbsp;
       <strong>F</strong>: fullscreen &nbsp;&middot;&nbsp;
       <strong>M</strong>: pause motion
     </div>
