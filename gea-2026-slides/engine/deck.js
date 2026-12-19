@@ -101,7 +101,12 @@
         page.dataset.layout = step.layout || "prose";
         page.dataset.canvas = step.canvas ? "visible" : "hidden";
 
-        const mergedState = { ...interactiveState, ...(step.state || {}), stepKey: step.key };
+        const mergedState = {
+          ...interactiveState,
+          ...(step.resetInteractive || {}),
+          ...(step.state || {}),
+          stepKey: step.key,
+        };
         let canvasImgHtml = "";
         if (step.canvas) {
           const dataUrl = stage.snapshotForState(mergedState);

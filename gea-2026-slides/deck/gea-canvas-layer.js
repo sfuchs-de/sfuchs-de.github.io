@@ -274,9 +274,11 @@
   }
 
   // Textbook-grade Canvas Intuition 1/2 & 2/2 simple network + Supply/Demand diagram
+  // Supports progressive qualitative staging: stage = 1 (setting), 2 (clearing/shift), 3 (full shock & eq.)
   function drawSimpleNetworkScene(api, state, { progress }) {
     const { ctx } = api;
     const isEndog = state.mode === "simple_endog";
+    const stage = state.stage != null ? Number(state.stage) : 3;
     const shock = state.shockSize != null ? state.shockSize : 1.0;
 
     ctx.save();
@@ -326,7 +328,7 @@
       ctx.restore();
     }
 
-    const bypassW = isEndog ? 2.2 + shock * 0.9 : 2.0;
+    const bypassW = isEndog && stage >= 3 ? 2.2 + shock * 0.9 : 2.0;
     arrow(O, B1, PAL.teal, bypassW);
     arrow(B1, D, PAL.teal, bypassW);
     arrow(O, B2, PAL.teal, bypassW);
@@ -353,26 +355,33 @@
       ctx.fill();
 
       ctx.font = '500 15px "Helvetica Neue", Helvetica, Arial, sans-serif';
-      ctx.textAlign = "right";
-      ctx.fillText("Return leg R: slower turnaround  ⇒", lx + 432, ly + 368);
-      drawMathSym(ctx, lx + 440, ly + 368, "q", { sub: "R", size: 16, color: PAL.red, bold: true });
-      ctx.textAlign = "left";
-      ctx.fillText("↑", lx + 462, ly + 368);
+      if (stage >= 3) {
+        ctx.textAlign = "right";
+        ctx.fillText("Return leg R: slower turnaround  ⇒", lx + 432, ly + 368);
+        drawMathSym(ctx, lx + 440, ly + 368, "q", { sub: "R", size: 16, color: PAL.red, bold: true });
+        ctx.textAlign = "left";
+        ctx.fillText("↑", lx + 462, ly + 368);
+      } else {
+        ctx.textAlign = "center";
+        ctx.fillText("Return leg R (vessels must return home)", lx + lw / 2, ly + 368);
+      }
       ctx.restore();
 
-      const mx = (O[0] + C[0]) / 2, my = O[1];
-      ctx.beginPath();
-      ctx.arc(mx, my, 10, 0, Math.PI * 2);
-      ctx.fillStyle = "#ffffff";
-      ctx.fill();
-      ctx.strokeStyle = PAL.red;
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-      ctx.font = '700 14px "Helvetica Neue", Helvetica, Arial, sans-serif';
-      ctx.fillStyle = PAL.red;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("×", mx, my);
+      if (stage >= 2) {
+        const mx = (O[0] + C[0]) / 2, my = O[1];
+        ctx.beginPath();
+        ctx.arc(mx, my, 10, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.strokeStyle = PAL.red;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.font = '700 14px "Helvetica Neue", Helvetica, Arial, sans-serif';
+        ctx.fillStyle = PAL.red;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("×", mx, my);
+      }
     }
 
     function node(pt, base, sub, { fill = "#ffffff", stroke = "#1e293b", text = "#111827", r = 22, dbl = false } = {}) {
@@ -414,10 +423,10 @@
 
     ctx.textAlign = "center";
     ctx.fillStyle = PAL.teal;
-    ctx.fillText(isEndog ? "diverted cargo" : "bypass", B1[0], B1[1] - 32);
-    if (!isEndog) ctx.fillText("bypass", B2[0], B2[1] + 32);
+    ctx.fillText(isEndog && stage >= 3 ? "diverted cargo" : "bypass", B1[0], B1[1] - 32);
+    if (!isEndog || stage < 3) ctx.fillText("bypass", B2[0], B2[1] + 32);
 
-    if (isEndog) {
+    if (isEndog && stage >= 2) {
       drawMathSym(ctx, C[0] - 18, C[1] - 38, "dd", { sub: "c", size: 16, color: PAL.blue, bold: true, align: "center" });
       ctx.fillStyle = PAL.blue;
       ctx.font = '600 15px "Helvetica Neue", Helvetica, Arial, sans-serif';
@@ -441,8 +450,8 @@
     ctx.textAlign = "center";
     ctx.fillText(
       isEndog
-        ? "Supply contracts faster than demand"
-        : "Market clearing on chokepoint c",
+        ? (stage === 1 ? "Baseline clearing with fixed fleet K" : "Supply contracts faster than demand")
+        : (stage === 1 ? "Freight market on chokepoint c" : "Market clearing on chokepoint c"),
       rx + rw / 2,
       ry + 20
     );
@@ -476,6 +485,16 @@
     const s0X = ax0 + 385;
 
     if (!isEndog) {
+      if (stage === 1) {
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = '500 15px "Helvetica Neue", Helvetica, Arial, sans-serif';
+        ctx.textAlign = "center";
+        ctx.fillText("Press → to add flat freight supply & cargo demand", ax0 + axW / 2, ay0 - ayH / 2);
+        ctx.restore();
+        return;
+      }
+
+      // Stage >= 2: baseline flat supply + steep baseline demand + E0
       ctx.strokeStyle = PAL.red;
       ctx.lineWidth = 3.0;
       ctx.beginPath();
@@ -487,43 +506,24 @@
       ctx.font = '500 15px "Helvetica Neue", Helvetica, Arial, sans-serif';
       ctx.fillText("Exogenous supply (fixed freight)", ax0 + 16, q0Y - 14);
 
-      const s1X = s0X - dShift;
       ctx.strokeStyle = "#94a3b8";
       ctx.lineWidth = 1.1;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(s0X, q0Y); ctx.lineTo(s0X, ay0);
-      ctx.moveTo(s1X, q0Y); ctx.lineTo(s1X, ay0);
       ctx.stroke();
       ctx.setLineDash([]);
 
       ctx.strokeStyle = PAL.blue;
       ctx.lineWidth = 2.8;
       ctx.beginPath(); ctx.moveTo(...d0Top); ctx.lineTo(...d0Bot); ctx.stroke();
-      ctx.setLineDash([7, 5]);
-      ctx.beginPath(); ctx.moveTo(...d1Top); ctx.lineTo(...d1Bot); ctx.stroke();
-      ctx.setLineDash([]);
-
-      if (dShift > 18) {
-        arrow([s0X - 18, ay0 - 185], [s1X - 18, ay0 - 185], PAL.blue, 2.0);
-        const mx = (s0X + s1X) / 2 - 28;
-        drawMathSym(ctx, mx, ay0 - 204, "Δ", { sub: "D", size: 15, color: PAL.blue, italic: false, bold: true });
-        ctx.fillStyle = PAL.blue;
-        ctx.font = '600 14.5px "Helvetica Neue", Helvetica, Arial, sans-serif';
-        ctx.textAlign = "left";
-        ctx.fillText("< 0", mx + 24, ay0 - 204);
-      }
 
       ctx.fillStyle = "#111827";
       ctx.beginPath(); ctx.arc(s0X, q0Y, 5.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = PAL.blue;
-      ctx.beginPath(); ctx.arc(s1X, q0Y, 5.8, 0, Math.PI * 2); ctx.fill();
 
       drawMathSym(ctx, ax0 - 10, q0Y, "q̄", { sub: "c", size: 16, color: PAL.ink, align: "right" });
       drawMathSym(ctx, s0X, ay0 + 20, "S", { sub: "c", sup: "0", size: 15.5, color: PAL.ink, align: "center" });
-      drawMathSym(ctx, s1X, ay0 + 20, "S", { sub: "c", sup: "PE", size: 15.5, color: PAL.blue, align: "center" });
       drawMathSym(ctx, d0Top[0], d0Top[1] - 14, "S", { sub: "c", sup: "D,0", size: 15, color: PAL.blue, align: "center" });
-      drawMathSym(ctx, d1Top[0], d1Top[1] - 14, "S", { sub: "c", sup: "D,1", size: 15, color: PAL.blue, align: "center" });
 
       ctx.textAlign = "left";
       ctx.fillStyle = "#475569";
@@ -531,23 +531,60 @@
       ctx.fillText("Steep demand", ax0 + 18, ay0 - 238);
       ctx.font = 'italic 500 14.5px Georgia, serif';
       ctx.fillText("(ε = θξ ≪ 1)", ax0 + 18, ay0 - 218);
+
+      // Stage >= 3: detour shock shifts demand left to S^PE at unchanged q-bar
+      if (stage >= 3) {
+        const s1X = s0X - dShift;
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(s1X, q0Y); ctx.lineTo(s1X, ay0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = PAL.blue;
+        ctx.lineWidth = 2.8;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath(); ctx.moveTo(...d1Top); ctx.lineTo(...d1Bot); ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (dShift > 18) {
+          arrow([s0X - 18, ay0 - 185], [s1X - 18, ay0 - 185], PAL.blue, 2.0);
+          const mx = (s0X + s1X) / 2 - 28;
+          drawMathSym(ctx, mx, ay0 - 204, "Δ", { sub: "D", size: 15, color: PAL.blue, italic: false, bold: true });
+          ctx.fillStyle = PAL.blue;
+          ctx.font = '600 14.5px "Helvetica Neue", Helvetica, Arial, sans-serif';
+          ctx.textAlign = "left";
+          ctx.fillText("< 0", mx + 24, ay0 - 204);
+        }
+
+        ctx.fillStyle = PAL.blue;
+        ctx.beginPath(); ctx.arc(s1X, q0Y, 5.8, 0, Math.PI * 2); ctx.fill();
+        drawMathSym(ctx, s1X, ay0 + 20, "S", { sub: "c", sup: "PE", size: 15.5, color: PAL.blue, align: "center" });
+        drawMathSym(ctx, d1Top[0], d1Top[1] - 14, "S", { sub: "c", sup: "D,1", size: 15, color: PAL.blue, align: "center" });
+      }
     } else {
       const sShift = 215 * shock * progress;
       const qJump = 104 * shock * progress;
       const q1Y = q0Y - qJump;
       const s1X = s0X - dShift - 30 * shock * progress;
-
       const s1BaseX = Math.max(ax0 + 54, s0X - sShift);
-      ctx.save();
-      ctx.fillStyle = "rgba(178, 44, 44, 0.10)";
-      ctx.beginPath();
-      ctx.moveTo(s1BaseX, q0Y);
-      ctx.quadraticCurveTo((s1BaseX + s1X) / 2, (q0Y + q1Y) / 2 + 10, s1X, q1Y);
-      ctx.lineTo(s1X + 26, q0Y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
 
+      // Stage >= 2: shaded crimson excess-demand wedge
+      if (stage >= 2) {
+        ctx.save();
+        ctx.fillStyle = "rgba(178, 44, 44, 0.10)";
+        ctx.beginPath();
+        ctx.moveTo(s1BaseX, q0Y);
+        ctx.quadraticCurveTo((s1BaseX + s1X) / 2, (q0Y + q1Y) / 2 + 10, s1X, q1Y);
+        ctx.lineTo(s1X + 26, q0Y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Stage >= 1: Baseline upward-sloping supply S^S,0 & demand S^D,0
       ctx.strokeStyle = PAL.red;
       ctx.lineWidth = 3.0;
       ctx.beginPath();
@@ -555,19 +592,9 @@
       ctx.quadraticCurveTo(ax0 + 300, ay0 - 68, ax0 + 474, ay0 - 126);
       ctx.stroke();
 
-      ctx.setLineDash([7, 5]);
-      ctx.beginPath();
-      ctx.moveTo(Math.max(ax0 + 14, ax0 + 135 - sShift * 0.55), ay0 - 60);
-      ctx.quadraticCurveTo(s1X - 42, q1Y + 46, Math.min(ax0 + 448, s1X + 95), Math.max(ay0 - 260, q1Y - 62));
-      ctx.stroke();
-      ctx.setLineDash([]);
-
       ctx.strokeStyle = PAL.blue;
       ctx.lineWidth = 2.8;
       ctx.beginPath(); ctx.moveTo(...d0Top); ctx.lineTo(...d0Bot); ctx.stroke();
-      ctx.setLineDash([7, 5]);
-      ctx.beginPath(); ctx.moveTo(...d1Top); ctx.lineTo(...d1Bot); ctx.stroke();
-      ctx.setLineDash([]);
 
       ctx.strokeStyle = "#94a3b8";
       ctx.lineWidth = 1.1;
@@ -575,47 +602,80 @@
       ctx.beginPath();
       ctx.moveTo(ax0, q0Y); ctx.lineTo(s0X, q0Y); ctx.lineTo(s0X, ay0);
       ctx.stroke();
-      ctx.strokeStyle = "rgba(178,44,44,0.55)";
-      ctx.beginPath();
-      ctx.moveTo(ax0, q1Y); ctx.lineTo(s1X, q1Y); ctx.lineTo(s1X, ay0);
-      ctx.stroke();
       ctx.setLineDash([]);
-
-      if (sShift > 30) {
-        arrow([s0X - 10, q0Y], [s1BaseX, q0Y], PAL.red, 2.2);
-        const midX = (s0X + s1BaseX) / 2 - 42;
-        drawMathSym(ctx, midX, q0Y - 14, "Δ", { sub: "S", size: 14.5, color: PAL.red, italic: false, bold: true });
-        ctx.fillStyle = PAL.red;
-        ctx.font = '600 14.5px "Helvetica Neue", Helvetica, Arial, sans-serif';
-        ctx.textAlign = "left";
-        ctx.fillText("<", midX + 22, q0Y - 14);
-        drawMathSym(ctx, midX + 35, q0Y - 14, "Δ", { sub: "D", size: 14.5, color: PAL.red, italic: false, bold: true });
-        ctx.fillText("< 0", midX + 58, q0Y - 14);
-      }
 
       ctx.fillStyle = "#111827";
       ctx.beginPath(); ctx.arc(s0X, q0Y, 5.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = PAL.red;
-      ctx.beginPath(); ctx.arc(s1X, q1Y, 6.2, 0, Math.PI * 2); ctx.fill();
 
       drawMathSym(ctx, ax0 - 10, q0Y, "q", { sub: "c", sup: "0", size: 15.5, color: PAL.ink, align: "right" });
-      drawMathSym(ctx, ax0 - 10, q1Y, "q", { sub: "c", sup: "1", size: 15.5, color: PAL.red, align: "right", bold: true });
       drawMathSym(ctx, s0X, ay0 + 20, "S", { sub: "c", sup: "0", size: 15.5, color: PAL.ink, align: "center" });
-      drawMathSym(ctx, s1X, ay0 + 20, "S", { sub: "c", sup: "1", size: 15.5, color: PAL.red, align: "center", bold: true });
       drawMathSym(ctx, d0Top[0], d0Top[1] - 14, "S", { sub: "c", sup: "D,0", size: 15, color: PAL.blue, align: "center" });
-      drawMathSym(ctx, d1Top[0], d1Top[1] - 14, "S", { sub: "c", sup: "D,1", size: 15, color: PAL.blue, align: "center" });
       drawMathSym(ctx, ax0 + 478, ay0 - 134, "S", { sub: "c", sup: "S,0", size: 15, color: PAL.red, align: "right" });
 
-      drawMathSym(ctx, s1X - 46, q1Y - 10, "E", { sub: "1", size: 15.5, color: PAL.red, bold: true });
-      ctx.fillStyle = PAL.red;
-      ctx.font = '600 14px "Helvetica Neue", Helvetica, Arial, sans-serif';
-      ctx.textAlign = "left";
-      ctx.fillText("(q↑)", s1X - 28, q1Y - 10);
+      if (stage === 1) {
+        ctx.textAlign = "left";
+        ctx.fillStyle = PAL.red;
+        ctx.font = '500 15px "Helvetica Neue", Helvetica, Arial, sans-serif';
+        ctx.fillText("Upward-sloping supply", ax0 + 16, ay0 - 238);
+        ctx.fillText("(fixed fleet K)", ax0 + 16, ay0 - 218);
+      }
 
-      ctx.font = '500 14.5px "Helvetica Neue", Helvetica, Arial, sans-serif';
-      ctx.fillStyle = PAL.red;
-      ctx.fillText("Excess demand", ax0 + 402, q1Y + 4);
-      ctx.fillText("bids up freight", ax0 + 402, q1Y + 23);
+      // Stage >= 2: Both curves shift left, supply faster than demand
+      if (stage >= 2) {
+        ctx.strokeStyle = PAL.red;
+        ctx.lineWidth = 3.0;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(Math.max(ax0 + 14, ax0 + 135 - sShift * 0.55), ay0 - 60);
+        ctx.quadraticCurveTo(s1X - 42, q1Y + 46, Math.min(ax0 + 448, s1X + 95), Math.max(ay0 - 260, q1Y - 62));
+        ctx.stroke();
+
+        ctx.strokeStyle = PAL.blue;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.moveTo(...d1Top); ctx.lineTo(...d1Bot); ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (sShift > 30) {
+          arrow([s0X - 10, q0Y], [s1BaseX, q0Y], PAL.red, 2.2);
+          const midX = (s0X + s1BaseX) / 2 - 42;
+          drawMathSym(ctx, midX, q0Y - 14, "Δ", { sub: "S", size: 14.5, color: PAL.red, italic: false, bold: true });
+          ctx.fillStyle = PAL.red;
+          ctx.font = '600 14.5px "Helvetica Neue", Helvetica, Arial, sans-serif';
+          ctx.textAlign = "left";
+          ctx.fillText("<", midX + 22, q0Y - 14);
+          drawMathSym(ctx, midX + 35, q0Y - 14, "Δ", { sub: "D", size: 14.5, color: PAL.red, italic: false, bold: true });
+          ctx.fillText("< 0", midX + 58, q0Y - 14);
+        }
+        drawMathSym(ctx, d1Top[0], d1Top[1] - 14, "S", { sub: "c", sup: "D,1", size: 15, color: PAL.blue, align: "center" });
+      }
+
+      // Stage >= 3: New equilibrium E1 (q_c^1 up) + excess-demand callout
+      if (stage >= 3) {
+        ctx.strokeStyle = "rgba(178,44,44,0.55)";
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(ax0, q1Y); ctx.lineTo(s1X, q1Y); ctx.lineTo(s1X, ay0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = PAL.red;
+        ctx.beginPath(); ctx.arc(s1X, q1Y, 6.2, 0, Math.PI * 2); ctx.fill();
+
+        drawMathSym(ctx, ax0 - 10, q1Y, "q", { sub: "c", sup: "1", size: 15.5, color: PAL.red, align: "right", bold: true });
+        drawMathSym(ctx, s1X, ay0 + 20, "S", { sub: "c", sup: "1", size: 15.5, color: PAL.red, align: "center", bold: true });
+
+        drawMathSym(ctx, s1X - 46, q1Y - 10, "E", { sub: "1", size: 15.5, color: PAL.red, bold: true });
+        ctx.fillStyle = PAL.red;
+        ctx.font = '600 14px "Helvetica Neue", Helvetica, Arial, sans-serif';
+        ctx.textAlign = "left";
+        ctx.fillText("(q↑)", s1X - 28, q1Y - 10);
+
+        ctx.font = '500 14.5px "Helvetica Neue", Helvetica, Arial, sans-serif';
+        ctx.fillStyle = PAL.red;
+        ctx.fillText("Excess demand", ax0 + 402, q1Y + 4);
+        ctx.fillText("bids up freight", ax0 + 402, q1Y + 23);
+      }
     }
 
     ctx.restore();
@@ -1220,10 +1280,11 @@
           dx: 10, dy: 8, align: "left", size: 13.5, weight: "600", color: PAL.teal, pill: true, pillStroke: "rgba(0,122,114,0.35)",
         });
       } else {
+        const showBypasses = state.showBypasses !== false;
         strokeEdgeBucket(api, cache, cache.malaccaDirect.lo, PAL.red, 0.85, 0.24, [4, 4]);
         strokeEdgeBucket(api, cache, cache.malaccaDirect.hi, PAL.red, 2.40, 0.64, [5, 5]);
         const malDet = rm.detours && rm.detours.hex_40348;
-        if (malDet) {
+        if (showBypasses && malDet) {
           drawSegmentedPolyline(api, malDet.bypass_segs, {
             color: PAL.amber, width: 4.2, alpha: 0.96, frac: progress, smooth: true, gentleSmooth: true, stride: 2, halo: true, arrows: [0.35, 0.72],
           });
@@ -1243,12 +1304,14 @@
         api.drawLabel("Malacca closed", [101.4, 2.6], {
           dx: 15, dy: -14, size: 13.5, weight: "600", color: PAL.red, pill: true,
         });
-        api.drawLabel("Sunda Strait (~8× jump)", [105.7, -6.1], {
-          dx: -10, dy: 20, align: "right", size: 13.5, weight: "600", color: PAL.amber, pill: true, pillStroke: "rgba(180,83,9,0.40)",
-        });
-        api.drawLabel("Lombok bypass", [115.7, -8.8], {
-          dx: 10, dy: 14, size: 13, weight: "600", color: PAL.teal, pill: true, pillStroke: "rgba(0,122,114,0.35)",
-        });
+        if (showBypasses) {
+          api.drawLabel("Sunda Strait (~8× jump)", [105.7, -6.1], {
+            dx: -10, dy: 20, align: "right", size: 13.5, weight: "600", color: PAL.amber, pill: true, pillStroke: "rgba(180,83,9,0.40)",
+          });
+          api.drawLabel("Lombok bypass", [115.7, -8.8], {
+            dx: 10, dy: 14, size: 13, weight: "600", color: PAL.teal, pill: true, pillStroke: "rgba(0,122,114,0.35)",
+          });
+        }
       }
 
       api.drawPulseRing([120.8, 23.8], 12, { color: PAL.red, time, active: !motionPaused });

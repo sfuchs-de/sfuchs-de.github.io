@@ -128,6 +128,616 @@
     };
   }
 
+  function makeFact1Step({ key, label, start, end, print = true, revealStage = 2, resetView = "us_cn" }) {
+    return {
+      key,
+      slideId: "fact1",
+      layout: "prose",
+      canvas: false,
+      title: "Fact 1: Maritime exposure varies sharply",
+      label,
+      start,
+      end,
+      print,
+      resetInteractive: { exposureView: resetView },
+      renderCopy: (st) => {
+        const view = st.exposureView || "us_cn";
+        const dimCn = revealStage < 2;
+        return `
+          <div class="view-bar">
+            <ul class="bq-list tight" style="margin:0">
+              <li style="margin:0">${
+                view === "us_cn"
+                  ? "Trace each country's imports and exports through the shipping network (routed-trade percentiles):"
+                  : "<strong>Relative exposure (China / U.S.):</strong> routed import-plus-export value ratio on common routes and ports:"
+              }</li>
+            </ul>
+            <div class="view-tabs">
+              <button class="view-tab ${view === "us_cn" ? "active" : ""}" data-exp="us_cn">U.S. &amp; China</button>
+              <button class="view-tab ${view === "ratio" ? "active" : ""}" data-exp="ratio">China / U.S. ratio</button>
+            </div>
+          </div>
+          ${
+            view === "us_cn"
+              ? `<div class="fig-pair" style="gap:16px">
+                   <div class="fig-card"><div class="fig-title">United States</div><img class="fig-img" style="max-height:468px" src="assets/figs/exposure_us.png" alt="U.S. maritime exposure"></div>
+                   <div class="fig-card ${dimCn ? "is-dim" : ""}"><div class="fig-title">China</div><img class="fig-img" style="max-height:468px" src="assets/figs/exposure_china.png" alt="China maritime exposure"></div>
+                 </div>
+                 <ul class="bq-list tight">
+                   <li><strong>U.S.:</strong> trans-Pacific and North Atlantic gateways.${dimCn ? "" : " &nbsp;<strong>China:</strong> intra-Asian hubs and Asia–Europe corridors."}</li>
+                   <li class="${dimCn ? "bq-dim" : ""}">Countries are exposed to disruptions <strong>far from their own ports</strong>.</li>
+                 </ul>`
+              : `<div class="fig-stage">
+                   <img class="fig-img" style="max-height:455px" src="assets/figs/china_us_ratio.png" alt="China to U.S. relative exposure">
+                 </div>
+                 <ul class="bq-list tight">
+                   <li><strong>Above one:</strong> greater China exposure; &nbsp;<strong>below one:</strong> greater U.S. exposure.</li>
+                   <li>Benchmarks <strong>asymmetric dependence</strong>; the model adds endogenous freight and prices for welfare.</li>
+                 </ul>`
+          }
+        `;
+      },
+      bindCopy: (root, st, { updateInteractive }) => {
+        root.querySelectorAll("[data-exp]").forEach((b) => {
+          b.onclick = () => updateInteractive({ exposureView: b.dataset.exp });
+        });
+      },
+    };
+  }
+
+  function makeFact2IrinaStep({ key, label, start, end, print = true, resetView = "own_foreign" }) {
+    return {
+      key,
+      slideId: "fact2",
+      layout: "split",
+      canvas: true,
+      title: "Fact 2: Routing through foreign waters",
+      label,
+      start,
+      end,
+      print,
+      resetInteractive: { eezView: resetView },
+      state: { mode: "irina_eez_live" },
+      renderMapHeading: (st) => {
+        const isBlocs = (st.eezView || "own_foreign") === "blocs";
+        return `<span class="map-kicker">MSC Irina (162 cells) &middot; ${isBlocs ? "UN Political Blocs" : "Own vs. Foreign EEZs"}</span><span class="map-meta">Hover any cell for sovereign</span>`;
+      },
+      renderLegend: (st) => {
+        const isBlocs = (st.eezView || "own_foreign") === "blocs";
+        return isBlocs
+          ? `<span class="legend-item"><i class="legend-swatch" style="background:#1e40af;border-radius:50%"></i>Own EEZ (16)</span><span class="legend-item"><i class="legend-swatch" style="background:#007a72;border-radius:50%"></i>Same UN bloc (23)</span><span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>Opposing bloc (105)</span><span class="legend-item"><i class="legend-swatch" style="background:#94a3b8;border-radius:50%"></i>High seas (18)</span>`
+          : `<span class="legend-item"><i class="legend-swatch" style="background:#1e40af;border-radius:50%"></i>Own EEZ (16)</span><span class="legend-item"><i class="legend-swatch" style="background:#c2410c;border-radius:50%"></i>Foreign EEZ (128)</span><span class="legend-item"><i class="legend-swatch" style="background:#64748b;border-radius:50%"></i>High seas (18)</span>`;
+      },
+      renderCopy: (st) => {
+        const isBlocs = (st.eezView || "own_foreign") === "blocs";
+        return `
+          <ul class="bq-list split-scale">
+            <li>Overlay <em>MSC Irina</em> (Yantian &rarr; Singapore &rarr; Vizhinjam &rarr; Sines &rarr; Valencia) onto coastal <strong>Exclusive Economic Zones (EEZs)</strong> across <strong>162</strong> 100-km ocean cells.</li>
+            <li><strong>Coastal transit:</strong> <strong>79%</strong> of the voyage sails inside <strong>20 foreign countries' EEZs</strong> rather than open high seas.</li>
+            <li class="${isBlocs ? "" : "bq-dim"}"><strong>Political alignment (Bailey et al., 2017):</strong> <strong>65%</strong> of cells cross waters of an opposing UN voting bloc.</li>
+          </ul>
+          <div class="kpi-strip">
+            ${
+              isBlocs
+                ? `<div class="kpi-box"><div class="kpi-label">Opposing bloc</div><div class="kpi-num c-red">64.8%</div></div>
+                   <div class="kpi-box"><div class="kpi-label">Same bloc</div><div class="kpi-num c-teal">14.2%</div></div>
+                   <div class="kpi-box"><div class="kpi-label">Own / High seas</div><div class="kpi-num c-blue">21.0%</div></div>`
+                : `<div class="kpi-box"><div class="kpi-label">Foreign EEZ</div><div class="kpi-num c-red">79.0%</div></div>
+                   <div class="kpi-box"><div class="kpi-label">Own EEZ</div><div class="kpi-num c-blue">9.9%</div></div>
+                   <div class="kpi-box"><div class="kpi-label">High seas</div><div class="kpi-num" style="color:#475569">11.1%</div></div>`
+            }
+          </div>
+        `;
+      },
+      renderControls: (st) => {
+        const v = st.eezView || "own_foreign";
+        return `<div class="ctrl-card"><span class="ctrl-label">Color cells by:</span><span class="ctrl-group">
+          <button class="ctrl-btn ${v === "own_foreign" ? "active" : ""}" data-eez="own_foreign">Own / Foreign / High Seas</button>
+          <button class="ctrl-btn ${v === "blocs" ? "active is-red" : ""}" data-eez="blocs">UN Political Blocs</button>
+        </span></div>`;
+      },
+      bindControls: (root, st, { updateInteractive }) => {
+        root.querySelectorAll("[data-eez]").forEach((b) => {
+          b.onclick = () => updateInteractive({ eezView: b.dataset.eez });
+        });
+      },
+    };
+  }
+
+  function makeFact3Step({ key, label, start, end, print = true, focus = "global_risk" }) {
+    return {
+      key,
+      slideId: "fact3",
+      layout: "split",
+      canvas: true,
+      title: "Fact 3: Some places are hard to sail around",
+      label,
+      start,
+      end,
+      print,
+      resetInteractive: { detourFocus: focus },
+      state: { mode: "detour_lab" },
+      renderMapHeading: (st) => {
+        const cur = st.detourFocus || "global_risk";
+        const d = DETOURS.find((x) => x.key === cur) || DETOURS[0];
+        return `<span class="map-kicker">${d.label}</span><span class="map-meta">${cur === "global_risk" ? "Hover cells for $B & detour %" : "Exact 100-km ocean-graph Dijkstra bypass"}</span>`;
+      },
+      renderLegend: (st) => {
+        const cur = st.detourFocus || "global_risk";
+        if (cur === "global_risk") {
+          return `<span class="legend-item"><i class="legend-swatch" style="background:#64748b;border-radius:50%"></i>&lt;8% detour</span><span class="legend-item"><i class="legend-swatch" style="background:#0d9488;border-radius:50%"></i>8–30%</span><span class="legend-item"><i class="legend-swatch" style="background:#d97706;border-radius:50%"></i>30–100%</span><span class="legend-item"><i class="legend-swatch" style="background:#b91c1c;border-radius:50%"></i>&gt;100%</span>`;
+        }
+        return `<span class="legend-item"><i class="legend-line dashed" style="color:#b22c2c"></i>Closed baseline</span><span class="legend-item"><i class="legend-line" style="background:#007a72"></i>Dijkstra bypass</span>${cur === "hex_40348" ? `<span class="legend-item"><i class="legend-line dashed" style="color:#b45309"></i>Lombok</span>` : ""}`;
+      },
+      copy: `
+        <ul class="bq-list split-scale" style="margin-bottom:6px">
+          <li>Close one 100-km ocean cell <span data-math="g"></span> at a time and measure sea-distance detour <span data-math="\\Delta_{r,g}^{\\mathrm{geo}}=(d_r^g-d_r^0)/d_r^0"></span>:</li>
+        </ul>
+        <div class="fig-stage" style="margin:4px 0 8px">
+          <img class="fig-img" style="max-height:335px" src="assets/figs/fact3_scatter.png" alt="Fact 3 traffic vs detour scatter">
+        </div>
+        <ul class="bq-list split-scale">
+          <li><strong>13&times; higher long-detour risk</strong> near chokepoints; similar traffic yields short detours at Taiwan (+4%) vs. massive ones at Malacca (+236%) &amp; Panama (+642%).</li>
+        </ul>
+      `,
+      renderControls: (st) => {
+        const cur = st.detourFocus || "global_risk";
+        return `<div class="ctrl-card"><span class="ctrl-label">View:</span><span class="ctrl-group">${DETOURS.map(
+          (d) => `<button class="ctrl-btn ${cur === d.key ? "active is-teal" : ""}" data-detour="${d.key}">${d.short}</button>`
+        ).join("")}</span></div>`;
+      },
+      bindControls: (root, st, { updateInteractive }) => {
+        root.querySelectorAll("[data-detour]").forEach((b) => {
+          b.onclick = () => updateInteractive({ detourFocus: b.dataset.detour }, { animateCamera: true });
+        });
+      },
+    };
+  }
+
+  function makeFact4Step({ key, label, start, end, print = true, hopChoke = "suez", hopMax = 3 }) {
+    return {
+      key,
+      slideId: "fact4",
+      layout: "split",
+      canvas: true,
+      title: "Fact 4: Chokepoints are highly connected",
+      label,
+      start,
+      end,
+      print,
+      resetInteractive: { hopChoke, hopMax },
+      state: { mode: "loops_hops" },
+      renderMapHeading: (st) => {
+        const rm = window.REAL_MARITIME;
+        const hk = st.hopChoke || "suez";
+        const hm = st.hopMax != null ? Number(st.hopMax) : 3;
+        const hs = rm && rm.hop_summary && rm.hop_summary[hk];
+        const pct = hs ? hs[`h${hm}`].toFixed(1) : "25.1";
+        const name = hs ? hs.name : "Suez–Bab el-Mandeb";
+        const waveLbl = hm === 0 ? "direct crossing" : `within ${hm} rotation call${hm > 1 ? "s" : ""}`;
+        return `<span class="map-kicker">${name}: ${pct}% of world slots ${waveLbl}</span><span class="map-meta">1,606 circular services</span>`;
+      },
+      legend: `<span class="legend-item"><i class="legend-line" style="background:#B84F49;height:3.5px"></i>Direct (0)</span><span class="legend-item"><i class="legend-line" style="background:#D67E2C;height:3px"></i>+1 call</span><span class="legend-item"><i class="legend-line" style="background:#1C7392;height:3px"></i>+2 calls</span><span class="legend-item"><i class="legend-line" style="background:#5C97B8;height:3px"></i>+3 calls</span>`,
+      renderCopy: (st) => {
+        const hm = st.hopMax != null ? Number(st.hopMax) : 3;
+        return `
+          <ul class="bq-list split-scale" style="margin-bottom:8px">
+            <li><strong>Ships sail multi-stop loops</strong> linking distant ports — placing chokepoints at the hub of global shipping capacity.</li>
+          </ul>
+          <div class="fig-stage" style="margin:6px 0 10px">
+            <div class="fig-title" style="font-size:17px">World slot share on transiting loops (within 3 calls)</div>
+            <img class="fig-img" style="max-height:310px" src="assets/figs/chokepoint_hops_bars.png" alt="World slot share within 3 calls">
+          </div>
+          <ul class="bq-list split-scale">
+            <li class="${hm < 3 ? "bq-dim" : ""}"><strong>High connectivity:</strong> <strong>25–43%</strong> of world slots sit within 3 calls of Suez, Malacca, or Taiwan (vs. <strong>0.24%</strong> median).</li>
+          </ul>
+        `;
+      },
+      renderControls: (st) => {
+        const hk = st.hopChoke || "suez";
+        const hm = st.hopMax != null ? Number(st.hopMax) : 3;
+        const chokeBtns = HOP_CHOKES.map(
+          (c) => `<button class="ctrl-btn ${hk === c.key ? "active is-red" : ""}" data-hop-choke="${c.key}">${c.short}</button>`
+        ).join("");
+        const waveBtns = [0, 1, 2, 3].map(
+          (w) => `<button class="ctrl-btn ${hm === w ? "active" : ""}" data-hop-max="${w}">${w === 0 ? "Direct" : w === 1 ? "≤1 call" : `≤${w} calls`}</button>`
+        ).join("");
+        return `
+          <div class="ctrl-card"><span class="ctrl-label">Passage:</span><span class="ctrl-group">${chokeBtns}</span></div>
+          <div class="ctrl-card"><span class="ctrl-label">Wave:</span><span class="ctrl-group">${waveBtns}</span></div>
+        `;
+      },
+      bindControls: (root, st, { updateInteractive }) => {
+        root.querySelectorAll("[data-hop-choke]").forEach((b) => {
+          b.onclick = () => updateInteractive({ hopChoke: b.dataset.hopChoke });
+        });
+        root.querySelectorAll("[data-hop-max]").forEach((b) => {
+          b.onclick = () => updateInteractive({ hopMax: Number(b.dataset.hopMax) });
+        });
+      },
+    };
+  }
+
+  function makeMech1Step({ key, label, start, end, print = true, revealed = 3 }) {
+    return {
+      key,
+      slideId: "mech1",
+      layout: "prose",
+      canvas: false,
+      title: "Mechanism (1/2): local clearing vs. global ripples",
+      label,
+      start,
+      end,
+      print,
+      resetInteractive: { mechChannel: revealed },
+      renderCopy: (st) => {
+        const ch = st.mechChannel || revealed;
+        const c2cls = revealed < 2 ? "is-dim" : ch === 2 ? "is-active" : "";
+        const c3cls = revealed < 3 ? "is-dim" : ch === 3 ? "is-active" : "";
+        return `
+          <div class="bq-eq" style="margin:0 0 10px;padding:8px 16px;font-size:25px" data-display="true" data-math="\\text{Trade cost} \\;=\\; \\underbrace{\\textcolor{#007a72}{\\text{Direct detour} - \\text{port relief}}}_{\\text{(1) fixed freight}} \\;+\\; \\underbrace{\\textcolor{#3333b3}{\\text{Local freight}}}_{\\text{(2) local 1-leg}} \\;+\\; \\underbrace{\\textcolor{#b45309}{\\text{Fleet ripples}} + \\textcolor{#b22c2c}{\\text{Loop delays}}}_{\\text{(3) shared fleets \\& loops}}"></div>
+          <div class="mech-grid">
+            <div class="mech-card c1 ${ch === 1 ? "is-active" : ""}" data-mch="1">
+              <div class="mech-card-title c-teal">1. Fixed freight (A&amp;A)</div>
+              <svg class="mech-svg" viewBox="0 0 250 152">
+                <line x1="34" y1="122" x2="228" y2="122" stroke="#64748b" stroke-width="1.3"/>
+                <line x1="34" y1="122" x2="34" y2="16" stroke="#64748b" stroke-width="1.3"/>
+                <text x="18" y="24" font-size="11.5" font-style="italic" font-family="Georgia,serif" fill="#475569">q</text>
+                <text x="224" y="138" font-size="11.5" font-style="italic" font-family="Georgia,serif" fill="#475569">S</text>
+                <line x1="34" y1="76" x2="220" y2="76" stroke="#007a72" stroke-width="2.5"/>
+                <text x="42" y="69" font-size="10.5" fill="#007a72">Fixed q̄</text>
+                <line x1="164" y1="22" x2="188" y2="112" stroke="#3333b3" stroke-width="2.2"/>
+                <line x1="122" y1="22" x2="146" y2="112" stroke="#3333b3" stroke-width="2.0" stroke-dasharray="5,4"/>
+                <text x="164" y="16" font-size="10.5" font-style="italic" fill="#3333b3">D⁰</text>
+                <text x="118" y="16" font-size="10.5" font-style="italic" fill="#3333b3">D¹</text>
+                <circle cx="178" cy="76" r="4.2" fill="#111827"/>
+                <circle cx="136" cy="76" r="4.6" fill="#007a72"/>
+                <text x="183" y="90" font-size="10" fill="#111827">E₀</text>
+                <text x="122" y="90" font-size="10" font-weight="600" fill="#007a72">E₁</text>
+                <text x="130" y="140" font-size="11" font-weight="600" fill="#007a72">dq = 0</text>
+              </svg>
+              <p class="mech-card-body">Only physical detour enters; port congestion relief offsets part of direct loss (<strong>0.53–0.60&times;</strong>).</p>
+            </div>
+            <div class="mech-card c2 ${c2cls}" data-mch="2">
+              <div class="mech-card-title c-blue">2. Local 1-leg fleet</div>
+              <svg class="mech-svg" viewBox="0 0 250 152">
+                <line x1="34" y1="122" x2="228" y2="122" stroke="#64748b" stroke-width="1.3"/>
+                <line x1="34" y1="122" x2="34" y2="16" stroke="#64748b" stroke-width="1.3"/>
+                <text x="18" y="24" font-size="11.5" font-style="italic" font-family="Georgia,serif" fill="#475569">q</text>
+                <text x="224" y="138" font-size="11.5" font-style="italic" font-family="Georgia,serif" fill="#475569">S</text>
+                <path d="M58 110 Q140 88 216 58" fill="none" stroke="#3333b3" stroke-width="2.4"/>
+                <path d="M40 94 Q114 68 188 38" fill="none" stroke="#3333b3" stroke-width="2.2" stroke-dasharray="5,4"/>
+                <line x1="164" y1="22" x2="188" y2="112" stroke="#1e293b" stroke-width="2.0"/>
+                <text x="164" y="16" font-size="10.5" font-style="italic" fill="#1e293b">D</text>
+                <text x="200" y="52" font-size="10.5" font-style="italic" fill="#3333b3">S⁰</text>
+                <text x="176" y="33" font-size="10.5" font-style="italic" fill="#3333b3">S¹</text>
+                <circle cx="177" cy="72" r="4.2" fill="#111827"/>
+                <circle cx="171" cy="46" r="4.6" fill="#3333b3"/>
+                <text x="184" y="81" font-size="10" fill="#111827">E₀</text>
+                <text x="148" y="45" font-size="10" font-weight="600" fill="#3333b3">E₁</text>
+                <text x="116" y="140" font-size="11" font-weight="600" fill="#3333b3">Local q ↑ only</text>
+              </svg>
+              <p class="mech-card-body">Freight rises on the directly disrupted lane, but unaffected oceans stay insulated (<strong>0.68–0.70&times;</strong>).</p>
+            </div>
+            <div class="mech-card c3 ${c3cls}" data-mch="3">
+              <div class="mech-card-title c-red">3. Shared fleets &amp; loops (FLW)</div>
+              <svg class="mech-svg" viewBox="0 0 250 152">
+                <path d="M84 78 Q126 52 167 34 L178 78 Z" fill="rgba(178,44,44,0.11)"/>
+                <line x1="34" y1="122" x2="228" y2="122" stroke="#64748b" stroke-width="1.3"/>
+                <line x1="34" y1="122" x2="34" y2="16" stroke="#64748b" stroke-width="1.3"/>
+                <text x="18" y="24" font-size="11.5" font-style="italic" font-family="Georgia,serif" fill="#475569">q</text>
+                <text x="224" y="138" font-size="11.5" font-style="italic" font-family="Georgia,serif" fill="#475569">S</text>
+                <path d="M58 112 Q140 92 216 64" fill="none" stroke="#b22c2c" stroke-width="2.4"/>
+                <path d="M38 80 Q96 50 174 20" fill="none" stroke="#b22c2c" stroke-width="2.5" stroke-dasharray="5,4"/>
+                <line x1="162" y1="20" x2="188" y2="112" stroke="#3333b3" stroke-width="2.2"/>
+                <text x="158" y="15" font-size="10.5" font-style="italic" fill="#3333b3">D</text>
+                <text x="200" y="58" font-size="10.5" font-style="italic" fill="#b22c2c">S⁰</text>
+                <text x="46" y="42" font-size="10.5" font-style="italic" fill="#b22c2c">S¹ (loops)</text>
+                <circle cx="178" cy="78" r="4.2" fill="#111827"/>
+                <circle cx="166" cy="33" r="5" fill="#b22c2c"/>
+                <text x="185" y="88" font-size="10" fill="#111827">E₀</text>
+                <text x="176" y="34" font-size="10.5" font-weight="600" fill="#b22c2c">E₁</text>
+                <text x="98" y="140" font-size="11" font-weight="600" fill="#b22c2c">Global ρₕ ↑ (4–6×)</text>
+              </svg>
+              <p class="mech-card-body">Steep cargo demand (freight is 4% of value) + loop turnaround delays spread <span data-math="\\rho_h\\uparrow"></span> across every ocean (<strong>4.3–6.1&times;</strong>).</p>
+            </div>
+          </div>
+          <ul class="bq-list tight">
+            <li class="${revealed < 3 ? "bq-dim" : ""}">Demand barely reacts (freight is <strong>4%</strong> of value); <strong class="c-amber">shared fleets</strong> and <strong class="c-red">loops</strong> amplify and spread the shock worldwide.</li>
+          </ul>
+        `;
+      },
+      bindCopy: (root, st, { updateInteractive }) => {
+        root.querySelectorAll("[data-mch]").forEach((card) => {
+          card.onclick = () => updateInteractive({ mechChannel: Number(card.dataset.mch) });
+        });
+      },
+    };
+  }
+
+  function makeDiagStep({ key, label, start, end, print = true, revealed = 3 }) {
+    return {
+      key,
+      slideId: "diagnostic",
+      layout: "prose",
+      canvas: false,
+      title: "Diagnostic: does exposure predict welfare losses?",
+      label,
+      start,
+      end,
+      print,
+      copy: `
+        <ul class="bq-list tight" style="margin-bottom:4px">
+          <li>Lengthen each international lane by <strong>10%</strong> one at a time and test <strong>Prop.&nbsp;2</strong> against solved full-model <strong>China–U.S. losses</strong>:</li>
+        </ul>
+        <div class="bq-eq" style="margin:2px 0 8px;padding:4px;font-size:21px" data-display="true" data-math="-E_m\\,\\partial_g\\log W_m = \\underbrace{\\textcolor{#007a72}{S_{m,g}}}_{\\text{(A) 1. Direct exposure}} + \\underbrace{\\textcolor{#b22c2c}{F^{\\mathrm{dir}}+F^{\\mathrm{pool}}+F^{\\mathrm{loop}}}+\\textcolor{#007a72}{C_{m,g}}}_{\\text{(B) + 2. Shipping capacity}} + \\underbrace{\\textcolor{#3333b3}{\\mathcal{T}_{m,g}}}_{\\text{(C) + 3. GE price ripples}}"></div>
+        <div class="fig-triple">
+          <div class="fig-card"><img class="fig-img" style="max-height:270px" src="assets/figs/lane_exog.png" alt="Direct exposure fit"><div class="fig-caption">(A) 1. Direct exposure (<strong>6%</strong>)</div></div>
+          <div class="fig-card ${revealed < 2 ? "is-dim" : ""}"><img class="fig-img" style="max-height:270px" src="assets/figs/lane_exposure.png" alt="Plus capacity fit"><div class="fig-caption">(B) + 2. Shipping capacity (<strong>77%</strong>)</div></div>
+          <div class="fig-card ${revealed < 3 ? "is-dim" : ""}"><img class="fig-img" style="max-height:270px" src="assets/figs/lane_full.png" alt="Full Prop 2 fit"><div class="fig-caption">(C) + 3. GE price ripples (<strong>97%</strong>)</div></div>
+        </div>
+        <div style="text-align:center;margin:4px 0 6px"><img src="assets/figs/lane_legend.png" style="max-height:36px" alt="Legend"></div>
+        <ul class="bq-list tight">
+          <li class="${revealed < 3 ? "bq-dim" : ""}"><strong>What the model adds:</strong> direct exposure fits <strong>6%</strong> (misses third countries); capacity lifts fit to <strong>77%</strong>, full Prop.&nbsp;2 to <strong>97%</strong>.</li>
+        </ul>
+      `,
+    };
+  }
+
+  function makeRedSeaSummaryStep({ key, label, start, end, print = true, stepVal = 3 }) {
+    return {
+      key,
+      slideId: "redsea_summary",
+      layout: "prose",
+      canvas: false,
+      title: "Validation summary: rerouting, freight, and cargo",
+      label,
+      start,
+      end,
+      print,
+      resetInteractive: { summaryStep: stepVal },
+      renderCopy: (st) => {
+        const step = st.summaryStep || stepVal;
+        const img =
+          step === 1
+            ? "rs_summary_step1.png"
+            : step === 2
+              ? "rs_summary_step2.png"
+              : "rs_summary_full.png";
+        return `
+          <div class="view-bar">
+            <ul class="bq-list tight" style="margin:0">
+              <li style="margin:0">Paired micro DiD (<span data-math="s\\in\\{D,M\\}"></span>; Panjiva &amp; Census cells <span data-math="c"></span>):</li>
+            </ul>
+            <div class="view-tabs">
+              <button class="view-tab ${step === 1 ? "active" : ""}" data-sstep="1">1. Data</button>
+              <button class="view-tab ${step === 2 ? "active" : ""}" data-sstep="2">2. + Full model</button>
+              <button class="view-tab ${step === 3 ? "active" : ""}" data-sstep="3">3. + Elastic &amp; A&amp;A</button>
+            </div>
+          </div>
+          <div class="bq-eq" style="margin:0 0 6px;padding:4px;font-size:21px" data-display="true" data-math="y_{ct}^{s,k} = \\gamma_c^{s,k} + \\Lambda_{ct}^{s,k} + \\textcolor{#3333b3}{\\pi_k^s}\\,Z_c^0\\,\\operatorname{Post}_t + u_{ct}^{s,k} \\qquad (\\operatorname{Post}_t:\\text{ Jan–Aug 2024 vs. Jul–Oct 2023})"></div>
+          <div class="fig-stage" style="margin:2px 0 8px">
+            <img class="fig-img" style="max-height:365px" src="assets/figs/${img}" alt="Red Sea validation summary bars">
+          </div>
+          <ul class="bq-list tight">
+            <li class="${step < 2 ? "bq-dim" : ""}"><strong>Full model (<span data-math="\\bar\\varepsilon^S=3"></span>):</strong> matches rerouting, freight, and TEU; passes ACD <em>J</em>-tests (<span data-math="p=0.51,\\;0.16"></span>).</li>
+            <li class="${step < 3 ? "bq-dim" : ""}"><strong>A&amp;A (longer routes, fixed <span data-math="q_e"></span>) &amp; elastic (<span data-math="\\bar\\varepsilon^S=19"></span>):</strong> reroute 50 &amp; 80 vs. 95 pp; rejected (<span data-math="p\\le 0.017"></span>).</li>
+          </ul>
+        `;
+      },
+      bindCopy: (root, st, { updateInteractive }) => {
+        root.querySelectorAll("[data-sstep]").forEach((b) => {
+          b.onclick = () => updateInteractive({ summaryStep: Number(b.dataset.sstep) });
+        });
+      },
+    };
+  }
+
+  function makeClosureMapStep({ key, label, start, end, print = true, modeVal = "full_ge" }) {
+    return {
+      key,
+      slideId: "closure_map",
+      layout: "split",
+      canvas: true,
+      title: "Global closure risk: 912 solved ocean-cell counterfactuals",
+      label,
+      start,
+      end,
+      print,
+      resetInteractive: { closureMode: modeVal },
+      state: { mode: "closures_912_map" },
+      renderMapHeading: (st) => {
+        const isGE = (st.closureMode || "full_ge") === "full_ge";
+        return `<span class="map-kicker">912 solved ocean closures &middot; ${isGE ? "Full multi-stop GE (World EV)" : "Direct PE sailing detour (S)"}</span><span class="map-meta">Hover cells for S / F / C split</span>`;
+      },
+      legend: `<span class="legend-item"><i class="legend-swatch" style="background:#0284c7;border-radius:50%"></i>$15–50B</span><span class="legend-item"><i class="legend-swatch" style="background:#d97706;border-radius:50%"></i>$50–150B</span><span class="legend-item"><i class="legend-swatch" style="background:#dc2626;border-radius:50%"></i>$350–800B</span><span class="legend-item"><i class="legend-swatch" style="background:#991b1b;border-radius:50%"></i>&gt;$800B</span>`,
+      renderCopy: (st) => {
+        const isGE = (st.closureMode || "full_ge") === "full_ge";
+        const rows = [
+          { name: "Bab el-Mandeb", pe: 153.2, ge: 1081.2 },
+          { name: "Malacca",       pe: 202.8, ge: 1030.8 },
+          { name: "Gibraltar",     pe: 194.4, ge: 981.4  },
+          { name: "Panama",        pe: 84.2,  ge: 577.7  },
+        ].sort((a, b) => (isGE ? b.ge - a.ge : b.pe - a.pe));
+        const maxVal = 1100;
+        const bars = rows.map((r, i) => {
+          const val = isGE ? r.ge : r.pe;
+          const pct = Math.max(4, (val / maxVal) * 100).toFixed(1);
+          const col = isGE ? "#b22c2c" : "#007a72";
+          const valTxt = val >= 1000 ? `$${(val / 1000).toFixed(2)}T` : `$${Math.round(val)}B`;
+          return `
+            <div class="tufte-row ${i === 0 ? "is-active" : ""}">
+              <span>${i + 1}. ${r.name}</span>
+              <div class="tufte-track"><div class="tufte-fill" style="width:${pct}%;background:${col}"></div></div>
+              <span class="tufte-val" style="color:${col}">${valTxt}</span>
+            </div>
+          `;
+        }).join("");
+        return `
+          <ul class="bq-list split-scale" style="margin-bottom:8px">
+            <li>Every circle is a solved <strong>100-km ocean cell closure</strong> from the quantitative model (shared dollar scale).</li>
+            <li class="${isGE ? "" : "bq-dim"}">Shipping supply <strong>multiplies losses 5–7&times;</strong> and lifts <strong>Bab el-Mandeb</strong> past $1T to #1.</li>
+          </ul>
+          <div class="tufte-panel">
+            <div class="tufte-panel-title">Top 4 closures (${isGE ? "Full multi-stop GE" : "Direct PE detour S"})</div>
+            ${bars}
+          </div>
+        `;
+      },
+      renderControls: (st) => {
+        const cur = st.closureMode || "full_ge";
+        return `<div class="ctrl-card"><span class="ctrl-label">Model:</span><span class="ctrl-group">
+          <button class="ctrl-btn ${cur === "pe_direct" ? "active is-teal" : ""}" data-cmode="pe_direct">1. Direct PE detour (S)</button>
+          <button class="ctrl-btn ${cur === "full_ge" ? "active is-red" : ""}" data-cmode="full_ge">2. Full multi-stop GE</button>
+        </span></div>`;
+      },
+      bindControls: (root, st, { updateInteractive }) => {
+        root.querySelectorAll("[data-cmode]").forEach((b) => {
+          b.onclick = () => updateInteractive({ closureMode: b.dataset.cmode });
+        });
+      },
+    };
+  }
+
+  function makeLadderStep({ key, label, start, end, print = true, scenVal = "hex_31929", rungVal = "flw_full_ge" }) {
+    return {
+      key,
+      slideId: "ladder_live",
+      layout: "split",
+      canvas: true,
+      title: "Interactive counterfactual explorer: 4 chokepoints × 4 rungs",
+      label,
+      start,
+      end,
+      print,
+      resetInteractive: { scenario: scenVal, rung: rungVal },
+      state: { mode: "welfare_choropleth" },
+      renderMapHeading: (st) => {
+        const scenObj = SCENARIOS.find((s) => s.key === st.scenario) || SCENARIOS[0];
+        const rungObj = RUNGS.find((r) => r.key === st.rung) || RUNGS[3];
+        return `<span class="map-kicker">${scenObj.label} closure &middot; ${rungObj.label}</span><span class="map-meta">Hover countries · real lanes &amp; bypass</span>`;
+      },
+      legend: `
+        <span class="legend-item"><i class="legend-swatch" style="background:#d5f0ed"></i>Gain</span>
+        <span class="legend-item"><i class="legend-swatch" style="background:#fee2e2"></i>0.1–0.25 pp</span>
+        <span class="legend-item"><i class="legend-swatch" style="background:#fca5a5"></i>0.25–0.55</span>
+        <span class="legend-item"><i class="legend-swatch" style="background:#ef4444"></i>0.55–1.0</span>
+        <span class="legend-item"><i class="legend-swatch" style="background:#b91c1c"></i>1.0–1.8</span>
+        <span class="legend-item"><i class="legend-swatch" style="background:#7f1d1d"></i>&gt;1.8 pp</span>
+      `,
+      renderCopy: (st) => {
+        const data = window.SHIPPING_DATA;
+        const scen = st.scenario || "hex_31929";
+        const activeRung = st.rung || "flw_full_ge";
+        const info = (data && data.ladder_summary && data.ladder_summary[scen]) || null;
+        if (!info) return "";
+
+        const maxRatio = Math.max(...RUNGS.map((r) => info.rungs[r.key].ratio_to_direct), 6.2);
+        const mAct = info.rungs[activeRung];
+
+        const barsHtml = RUNGS.map((r) => {
+          const m = info.rungs[r.key];
+          const pct = Math.min(100, (m.ratio_to_direct / maxRatio) * 100).toFixed(1);
+          const isAct = r.key === activeRung;
+          return `
+            <div class="tufte-row ${isAct ? "is-active" : ""}" data-rung="${r.key}">
+              <span>${r.label}</span>
+              <div class="tufte-track"><div class="tufte-fill" style="width:${pct}%;background:${r.color}"></div></div>
+              <span class="tufte-val" style="color:${r.color}">${m.ratio_to_direct.toFixed(2)}&times; ($${Math.round(m.world_ev_loss_bn).toLocaleString()}B)</span>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <ul class="bq-list split-scale" style="margin-bottom:6px">
+            <li><strong>Certified 4-rung welfare ladder:</strong> click any chokepoint or rung below to trace how fixed freight understates both scale and third-country spillovers.</li>
+          </ul>
+          <div class="tufte-panel">
+            <div class="tufte-panel-title">${info.name}: Welfare loss / direct exposure</div>
+            ${barsHtml}
+          </div>
+          <div class="kpi-strip">
+            <div class="kpi-box"><div class="kpi-label">World EV loss</div><div class="kpi-num c-red">$${Math.round(mAct.world_ev_loss_bn).toLocaleString()}B</div></div>
+            <div class="kpi-box"><div class="kpi-label">vs. direct exposure</div><div class="kpi-num c-blue">${mAct.ratio_to_direct.toFixed(2)}&times;</div></div>
+            <div class="kpi-box"><div class="kpi-label">Outside top-10</div><div class="kpi-num c-amber">${mAct.outside_top10_pct.toFixed(0)}%</div></div>
+          </div>
+        `;
+      },
+      bindCopy: (root, st, { updateInteractive }) => {
+        root.querySelectorAll("[data-rung]").forEach((row) => {
+          row.onclick = () => updateInteractive({ rung: row.dataset.rung });
+        });
+      },
+      renderControls: (st) => {
+        const scenBtns = SCENARIOS.map(
+          (s) => `<button class="ctrl-btn ${st.scenario === s.key ? "active" : ""}" data-scen="${s.key}">${s.label}</button>`
+        ).join("");
+        const rungBtns = RUNGS.map((r, i) => {
+          const cls = i === 0 ? "is-teal" : i === 2 ? "is-amber" : i === 3 ? "is-red" : "";
+          return `<button class="ctrl-btn ${st.rung === r.key ? "active " + cls : ""}" data-rung-btn="${r.key}">${i + 1}. ${r.label}</button>`;
+        }).join("");
+        return `
+          <div class="ctrl-card"><span class="ctrl-label">Chokepoint:</span><span class="ctrl-group">${scenBtns}</span></div>
+          <div class="ctrl-card"><span class="ctrl-label">Model:</span><span class="ctrl-group">${rungBtns}</span></div>
+        `;
+      },
+      bindControls: (root, st, { updateInteractive }) => {
+        root.querySelectorAll("[data-scen]").forEach((b) => {
+          b.onclick = () => updateInteractive({ scenario: b.dataset.scen });
+        });
+        root.querySelectorAll("[data-rung-btn]").forEach((b) => {
+          b.onclick = () => updateInteractive({ rung: b.dataset.rungBtn });
+        });
+      },
+    };
+  }
+
+  function makeCounterblockadeStep({ key, label, start, end, print = true, viewVal = "sunda", showBypasses = true }) {
+    return {
+      key,
+      slideId: "counterblockade",
+      layout: "split",
+      canvas: true,
+      title: "Combinations of straits activate dormant chokepoints",
+      label,
+      start,
+      end,
+      print,
+      resetInteractive: { counterView: viewVal },
+      state: { mode: "taiwan_counterblockade", showBypasses },
+      mapHeading: showBypasses
+        ? `<span class="map-kicker">Taiwan + Malacca counterblockade activates Sunda Strait (~8&times;)</span><span class="map-meta">Animated China-bound diversion</span>`
+        : `<span class="map-kicker">Closing Taiwan + Malacca flips China's welfare negative</span><span class="map-meta">Press &rarr; to activate Sunda (~8&times;)</span>`,
+      legend: showBypasses
+        ? `<span class="legend-item"><i class="legend-line dashed" style="color:#b22c2c"></i>Closed Malacca</span><span class="legend-item"><i class="legend-line" style="background:#b45309"></i>Sunda (~8&times; jump)</span><span class="legend-item"><i class="legend-line dashed" style="color:#007a72"></i>Lombok</span>`
+        : `<span class="legend-item"><i class="legend-line dashed" style="color:#b22c2c"></i>Closed Taiwan &amp; Malacca</span><span class="legend-item"><i class="legend-swatch" style="background:#fca5a5"></i>China welfare flips negative</span>`,
+      renderCopy: (st) => {
+        const v = st.counterView || viewVal;
+        return `
+          <div class="view-bar" style="margin-bottom:4px">
+            <span style="font-size:16px;font-weight:600;color:#3333b3">8-strait counterblockade results:</span>
+            <div class="view-tabs">
+              <button class="view-tab ${v === "frontier" ? "active" : ""}" data-cv="frontier">China frontier</button>
+              <button class="view-tab ${v === "sunda" ? "active" : ""}" data-cv="sunda">Sunda waterfall</button>
+            </div>
+          </div>
+          <div class="fig-stage" style="margin:2px 0 8px">
+            <img class="fig-img" style="max-height:320px" src="assets/figs/${v === "frontier" ? "taiwan_frontier.png" : "sunda_waterfall.png"}" alt="Counterblockade results">
+          </div>
+          <ul class="bq-list split-scale">
+            <li><strong>Primary straits flip China:</strong> closing <strong>Taiwan + Malacca</strong> turns China's welfare negative in most subsets.</li>
+            <li class="${showBypasses ? "" : "bq-dim"}"><strong>Dormant straits activate:</strong> <strong>Sunda</strong> barely matters alone, but jumps <strong>nearly 8&times;</strong> once primary straits close.</li>
+          </ul>
+        `;
+      },
+      bindCopy: (root, st, { updateInteractive }) => {
+        root.querySelectorAll("[data-cv]").forEach((b) => {
+          b.onclick = () => updateInteractive({ counterView: b.dataset.cv });
+        });
+      },
+    };
+  }
+
   window.DECK_STEPS = [
     // =======================================================================
     // 0. INTRODUCTION (Slides 1–4)
@@ -483,112 +1093,12 @@
       `,
     },
 
-    {
-      key: "7/exposure",
-      slideId: "fact1",
-      layout: "prose",
-      canvas: false,
-      title: "Fact 1: Maritime exposure varies sharply",
-      label: "Fact 1 · Exposure",
-      start: 535,
-      end: 600,
-      renderCopy: (st) => {
-        const view = st.exposureView || "us_cn";
-        return `
-          <div class="view-bar">
-            <ul class="bq-list tight" style="margin:0">
-              <li style="margin:0">${
-                view === "us_cn"
-                  ? "Trace each country's imports and exports through the shipping network (routed-trade percentiles):"
-                  : "<strong>Relative exposure (China / U.S.):</strong> routed import-plus-export value ratio on common routes and ports:"
-              }</li>
-            </ul>
-            <div class="view-tabs">
-              <button class="view-tab ${view === "us_cn" ? "active" : ""}" data-exp="us_cn">U.S. &amp; China</button>
-              <button class="view-tab ${view === "ratio" ? "active" : ""}" data-exp="ratio">China / U.S. ratio</button>
-            </div>
-          </div>
-          ${
-            view === "us_cn"
-              ? `<div class="fig-pair" style="gap:16px">
-                   <div class="fig-card"><div class="fig-title">United States</div><img class="fig-img" style="max-height:468px" src="assets/figs/exposure_us.png" alt="U.S. maritime exposure"></div>
-                   <div class="fig-card"><div class="fig-title">China</div><img class="fig-img" style="max-height:468px" src="assets/figs/exposure_china.png" alt="China maritime exposure"></div>
-                 </div>
-                 <ul class="bq-list tight">
-                   <li><strong>U.S.:</strong> trans-Pacific and North Atlantic gateways. &nbsp;<strong>China:</strong> intra-Asian hubs and Asia–Europe corridors.</li>
-                   <li>Countries are exposed to disruptions <strong>far from their own ports</strong>.</li>
-                 </ul>`
-              : `<div class="fig-stage">
-                   <img class="fig-img" style="max-height:455px" src="assets/figs/china_us_ratio.png" alt="China to U.S. relative exposure">
-                 </div>
-                 <ul class="bq-list tight">
-                   <li><strong>Above one:</strong> greater China exposure; &nbsp;<strong>below one:</strong> greater U.S. exposure.</li>
-                   <li>Benchmarks <strong>asymmetric dependence</strong>; the model adds endogenous freight and prices for welfare.</li>
-                 </ul>`
-          }
-        `;
-      },
-      bindCopy: (root, st, { updateInteractive }) => {
-        root.querySelectorAll("[data-exp]").forEach((b) => {
-          b.onclick = () => updateInteractive({ exposureView: b.dataset.exp });
-        });
-      },
-    },
+    makeFact1Step({ key: "7/us",       label: "Fact 1 · U.S. exposure",   start: 535, end: 558, print: false, revealStage: 1, resetView: "us_cn" }),
+    makeFact1Step({ key: "7/exposure", label: "Fact 1 · U.S. vs. China",  start: 558, end: 582, print: true,  revealStage: 2, resetView: "us_cn" }),
+    makeFact1Step({ key: "7/ratio",    label: "Fact 1 · China / U.S.",    start: 582, end: 600, print: false, revealStage: 2, resetView: "ratio" }),
 
-    {
-      key: "8/eez-irina",
-      slideId: "fact2",
-      layout: "split",
-      canvas: true,
-      title: "Fact 2: Routing through foreign waters",
-      label: "Fact 2 · MSC Irina EEZs",
-      start: 600,
-      end: 645,
-      state: { mode: "irina_eez_live" },
-      renderMapHeading: (st) => {
-        const isBlocs = (st.eezView || "own_foreign") === "blocs";
-        return `<span class="map-kicker">MSC Irina (162 cells) &middot; ${isBlocs ? "UN Political Blocs" : "Own vs. Foreign EEZs"}</span><span class="map-meta">Hover any cell for sovereign</span>`;
-      },
-      renderLegend: (st) => {
-        const isBlocs = (st.eezView || "own_foreign") === "blocs";
-        return isBlocs
-          ? `<span class="legend-item"><i class="legend-swatch" style="background:#1e40af;border-radius:50%"></i>Own EEZ (16)</span><span class="legend-item"><i class="legend-swatch" style="background:#007a72;border-radius:50%"></i>Same UN bloc (23)</span><span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>Opposing bloc (105)</span><span class="legend-item"><i class="legend-swatch" style="background:#94a3b8;border-radius:50%"></i>High seas (18)</span>`
-          : `<span class="legend-item"><i class="legend-swatch" style="background:#1e40af;border-radius:50%"></i>Own EEZ (16)</span><span class="legend-item"><i class="legend-swatch" style="background:#c2410c;border-radius:50%"></i>Foreign EEZ (128)</span><span class="legend-item"><i class="legend-swatch" style="background:#64748b;border-radius:50%"></i>High seas (18)</span>`;
-      },
-      renderCopy: (st) => {
-        const isBlocs = (st.eezView || "own_foreign") === "blocs";
-        return `
-          <ul class="bq-list split-scale">
-            <li>Overlay <em>MSC Irina</em> (Yantian &rarr; Singapore &rarr; Vizhinjam &rarr; Sines &rarr; Valencia) onto coastal <strong>Exclusive Economic Zones (EEZs)</strong> across <strong>162</strong> 100-km ocean cells.</li>
-            <li><strong>Coastal transit:</strong> <strong>79%</strong> of the voyage sails inside <strong>20 foreign countries' EEZs</strong> rather than open high seas.</li>
-            <li><strong>Political alignment (Bailey et al., 2017):</strong> <strong>65%</strong> of cells cross waters of an opposing UN voting bloc.</li>
-          </ul>
-          <div class="kpi-strip">
-            ${
-              isBlocs
-                ? `<div class="kpi-box"><div class="kpi-label">Opposing bloc</div><div class="kpi-num c-red">64.8%</div></div>
-                   <div class="kpi-box"><div class="kpi-label">Same bloc</div><div class="kpi-num c-teal">14.2%</div></div>
-                   <div class="kpi-box"><div class="kpi-label">Own / High seas</div><div class="kpi-num c-blue">21.0%</div></div>`
-                : `<div class="kpi-box"><div class="kpi-label">Foreign EEZ</div><div class="kpi-num c-red">79.0%</div></div>
-                   <div class="kpi-box"><div class="kpi-label">Own EEZ</div><div class="kpi-num c-blue">9.9%</div></div>
-                   <div class="kpi-box"><div class="kpi-label">High seas</div><div class="kpi-num" style="color:#475569">11.1%</div></div>`
-            }
-          </div>
-        `;
-      },
-      renderControls: (st) => {
-        const v = st.eezView || "own_foreign";
-        return `<div class="ctrl-card"><span class="ctrl-label">Color cells by:</span><span class="ctrl-group">
-          <button class="ctrl-btn ${v === "own_foreign" ? "active" : ""}" data-eez="own_foreign">Own / Foreign / High Seas</button>
-          <button class="ctrl-btn ${v === "blocs" ? "active is-red" : ""}" data-eez="blocs">UN Political Blocs</button>
-        </span></div>`;
-      },
-      bindControls: (root, st, { updateInteractive }) => {
-        root.querySelectorAll("[data-eez]").forEach((b) => {
-          b.onclick = () => updateInteractive({ eezView: b.dataset.eez });
-        });
-      },
-    },
+    makeFact2IrinaStep({ key: "8/eez-irina", label: "Fact 2 · Foreign EEZs", start: 600, end: 625, print: true,  resetView: "own_foreign" }),
+    makeFact2IrinaStep({ key: "8/eez-blocs", label: "Fact 2 · UN blocs",     start: 625, end: 645, print: false, resetView: "blocs" }),
     {
       key: "8/eez-world",
       slideId: "fact2_world",
@@ -612,108 +1122,13 @@
       `,
     },
 
-    {
-      key: "9/detours",
-      slideId: "fact3",
-      layout: "split",
-      canvas: true,
-      title: "Fact 3: Some places are hard to sail around",
-      label: "Fact 3 · Geography & detours",
-      start: 690,
-      end: 755,
-      state: { mode: "detour_lab" },
-      renderMapHeading: (st) => {
-        const cur = st.detourFocus || "global_risk";
-        const d = DETOURS.find((x) => x.key === cur) || DETOURS[0];
-        return `<span class="map-kicker">${d.label}</span><span class="map-meta">${cur === "global_risk" ? "Hover cells for $B & detour %" : "Exact 100-km ocean-graph Dijkstra bypass"}</span>`;
-      },
-      renderLegend: (st) => {
-        const cur = st.detourFocus || "global_risk";
-        if (cur === "global_risk") {
-          return `<span class="legend-item"><i class="legend-swatch" style="background:#64748b;border-radius:50%"></i>&lt;8% detour</span><span class="legend-item"><i class="legend-swatch" style="background:#0d9488;border-radius:50%"></i>8–30%</span><span class="legend-item"><i class="legend-swatch" style="background:#d97706;border-radius:50%"></i>30–100%</span><span class="legend-item"><i class="legend-swatch" style="background:#b91c1c;border-radius:50%"></i>&gt;100%</span>`;
-        }
-        return `<span class="legend-item"><i class="legend-line dashed" style="color:#b22c2c"></i>Closed baseline</span><span class="legend-item"><i class="legend-line" style="background:#007a72"></i>Dijkstra bypass</span>${cur === "hex_40348" ? `<span class="legend-item"><i class="legend-line dashed" style="color:#b45309"></i>Lombok</span>` : ""}`;
-      },
-      copy: `
-        <ul class="bq-list split-scale" style="margin-bottom:6px">
-          <li>Close one 100-km ocean cell <span data-math="g"></span> at a time and measure sea-distance detour <span data-math="\\Delta_{r,g}^{\\mathrm{geo}}=(d_r^g-d_r^0)/d_r^0"></span>:</li>
-        </ul>
-        <div class="fig-stage" style="margin:4px 0 8px">
-          <img class="fig-img" style="max-height:335px" src="assets/figs/fact3_scatter.png" alt="Fact 3 traffic vs detour scatter">
-        </div>
-        <ul class="bq-list split-scale">
-          <li><strong>13&times; higher long-detour risk</strong> near chokepoints; similar traffic yields short detours at Taiwan (+4%) vs. massive ones at Malacca (+236%) &amp; Panama (+642%).</li>
-        </ul>
-      `,
-      renderControls: (st) => {
-        const cur = st.detourFocus || "global_risk";
-        return `<div class="ctrl-card"><span class="ctrl-label">View:</span><span class="ctrl-group">${DETOURS.map(
-          (d) => `<button class="ctrl-btn ${cur === d.key ? "active is-teal" : ""}" data-detour="${d.key}">${d.short}</button>`
-        ).join("")}</span></div>`;
-      },
-      bindControls: (root, st, { updateInteractive }) => {
-        root.querySelectorAll("[data-detour]").forEach((b) => {
-          b.onclick = () => updateInteractive({ detourFocus: b.dataset.detour }, { animateCamera: true });
-        });
-      },
-    },
+    makeFact3Step({ key: "9/detours",         label: "Fact 3 · Global detour risk",  start: 690, end: 712, print: true,  focus: "global_risk" }),
+    makeFact3Step({ key: "9/detours-taiwan",  label: "Fact 3 · Taiwan bypass (+4%)", start: 712, end: 734, print: false, focus: "taiwan" }),
+    makeFact3Step({ key: "9/detours-malacca", label: "Fact 3 · Malacca (+236%)",     start: 734, end: 755, print: false, focus: "hex_40348" }),
 
-    {
-      key: "10/loops",
-      slideId: "fact4",
-      layout: "split",
-      canvas: true,
-      title: "Fact 4: Chokepoints are highly connected",
-      label: "Fact 4 · Multi-stop loops",
-      start: 755,
-      end: 825,
-      state: { mode: "loops_hops" },
-      renderMapHeading: (st) => {
-        const rm = window.REAL_MARITIME;
-        const hk = st.hopChoke || "suez";
-        const hm = st.hopMax != null ? Number(st.hopMax) : 3;
-        const hs = rm && rm.hop_summary && rm.hop_summary[hk];
-        const pct = hs ? hs[`h${hm}`].toFixed(1) : "25.1";
-        const name = hs ? hs.name : "Suez–Bab el-Mandeb";
-        const waveLbl = hm === 0 ? "direct crossing" : `within ${hm} rotation call${hm > 1 ? "s" : ""}`;
-        return `<span class="map-kicker">${name}: ${pct}% of world slots ${waveLbl}</span><span class="map-meta">1,606 circular services</span>`;
-      },
-      legend: `<span class="legend-item"><i class="legend-line" style="background:#B84F49;height:3.5px"></i>Direct (0)</span><span class="legend-item"><i class="legend-line" style="background:#D67E2C;height:3px"></i>+1 call</span><span class="legend-item"><i class="legend-line" style="background:#1C7392;height:3px"></i>+2 calls</span><span class="legend-item"><i class="legend-line" style="background:#5C97B8;height:3px"></i>+3 calls</span>`,
-      copy: `
-        <ul class="bq-list split-scale" style="margin-bottom:8px">
-          <li><strong>Ships sail multi-stop loops</strong> linking distant ports — placing chokepoints at the hub of global shipping capacity.</li>
-        </ul>
-        <div class="fig-stage" style="margin:6px 0 10px">
-          <div class="fig-title" style="font-size:17px">World slot share on transiting loops (within 3 calls)</div>
-          <img class="fig-img" style="max-height:310px" src="assets/figs/chokepoint_hops_bars.png" alt="World slot share within 3 calls">
-        </div>
-        <ul class="bq-list split-scale">
-          <li><strong>High connectivity:</strong> <strong>25–43%</strong> of world slots sit within 3 calls of Suez, Malacca, or Taiwan (vs. <strong>0.24%</strong> median).</li>
-        </ul>
-      `,
-      renderControls: (st) => {
-        const hk = st.hopChoke || "suez";
-        const hm = st.hopMax != null ? Number(st.hopMax) : 3;
-        const chokeBtns = HOP_CHOKES.map(
-          (c) => `<button class="ctrl-btn ${hk === c.key ? "active is-red" : ""}" data-hop-choke="${c.key}">${c.short}</button>`
-        ).join("");
-        const waveBtns = [0, 1, 2, 3].map(
-          (w) => `<button class="ctrl-btn ${hm === w ? "active" : ""}" data-hop-max="${w}">${w === 0 ? "Direct" : w === 1 ? "≤1 call" : `≤${w} calls`}</button>`
-        ).join("");
-        return `
-          <div class="ctrl-card"><span class="ctrl-label">Passage:</span><span class="ctrl-group">${chokeBtns}</span></div>
-          <div class="ctrl-card"><span class="ctrl-label">Wave:</span><span class="ctrl-group">${waveBtns}</span></div>
-        `;
-      },
-      bindControls: (root, st, { updateInteractive }) => {
-        root.querySelectorAll("[data-hop-choke]").forEach((b) => {
-          b.onclick = () => updateInteractive({ hopChoke: b.dataset.hopChoke });
-        });
-        root.querySelectorAll("[data-hop-max]").forEach((b) => {
-          b.onclick = () => updateInteractive({ hopMax: Number(b.dataset.hopMax) });
-        });
-      },
-    },
+    makeFact4Step({ key: "10/loops-direct", label: "Fact 4 · Direct Suez (5.0%)",  start: 755, end: 778, print: false, hopChoke: "suez", hopMax: 0 }),
+    makeFact4Step({ key: "10/loops-1hop",   label: "Fact 4 · +1 call (13.9%)",     start: 778, end: 800, print: false, hopChoke: "suez", hopMax: 1 }),
+    makeFact4Step({ key: "10/loops",        label: "Fact 4 · ≤3 calls (25.1%)",    start: 800, end: 825, print: true,  hopChoke: "suez", hopMax: 3 }),
 
     // =======================================================================
     // 2. QUANTITATIVE MODEL & MECHANISM (Agenda + Slides 11–19)
@@ -732,15 +1147,49 @@
     },
 
     {
+      key: "11/exog-net",
+      slideId: "intuition_exog",
+      layout: "canvas-top",
+      canvas: true,
+      title: "Intuition (1/2): a simple network with exogenous freight",
+      label: "1. Network setup",
+      start: 835,
+      end: 855,
+      print: false,
+      state: { mode: "simple_exog", stage: 1 },
+      copy: `
+        <ul class="bq-list tight" style="margin:0">
+          <li>Origin <span data-math="O"></span> ships to destination <span data-math="D"></span> via preferred chokepoint <span data-math="c"></span> (high <span data-math="\\pi_c"></span>) or longer bypasses <span data-math="b_1,b_2"></span>.</li>
+        </ul>
+      `,
+    },
+    {
+      key: "11/exog-base",
+      slideId: "intuition_exog",
+      layout: "canvas-top",
+      canvas: true,
+      title: "Intuition (1/2): a simple network with exogenous freight",
+      label: "2. Fixed freight supply",
+      start: 855,
+      end: 875,
+      print: false,
+      state: { mode: "simple_exog", stage: 2 },
+      copy: `
+        <ul class="bq-list tight" style="margin:0">
+          <li>Under exogenous freight (<span data-math="\\bar q_c"></span> flat), steep cargo demand (<span data-math="\\varepsilon=\\theta\\xi\\ll 1"></span>) clears at baseline volume <span data-math="S_c^0"></span>.</li>
+        </ul>
+      `,
+    },
+    {
       key: "11/exog",
       slideId: "intuition_exog",
       layout: "canvas-top",
       canvas: true,
       title: "Intuition (1/2): a simple network with exogenous freight",
-      label: "Exogenous freight",
-      start: 835,
+      label: "3. Direct detour only",
+      start: 875,
       end: 895,
-      state: { mode: "simple_exog" },
+      state: { mode: "simple_exog", stage: 3 },
       copy: `
         <ul class="bq-list tight" style="margin:0">
           <li>Origin <span data-math="O"></span> ships to destination <span data-math="D"></span> via preferred chokepoint <span data-math="c"></span> or longer bypasses <span data-math="b_1,b_2"></span>; freight is fixed at <span data-math="\\bar q_c"></span>.</li>
@@ -754,15 +1203,49 @@
       `,
     },
     {
+      key: "11/endog-loop",
+      slideId: "intuition_endog",
+      layout: "canvas-top",
+      canvas: true,
+      title: "Intuition (2/2): closed-loop fleet and endogenous freight",
+      label: "1. Closed-loop fleet",
+      start: 895,
+      end: 918,
+      print: false,
+      state: { mode: "simple_endog", stage: 1 },
+      copy: `
+        <ul class="bq-list tight" style="margin:0">
+          <li>Now ships from a fixed fleet <span class="c-red" data-math="(K,\\rho)"></span> must sail a closed round trip (returning on leg <span class="c-red" data-math="R"></span>) — giving upward-sloping supply <span class="c-red" data-math="S_c^{S,0}"></span>.</li>
+        </ul>
+      `,
+    },
+    {
+      key: "11/endog-shift",
+      slideId: "intuition_endog",
+      layout: "canvas-top",
+      canvas: true,
+      title: "Intuition (2/2): closed-loop fleet and endogenous freight",
+      label: "2. Excess demand wedge",
+      start: 918,
+      end: 940,
+      print: false,
+      state: { mode: "simple_endog", stage: 2 },
+      copy: `
+        <ul class="bq-list tight" style="margin:0">
+          <li>A detour <span class="c-blue" data-math="\\mathrm{d}d_c>0"></span> ties up vessels and shifts <span class="c-red">supply left faster than steep cargo demand</span> (<span class="c-red" data-math="\\Delta_S < \\Delta_D < 0"></span>), opening excess demand.</li>
+        </ul>
+      `,
+    },
+    {
       key: "11/endog",
       slideId: "intuition_endog",
       layout: "canvas-top",
       canvas: true,
       title: "Intuition (2/2): closed-loop fleet and endogenous freight",
-      label: "Closed-loop amplification",
-      start: 895,
+      label: "3. Freight jump & ripples",
+      start: 940,
       end: 965,
-      state: { mode: "simple_endog" },
+      state: { mode: "simple_endog", stage: 3 },
       renderCopy: (st) => `
         <div class="view-bar interactive-allow" style="margin-bottom:0">
           <ul class="bq-list tight" style="margin:0">
@@ -922,96 +1405,9 @@
       `,
     },
 
-    {
-      key: "18/mechanism-sd",
-      slideId: "mech1",
-      layout: "prose",
-      canvas: false,
-      title: "Mechanism (1/2): local clearing vs. global ripples",
-      label: "Three cost channels",
-      start: 1275,
-      end: 1340,
-      renderCopy: (st) => {
-        const ch = st.mechChannel || 3;
-        return `
-          <div class="bq-eq" style="margin:0 0 10px;padding:8px 16px;font-size:25px" data-display="true" data-math="\\text{Trade cost} \\;=\\; \\underbrace{\\textcolor{#007a72}{\\text{Direct detour} - \\text{port relief}}}_{\\text{(1) fixed freight}} \\;+\\; \\underbrace{\\textcolor{#3333b3}{\\text{Local freight}}}_{\\text{(2) local 1-leg}} \\;+\\; \\underbrace{\\textcolor{#b45309}{\\text{Fleet ripples}} + \\textcolor{#b22c2c}{\\text{Loop delays}}}_{\\text{(3) shared fleets \\& loops}}"></div>
-          <div class="mech-grid">
-            <div class="mech-card c1 ${ch === 1 ? "is-active" : ""}" data-mch="1">
-              <div class="mech-card-title c-teal">1. Fixed freight (A&amp;A)</div>
-              <svg class="mech-svg" viewBox="0 0 250 152">
-                <line x1="34" y1="122" x2="228" y2="122" stroke="#64748b" stroke-width="1.3"/>
-                <line x1="34" y1="122" x2="34" y2="16" stroke="#64748b" stroke-width="1.3"/>
-                <text x="18" y="24" font-size="11.5" font-style="italic" font-family="Georgia,serif" fill="#475569">q</text>
-                <text x="224" y="138" font-size="11.5" font-style="italic" font-family="Georgia,serif" fill="#475569">S</text>
-                <line x1="34" y1="76" x2="220" y2="76" stroke="#007a72" stroke-width="2.5"/>
-                <text x="42" y="69" font-size="10.5" fill="#007a72">Fixed q̄</text>
-                <line x1="164" y1="22" x2="188" y2="112" stroke="#3333b3" stroke-width="2.2"/>
-                <line x1="122" y1="22" x2="146" y2="112" stroke="#3333b3" stroke-width="2.0" stroke-dasharray="5,4"/>
-                <text x="164" y="16" font-size="10.5" font-style="italic" fill="#3333b3">D⁰</text>
-                <text x="118" y="16" font-size="10.5" font-style="italic" fill="#3333b3">D¹</text>
-                <circle cx="178" cy="76" r="4.2" fill="#111827"/>
-                <circle cx="136" cy="76" r="4.6" fill="#007a72"/>
-                <text x="183" y="90" font-size="10" fill="#111827">E₀</text>
-                <text x="122" y="90" font-size="10" font-weight="600" fill="#007a72">E₁</text>
-                <text x="130" y="140" font-size="11" font-weight="600" fill="#007a72">dq = 0</text>
-              </svg>
-              <p class="mech-card-body">Only physical detour enters; port congestion relief offsets part of direct loss (<strong>0.53–0.60&times;</strong>).</p>
-            </div>
-            <div class="mech-card c2 ${ch === 2 ? "is-active" : ""}" data-mch="2">
-              <div class="mech-card-title c-blue">2. Local 1-leg fleet</div>
-              <svg class="mech-svg" viewBox="0 0 250 152">
-                <line x1="34" y1="122" x2="228" y2="122" stroke="#64748b" stroke-width="1.3"/>
-                <line x1="34" y1="122" x2="34" y2="16" stroke="#64748b" stroke-width="1.3"/>
-                <text x="18" y="24" font-size="11.5" font-style="italic" font-family="Georgia,serif" fill="#475569">q</text>
-                <text x="224" y="138" font-size="11.5" font-style="italic" font-family="Georgia,serif" fill="#475569">S</text>
-                <path d="M58 110 Q140 88 216 58" fill="none" stroke="#3333b3" stroke-width="2.4"/>
-                <path d="M40 94 Q114 68 188 38" fill="none" stroke="#3333b3" stroke-width="2.2" stroke-dasharray="5,4"/>
-                <line x1="164" y1="22" x2="188" y2="112" stroke="#1e293b" stroke-width="2.0"/>
-                <text x="164" y="16" font-size="10.5" font-style="italic" fill="#1e293b">D</text>
-                <text x="200" y="52" font-size="10.5" font-style="italic" fill="#3333b3">S⁰</text>
-                <text x="176" y="33" font-size="10.5" font-style="italic" fill="#3333b3">S¹</text>
-                <circle cx="177" cy="72" r="4.2" fill="#111827"/>
-                <circle cx="171" cy="46" r="4.6" fill="#3333b3"/>
-                <text x="184" y="81" font-size="10" fill="#111827">E₀</text>
-                <text x="148" y="45" font-size="10" font-weight="600" fill="#3333b3">E₁</text>
-                <text x="116" y="140" font-size="11" font-weight="600" fill="#3333b3">Local q ↑ only</text>
-              </svg>
-              <p class="mech-card-body">Freight rises on the directly disrupted lane, but unaffected oceans stay insulated (<strong>0.68–0.70&times;</strong>).</p>
-            </div>
-            <div class="mech-card c3 ${ch === 3 ? "is-active" : ""}" data-mch="3">
-              <div class="mech-card-title c-red">3. Shared fleets &amp; loops (FLW)</div>
-              <svg class="mech-svg" viewBox="0 0 250 152">
-                <path d="M84 78 Q126 52 167 34 L178 78 Z" fill="rgba(178,44,44,0.11)"/>
-                <line x1="34" y1="122" x2="228" y2="122" stroke="#64748b" stroke-width="1.3"/>
-                <line x1="34" y1="122" x2="34" y2="16" stroke="#64748b" stroke-width="1.3"/>
-                <text x="18" y="24" font-size="11.5" font-style="italic" font-family="Georgia,serif" fill="#475569">q</text>
-                <text x="224" y="138" font-size="11.5" font-style="italic" font-family="Georgia,serif" fill="#475569">S</text>
-                <path d="M58 112 Q140 92 216 64" fill="none" stroke="#b22c2c" stroke-width="2.4"/>
-                <path d="M38 80 Q96 50 174 20" fill="none" stroke="#b22c2c" stroke-width="2.5" stroke-dasharray="5,4"/>
-                <line x1="162" y1="20" x2="188" y2="112" stroke="#3333b3" stroke-width="2.2"/>
-                <text x="158" y="15" font-size="10.5" font-style="italic" fill="#3333b3">D</text>
-                <text x="200" y="58" font-size="10.5" font-style="italic" fill="#b22c2c">S⁰</text>
-                <text x="46" y="42" font-size="10.5" font-style="italic" fill="#b22c2c">S¹ (loops)</text>
-                <circle cx="178" cy="78" r="4.2" fill="#111827"/>
-                <circle cx="166" cy="33" r="5" fill="#b22c2c"/>
-                <text x="185" y="88" font-size="10" fill="#111827">E₀</text>
-                <text x="176" y="34" font-size="10.5" font-weight="600" fill="#b22c2c">E₁</text>
-                <text x="98" y="140" font-size="11" font-weight="600" fill="#b22c2c">Global ρₕ ↑ (4–6×)</text>
-              </svg>
-              <p class="mech-card-body">Steep cargo demand (freight is 4% of value) + loop turnaround delays spread <span data-math="\\rho_h\\uparrow"></span> across every ocean (<strong>4.3–6.1&times;</strong>).</p>
-            </div>
-          </div>
-          <ul class="bq-list tight">
-            <li>Demand barely reacts (freight is <strong>4%</strong> of value); <strong class="c-amber">shared fleets</strong> and <strong class="c-red">loops</strong> amplify and spread the shock worldwide.</li>
-          </ul>
-        `;
-      },
-      bindCopy: (root, st, { updateInteractive }) => {
-        root.querySelectorAll("[data-mch]").forEach((card) => {
-          card.onclick = () => updateInteractive({ mechChannel: Number(card.dataset.mch) });
-        });
-      },
-    },
+    makeMech1Step({ key: "18/mech-1",       label: "Channel 1 · Fixed freight",  start: 1275, end: 1296, print: false, revealed: 1 }),
+    makeMech1Step({ key: "18/mech-2",       label: "Channel 2 · Local 1-leg",    start: 1296, end: 1318, print: false, revealed: 2 }),
+    makeMech1Step({ key: "18/mechanism-sd", label: "Channel 3 · Fleets & loops", start: 1318, end: 1340, print: true,  revealed: 3 }),
 
     {
       key: "19/mechanism-welfare",
@@ -1056,40 +1452,51 @@
       copy: agendaHtml(3),
     },
 
+    makeDiagStep({ key: "20/diag-a",     label: "Diagnostic (A) · Direct (6%)",   start: 1415, end: 1435, print: false, revealed: 1 }),
+    makeDiagStep({ key: "20/diag-b",     label: "Diagnostic (B) · +Capacity (77%)", start: 1435, end: 1455, print: false, revealed: 2 }),
+    makeDiagStep({ key: "20/diagnostic", label: "Diagnostic (C) · Full Prop. 2 (97%)", start: 1455, end: 1475, print: true, revealed: 3 }),
+
     {
-      key: "20/diagnostic",
-      slideId: "diagnostic",
+      key: "21/rs-obs",
+      slideId: "redsea_vessels",
       layout: "prose",
       canvas: false,
-      title: "Diagnostic: does exposure predict welfare losses?",
-      label: "Prop. 2 diagnostic",
-      start: 1415,
-      end: 1475,
+      title: "Validation: Red Sea vessels redeploy around the Cape",
+      label: "Red Sea · Observed GFW",
+      start: 1475,
+      end: 1500,
+      print: false,
       copy: `
-        <ul class="bq-list tight" style="margin-bottom:4px">
-          <li>Lengthen each international lane by <strong>10%</strong> one at a time and test <strong>Prop.&nbsp;2</strong> against solved full-model <strong>China–U.S. losses</strong>:</li>
+        <ul class="bq-list tight" style="margin-bottom:6px">
+          <li>Feed only carriers' observed <strong>82% Suez withdrawal</strong> into the baseline — vessel routes, cargo, and freight are untargeted.</li>
         </ul>
-        <div class="bq-eq" style="margin:2px 0 8px;padding:4px;font-size:21px" data-display="true" data-math="-E_m\\,\\partial_g\\log W_m = \\underbrace{\\textcolor{#007a72}{S_{m,g}}}_{\\text{(A) 1. Direct exposure}} + \\underbrace{\\textcolor{#b22c2c}{F^{\\mathrm{dir}}+F^{\\mathrm{pool}}+F^{\\mathrm{loop}}}+\\textcolor{#007a72}{C_{m,g}}}_{\\text{(B) + 2. Shipping capacity}} + \\underbrace{\\textcolor{#3333b3}{\\mathcal{T}_{m,g}}}_{\\text{(C) + 3. GE price ripples}}"></div>
-        <div class="fig-triple">
-          <div class="fig-card"><img class="fig-img" style="max-height:270px" src="assets/figs/lane_exog.png" alt="Direct exposure fit"><div class="fig-caption">(A) 1. Direct exposure (<strong>6%</strong>)</div></div>
-          <div class="fig-card"><img class="fig-img" style="max-height:270px" src="assets/figs/lane_exposure.png" alt="Plus capacity fit"><div class="fig-caption">(B) + 2. Shipping capacity (<strong>77%</strong>)</div></div>
-          <div class="fig-card"><img class="fig-img" style="max-height:270px" src="assets/figs/lane_full.png" alt="Full Prop 2 fit"><div class="fig-caption">(C) + 3. GE price ripples (<strong>97%</strong>)</div></div>
+        <div class="fig-pair">
+          <div class="fig-card">
+            <div class="fig-title">Observed vessel shifts (GFW)</div>
+            <img class="fig-img" style="max-height:385px" src="assets/figs/rs_observed_vessels.png" alt="Observed vessel shifts">
+          </div>
+          <div class="fig-card is-dim">
+            <div class="fig-title">Model prediction (multi-stop GE)</div>
+            <img class="fig-img" style="max-height:385px" src="assets/figs/rs_model_vessels.png" alt="Model predicted vessel shifts">
+          </div>
         </div>
-        <div style="text-align:center;margin:4px 0 6px"><img src="assets/figs/lane_legend.png" style="max-height:36px" alt="Legend"></div>
+        <div style="text-align:center;font-size:18px;margin-bottom:8px">
+          <span style="color:#0072b2;font-weight:700">&mdash;&mdash;</span> Route use rises &nbsp;&nbsp;&nbsp;&nbsp;
+          <span style="color:#d55e00;font-weight:700">&mdash;&mdash;</span> Route use falls
+        </div>
         <ul class="bq-list tight">
-          <li><strong>What the model adds:</strong> direct exposure fits <strong>6%</strong> (misses third countries); capacity lifts fit to <strong>77%</strong>, full Prop.&nbsp;2 to <strong>97%</strong>.</li>
+          <li><strong>Observed AIS shifts (GFW):</strong> Suez collapses and Cape capacity rises <strong>83%</strong> of Suez volume.</li>
         </ul>
       `,
     },
-
     {
       key: "21/redsea-vessels",
       slideId: "redsea_vessels",
       layout: "prose",
       canvas: false,
       title: "Validation: Red Sea vessels redeploy around the Cape",
-      label: "Red Sea · Vessel shifts",
-      start: 1475,
+      label: "Red Sea · Data vs. Model",
+      start: 1500,
       end: 1525,
       copy: `
         <ul class="bq-list tight" style="margin-bottom:6px">
@@ -1155,13 +1562,43 @@
     },
 
     {
+      key: "22/rs-reroute",
+      slideId: "redsea_events",
+      layout: "prose",
+      canvas: false,
+      title: "Validation: cargo rerouting and freight costs",
+      label: "Red Sea · Panjiva rerouting",
+      start: 1555,
+      end: 1585,
+      print: false,
+      copy: `
+        <ul class="bq-list tight" style="margin-bottom:6px">
+          <li>Untargeted event studies comparing <strong>data vs. model</strong> by pre-crisis Suez exposure:</li>
+        </ul>
+        <div class="fig-pair">
+          <div class="fig-card">
+            <div class="fig-title">Suez share of U.S.-bound cargo (Panjiva)</div>
+            <img class="fig-img" style="max-height:395px" src="assets/figs/rs_suez_share.png" alt="Panjiva Suez share event study">
+          </div>
+          <div class="fig-card is-dim">
+            <div class="fig-title">Freight cost per unit (U.S. Census)</div>
+            <img class="fig-img" style="max-height:395px" src="assets/figs/rs_freight_unit.png" alt="U.S. Census freight cost event study">
+          </div>
+        </div>
+        <ul class="bq-list tight">
+          <li><strong>Cargo rerouting (Panjiva):</strong> matches the Suez collapse and Cape diversion; <strong>fixed freight is rejected</strong>.</li>
+          <li class="bq-dim"><strong>Freight rates (Census):</strong> passes <strong>Ad&atilde;o–Costinot–Donaldson (2025) <em>J</em>-tests</strong>; after 2024 deliveries, only <strong>multi-stop GE</strong> stays positive.</li>
+        </ul>
+      `,
+    },
+    {
       key: "22/redsea-events",
       slideId: "redsea_events",
       layout: "prose",
       canvas: false,
       title: "Validation: cargo rerouting and freight costs",
       label: "Red Sea · Event studies",
-      start: 1555,
+      start: 1585,
       end: 1615,
       copy: `
         <ul class="bq-list tight" style="margin-bottom:6px">
@@ -1184,50 +1621,9 @@
       `,
     },
 
-    {
-      key: "23/redsea-summary",
-      slideId: "redsea_summary",
-      layout: "prose",
-      canvas: false,
-      title: "Validation summary: rerouting, freight, and cargo",
-      label: "Red Sea · ACD summary",
-      start: 1615,
-      end: 1665,
-      renderCopy: (st) => {
-        const step = st.summaryStep || 3;
-        const img =
-          step === 1
-            ? "rs_summary_step1.png"
-            : step === 2
-              ? "rs_summary_step2.png"
-              : "rs_summary_full.png";
-        return `
-          <div class="view-bar">
-            <ul class="bq-list tight" style="margin:0">
-              <li style="margin:0">Paired micro DiD (<span data-math="s\\in\\{D,M\\}"></span>; Panjiva &amp; Census cells <span data-math="c"></span>):</li>
-            </ul>
-            <div class="view-tabs">
-              <button class="view-tab ${step === 1 ? "active" : ""}" data-sstep="1">1. Data</button>
-              <button class="view-tab ${step === 2 ? "active" : ""}" data-sstep="2">2. + Full model</button>
-              <button class="view-tab ${step === 3 ? "active" : ""}" data-sstep="3">3. + Elastic &amp; A&amp;A</button>
-            </div>
-          </div>
-          <div class="bq-eq" style="margin:0 0 6px;padding:4px;font-size:21px" data-display="true" data-math="y_{ct}^{s,k} = \\gamma_c^{s,k} + \\Lambda_{ct}^{s,k} + \\textcolor{#3333b3}{\\pi_k^s}\\,Z_c^0\\,\\operatorname{Post}_t + u_{ct}^{s,k} \\qquad (\\operatorname{Post}_t:\\text{ Jan–Aug 2024 vs. Jul–Oct 2023})"></div>
-          <div class="fig-stage" style="margin:2px 0 8px">
-            <img class="fig-img" style="max-height:365px" src="assets/figs/${img}" alt="Red Sea validation summary bars">
-          </div>
-          <ul class="bq-list tight">
-            <li><strong>Full model (<span data-math="\\bar\\varepsilon^S=3"></span>):</strong> matches rerouting, freight, and TEU; passes ACD <em>J</em>-tests (<span data-math="p=0.51,\\;0.16"></span>).</li>
-            <li><strong>A&amp;A (longer routes, fixed <span data-math="q_e"></span>) &amp; elastic (<span data-math="\\bar\\varepsilon^S=19"></span>):</strong> reroute 50 &amp; 80 vs. 95 pp; rejected (<span data-math="p\\le 0.017"></span>).</li>
-          </ul>
-        `;
-      },
-      bindCopy: (root, st, { updateInteractive }) => {
-        root.querySelectorAll("[data-sstep]").forEach((b) => {
-          b.onclick = () => updateInteractive({ summaryStep: Number(b.dataset.sstep) });
-        });
-      },
-    },
+    makeRedSeaSummaryStep({ key: "23/rs-sum-1",       label: "Red Sea · 1. Data",             start: 1615, end: 1632, print: false, stepVal: 1 }),
+    makeRedSeaSummaryStep({ key: "23/rs-sum-2",       label: "Red Sea · 2. + Full model",     start: 1632, end: 1648, print: false, stepVal: 2 }),
+    makeRedSeaSummaryStep({ key: "23/redsea-summary", label: "Red Sea · 3. + Elastic & A&A",  start: 1648, end: 1665, print: true,  stepVal: 3 }),
 
     // =======================================================================
     // 4. COUNTERFACTUALS & CONCLUSION (Agenda + Slides 24–28)
@@ -1246,13 +1642,37 @@
     },
 
     {
+      key: "24/closures-scatter",
+      slideId: "global_closures",
+      layout: "prose",
+      canvas: false,
+      title: "Shipping supply multiplies losses & flips rankings",
+      label: "1,055 closures · Scatter",
+      start: 1675,
+      end: 1695,
+      print: false,
+      copy: `
+        <ul class="bq-list tight" style="margin-bottom:6px">
+          <li>World welfare losses from closing one 100-km ocean cell at a time (<strong>1,055 closures</strong>):</li>
+        </ul>
+        <div class="fig-pair">
+          <div class="fig-card"><img class="fig-img" style="max-height:448px" src="assets/figs/chokepoint_scatter.png" alt="Chokepoint welfare scatter"></div>
+          <div class="fig-card is-dim"><img class="fig-img" style="max-height:448px" src="assets/figs/chokepoint_dist.png" alt="Chokepoint welfare distribution"></div>
+        </div>
+        <ul class="bq-list tight">
+          <li><strong>Ranking reversal:</strong> fixed freight puts Gibraltar first; full GE lifts <strong>Bab el-Mandeb</strong> &amp; <strong>Malacca</strong> past <strong>$1T</strong> (<strong>&gt;5&times;</strong>).</li>
+          <li class="bq-dim"><strong>Multi-stop loops matter:</strong> trip chaining doubles major chokepoint losses and lifts <strong>Panama 6&times;</strong>.</li>
+        </ul>
+      `,
+    },
+    {
       key: "24/global-closures",
       slideId: "global_closures",
       layout: "prose",
       canvas: false,
       title: "Shipping supply multiplies losses & flips rankings",
       label: "1,055 cell closures",
-      start: 1675,
+      start: 1695,
       end: 1715,
       copy: `
         <ul class="bq-list tight" style="margin-bottom:6px">
@@ -1268,156 +1688,13 @@
         </ul>
       `,
     },
-    {
-      key: "24/closure-map",
-      slideId: "closure_map",
-      layout: "split",
-      canvas: true,
-      title: "Global closure risk: 912 solved ocean-cell counterfactuals",
-      label: "912-cell risk map",
-      start: 1715,
-      end: 1750,
-      state: { mode: "closures_912_map" },
-      renderMapHeading: (st) => {
-        const isGE = (st.closureMode || "full_ge") === "full_ge";
-        return `<span class="map-kicker">912 solved ocean closures &middot; ${isGE ? "Full multi-stop GE (World EV)" : "Direct PE sailing detour (S)"}</span><span class="map-meta">Hover cells for S / F / C split</span>`;
-      },
-      legend: `<span class="legend-item"><i class="legend-swatch" style="background:#0284c7;border-radius:50%"></i>$15–50B</span><span class="legend-item"><i class="legend-swatch" style="background:#d97706;border-radius:50%"></i>$50–150B</span><span class="legend-item"><i class="legend-swatch" style="background:#dc2626;border-radius:50%"></i>$350–800B</span><span class="legend-item"><i class="legend-swatch" style="background:#991b1b;border-radius:50%"></i>&gt;$800B</span>`,
-      renderCopy: (st) => {
-        const isGE = (st.closureMode || "full_ge") === "full_ge";
-        const rows = [
-          { name: "Bab el-Mandeb", pe: 153.2, ge: 1081.2 },
-          { name: "Malacca",       pe: 202.8, ge: 1030.8 },
-          { name: "Gibraltar",     pe: 194.4, ge: 981.4  },
-          { name: "Panama",        pe: 84.2,  ge: 577.7  },
-        ].sort((a, b) => (isGE ? b.ge - a.ge : b.pe - a.pe));
-        const maxVal = 1100;
-        const bars = rows.map((r, i) => {
-          const val = isGE ? r.ge : r.pe;
-          const pct = Math.max(4, (val / maxVal) * 100).toFixed(1);
-          const col = isGE ? "#b22c2c" : "#007a72";
-          const valTxt = val >= 1000 ? `$${(val / 1000).toFixed(2)}T` : `$${Math.round(val)}B`;
-          return `
-            <div class="tufte-row ${i === 0 ? "is-active" : ""}">
-              <span>${i + 1}. ${r.name}</span>
-              <div class="tufte-track"><div class="tufte-fill" style="width:${pct}%;background:${col}"></div></div>
-              <span class="tufte-val" style="color:${col}">${valTxt}</span>
-            </div>
-          `;
-        }).join("");
-        return `
-          <ul class="bq-list split-scale" style="margin-bottom:8px">
-            <li>Every circle is a solved <strong>100-km ocean cell closure</strong> from the quantitative model (shared dollar scale).</li>
-            <li>Toggle below to watch shipping supply <strong>multiply losses 5–7&times;</strong> and lift <strong>Bab el-Mandeb</strong> to #1.</li>
-          </ul>
-          <div class="tufte-panel">
-            <div class="tufte-panel-title">Top 4 closures (${isGE ? "Full multi-stop GE" : "Direct PE detour S"})</div>
-            ${bars}
-          </div>
-        `;
-      },
-      renderControls: (st) => {
-        const cur = st.closureMode || "full_ge";
-        return `<div class="ctrl-card"><span class="ctrl-label">Model:</span><span class="ctrl-group">
-          <button class="ctrl-btn ${cur === "pe_direct" ? "active is-teal" : ""}" data-cmode="pe_direct">1. Direct PE detour (S)</button>
-          <button class="ctrl-btn ${cur === "full_ge" ? "active is-red" : ""}" data-cmode="full_ge">2. Full multi-stop GE</button>
-        </span></div>`;
-      },
-      bindControls: (root, st, { updateInteractive }) => {
-        root.querySelectorAll("[data-cmode]").forEach((b) => {
-          b.onclick = () => updateInteractive({ closureMode: b.dataset.cmode });
-        });
-      },
-    },
 
-    {
-      key: "25/chokepoint-ladder",
-      slideId: "ladder_live",
-      layout: "split",
-      canvas: true,
-      title: "Interactive counterfactual explorer: 4 chokepoints × 4 rungs",
-      label: "Certified FLW ladder",
-      start: 1750,
-      end: 1820,
-      state: { mode: "welfare_choropleth" },
-      renderMapHeading: (st) => {
-        const scenObj = SCENARIOS.find((s) => s.key === st.scenario) || SCENARIOS[0];
-        const rungObj = RUNGS.find((r) => r.key === st.rung) || RUNGS[3];
-        return `<span class="map-kicker">${scenObj.label} closure &middot; ${rungObj.label}</span><span class="map-meta">Hover countries · real lanes &amp; bypass</span>`;
-      },
-      legend: `
-        <span class="legend-item"><i class="legend-swatch" style="background:#d5f0ed"></i>Gain</span>
-        <span class="legend-item"><i class="legend-swatch" style="background:#fee2e2"></i>0.1–0.25 pp</span>
-        <span class="legend-item"><i class="legend-swatch" style="background:#fca5a5"></i>0.25–0.55</span>
-        <span class="legend-item"><i class="legend-swatch" style="background:#ef4444"></i>0.55–1.0</span>
-        <span class="legend-item"><i class="legend-swatch" style="background:#b91c1c"></i>1.0–1.8</span>
-        <span class="legend-item"><i class="legend-swatch" style="background:#7f1d1d"></i>&gt;1.8 pp</span>
-      `,
-      renderCopy: (st) => {
-        const data = window.SHIPPING_DATA;
-        const scen = st.scenario || "hex_31929";
-        const activeRung = st.rung || "flw_full_ge";
-        const info = (data && data.ladder_summary && data.ladder_summary[scen]) || null;
-        if (!info) return "";
+    makeClosureMapStep({ key: "24/map-pe",      label: "912 cells · Direct PE (S)", start: 1715, end: 1732, print: false, modeVal: "pe_direct" }),
+    makeClosureMapStep({ key: "24/closure-map", label: "912 cells · Full GE",       start: 1732, end: 1750, print: true,  modeVal: "full_ge" }),
 
-        const maxRatio = Math.max(...RUNGS.map((r) => info.rungs[r.key].ratio_to_direct), 6.2);
-        const mAct = info.rungs[activeRung];
-
-        const barsHtml = RUNGS.map((r) => {
-          const m = info.rungs[r.key];
-          const pct = Math.min(100, (m.ratio_to_direct / maxRatio) * 100).toFixed(1);
-          const isAct = r.key === activeRung;
-          return `
-            <div class="tufte-row ${isAct ? "is-active" : ""}" data-rung="${r.key}">
-              <span>${r.label}</span>
-              <div class="tufte-track"><div class="tufte-fill" style="width:${pct}%;background:${r.color}"></div></div>
-              <span class="tufte-val" style="color:${r.color}">${m.ratio_to_direct.toFixed(2)}&times; ($${Math.round(m.world_ev_loss_bn).toLocaleString()}B)</span>
-            </div>
-          `;
-        }).join("");
-
-        return `
-          <ul class="bq-list split-scale" style="margin-bottom:6px">
-            <li><strong>Certified 4-rung welfare ladder:</strong> click any chokepoint or rung below to trace how fixed freight understates both scale and third-country spillovers.</li>
-          </ul>
-          <div class="tufte-panel">
-            <div class="tufte-panel-title">${info.name}: Welfare loss / direct exposure</div>
-            ${barsHtml}
-          </div>
-          <div class="kpi-strip">
-            <div class="kpi-box"><div class="kpi-label">World EV loss</div><div class="kpi-num c-red">$${Math.round(mAct.world_ev_loss_bn).toLocaleString()}B</div></div>
-            <div class="kpi-box"><div class="kpi-label">vs. direct exposure</div><div class="kpi-num c-blue">${mAct.ratio_to_direct.toFixed(2)}&times;</div></div>
-            <div class="kpi-box"><div class="kpi-label">Outside top-10</div><div class="kpi-num c-amber">${mAct.outside_top10_pct.toFixed(0)}%</div></div>
-          </div>
-        `;
-      },
-      bindCopy: (root, st, { updateInteractive }) => {
-        root.querySelectorAll("[data-rung]").forEach((row) => {
-          row.onclick = () => updateInteractive({ rung: row.dataset.rung });
-        });
-      },
-      renderControls: (st) => {
-        const scenBtns = SCENARIOS.map(
-          (s) => `<button class="ctrl-btn ${st.scenario === s.key ? "active" : ""}" data-scen="${s.key}">${s.label}</button>`
-        ).join("");
-        const rungBtns = RUNGS.map((r, i) => {
-          const cls = i === 0 ? "is-teal" : i === 2 ? "is-amber" : i === 3 ? "is-red" : "";
-          return `<button class="ctrl-btn ${st.rung === r.key ? "active " + cls : ""}" data-rung-btn="${r.key}">${i + 1}. ${r.label}</button>`;
-        }).join("");
-        return `
-          <div class="ctrl-card"><span class="ctrl-label">Chokepoint:</span><span class="ctrl-group">${scenBtns}</span></div>
-          <div class="ctrl-card"><span class="ctrl-label">Model:</span><span class="ctrl-group">${rungBtns}</span></div>
-        `;
-      },
-      bindControls: (root, st, { updateInteractive }) => {
-        root.querySelectorAll("[data-scen]").forEach((b) => {
-          b.onclick = () => updateInteractive({ scenario: b.dataset.scen });
-        });
-        root.querySelectorAll("[data-rung-btn]").forEach((b) => {
-          b.onclick = () => updateInteractive({ rung: b.dataset.rungBtn });
-        });
-      },
-    },
+    makeLadderStep({ key: "25/ladder-fixed",     label: "Ladder · 1. Fixed freight",  start: 1750, end: 1775, print: false, scenVal: "hex_31929", rungVal: "fixed_freight_cong" }),
+    makeLadderStep({ key: "25/ladder-shared",    label: "Ladder · 3. + Shared fleet", start: 1775, end: 1798, print: false, scenVal: "hex_31929", rungVal: "single_leg_shared" }),
+    makeLadderStep({ key: "25/chokepoint-ladder",label: "Ladder · 4. + Multi-stop",   start: 1798, end: 1820, print: true,  scenVal: "hex_31929", rungVal: "flw_full_ge" }),
 
     {
       key: "26/decomposition",
@@ -1467,43 +1744,8 @@
         </ul>
       `,
     },
-    {
-      key: "27/counterblockade",
-      slideId: "counterblockade",
-      layout: "split",
-      canvas: true,
-      title: "Combinations of straits activate dormant chokepoints",
-      label: "Taiwan + Malacca → Sunda",
-      start: 1945,
-      end: 2020,
-      state: { mode: "taiwan_counterblockade" },
-      mapHeading: `<span class="map-kicker">Taiwan + Malacca counterblockade activates Sunda Strait (~8&times;)</span><span class="map-meta">Animated China-bound diversion</span>`,
-      legend: `<span class="legend-item"><i class="legend-line dashed" style="color:#b22c2c"></i>Closed Malacca</span><span class="legend-item"><i class="legend-line" style="background:#b45309"></i>Sunda (~8&times; jump)</span><span class="legend-item"><i class="legend-line dashed" style="color:#007a72"></i>Lombok</span>`,
-      renderCopy: (st) => {
-        const v = st.counterView || "frontier";
-        return `
-          <div class="view-bar" style="margin-bottom:4px">
-            <span style="font-size:16px;font-weight:600;color:#3333b3">8-strait counterblockade results:</span>
-            <div class="view-tabs">
-              <button class="view-tab ${v === "frontier" ? "active" : ""}" data-cv="frontier">China frontier</button>
-              <button class="view-tab ${v === "sunda" ? "active" : ""}" data-cv="sunda">Sunda waterfall</button>
-            </div>
-          </div>
-          <div class="fig-stage" style="margin:2px 0 8px">
-            <img class="fig-img" style="max-height:320px" src="assets/figs/${v === "frontier" ? "taiwan_frontier.png" : "sunda_waterfall.png"}" alt="Counterblockade results">
-          </div>
-          <ul class="bq-list split-scale">
-            <li><strong>Primary straits flip China:</strong> closing <strong>Taiwan + Malacca</strong> turns China's welfare negative in most subsets.</li>
-            <li><strong>Dormant straits activate:</strong> <strong>Sunda</strong> barely matters alone, but jumps <strong>nearly 8&times;</strong> once primary straits close.</li>
-          </ul>
-        `;
-      },
-      bindCopy: (root, st, { updateInteractive }) => {
-        root.querySelectorAll("[data-cv]").forEach((b) => {
-          b.onclick = () => updateInteractive({ counterView: b.dataset.cv });
-        });
-      },
-    },
+    makeCounterblockadeStep({ key: "27/cb-frontier",     label: "Taiwan + Malacca → China flips", start: 1945, end: 1982, print: false, viewVal: "frontier", showBypasses: false }),
+    makeCounterblockadeStep({ key: "27/counterblockade", label: "Taiwan + Malacca → Sunda (~8×)", start: 1982, end: 2020, print: true,  viewVal: "sunda",    showBypasses: true  }),
 
     // =======================================================================
     // CONCLUSION (Slide 28)
