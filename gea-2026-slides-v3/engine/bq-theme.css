@@ -1917,6 +1917,67 @@ body.is-fullscreen .bq-stage {
   font-size: 18px;
 }
 
+/* Frameless Tufte vertical percentage histogram (left split column) */
+.tufte-panel-sub {
+  font-size: 15.5px;
+  color: var(--bq-muted);
+  margin: -8px 0 14px;
+}
+
+.tufte-hist {
+  display: grid;
+  align-items: end;
+  gap: 12px;
+  padding-top: 6px;
+}
+
+.tufte-hist-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.tufte-hist-pct {
+  font-size: 16.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--bq-muted);
+  margin-bottom: 5px;
+  line-height: 1;
+}
+
+.tufte-hist-col.is-hi .tufte-hist-pct {
+  font-weight: 700;
+  color: var(--bq-ink);
+}
+
+.tufte-hist-bar-area {
+  width: 100%;
+  height: 116px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  border-bottom: 1px solid var(--bq-hairline);
+}
+
+.tufte-hist-bar {
+  width: 72%;
+  min-height: 3px;
+  border-radius: 2px 2px 0 0;
+  transition: height 320ms var(--ease);
+}
+
+.tufte-hist-lbl {
+  margin-top: 7px;
+  font-size: 15px;
+  color: var(--bq-muted);
+  text-align: center;
+  line-height: 1.15;
+  white-space: pre-line;
+}
+
 /* Frameless Tufte stat strip (pure hairline typography, zero boxes!) */
 .kpi-strip {
   display: grid;

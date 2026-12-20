@@ -4448,15 +4448,7 @@
           );
         }
 
-        // Empirical 1,606-service percentage histogram inset on TEU Slots, Frequency & Active Ships views!
-        if (window.GEA_CHARTS_LAYER) {
-          window.GEA_CHARTS_LAYER.drawServiceDistInset(
-            api,
-            rm,
-            [mapRect[0] + 12, mapRect[1] + mapRect[3] - 150, 326, 140],
-            isFreq ? "freq" : isShips ? "ships" : "calls"
-          );
-        }
+        // Service percentage histogram now renders cleanly in the left Tufte panel (keeping the map unobstructed)
       }
 
     // =========================================================================

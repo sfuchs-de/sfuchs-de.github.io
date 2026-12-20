@@ -1556,11 +1556,58 @@
             </div>
           `;
         }
+        const sh = rm && rm.service_hist;
+        let histHtml = "";
+        if (sh) {
+          const isFreq = nv === "freq";
+          const isShips = nv === "ships" || nv === "rotations";
+          const bins = isFreq ? sh.freq_bins : isShips ? sh.vessel_bins : sh.calls_bins;
+          if (bins && bins.length) {
+            const total = bins.reduce((acc, b) => acc + b[1], 0) || sh.n_services || 1606;
+            const pcts = bins.map((b) => (b[1] / total) * 100);
+            const maxP = Math.max(...pcts, 1);
+            const hTitle = isFreq
+              ? "Sailing frequency &middot; 83% weekly"
+              : isShips
+              ? "Ships / rotation &middot; 5,246 active"
+              : "Port calls / loop &middot; 87% multi-stop";
+            const hiCol = isFreq ? "var(--bq-teal)" : isShips ? "var(--bq-red)" : "var(--bq-blue)";
+            const colsHtml = bins
+              .map((b, i) => {
+                const pct = pcts[i];
+                const hPx = Math.max(3, (pct / maxP) * 86);
+                const hi = isFreq ? i === 2 : isShips ? i >= 3 : i >= 1;
+                const pctTxt = pct < 0.5 ? "&lt;1%" : `${Math.round(pct)}%`;
+                const barCol = hi ? hiCol : "var(--bq-muted)";
+                const barOp = hi ? "0.92" : "0.42";
+                return `
+                  <div class="tufte-hist-col ${hi ? "is-hi" : ""}">
+                    <div class="tufte-hist-bar-area">
+                      <span class="tufte-hist-pct">${pctTxt}</span>
+                      <div class="tufte-hist-bar" style="height:${hPx.toFixed(1)}px;background:${barCol};opacity:${barOp}"></div>
+                    </div>
+                    <span class="tufte-hist-lbl">${b[0]}</span>
+                  </div>
+                `;
+              })
+              .join("");
+            histHtml = `
+              <div class="tufte-panel">
+                <div class="tufte-panel-title">${hTitle}</div>
+                <div class="tufte-panel-sub">Share of 1,606 liner services (%)</div>
+                <div class="tufte-hist" style="grid-template-columns:repeat(${bins.length},1fr)">
+                  ${colsHtml}
+                </div>
+              </div>
+            `;
+          }
+        }
         return `
           <ul class="bq-list split-scale">
             <li><strong>Liner schedules:</strong> <strong>1,606 services</strong>, <strong>5,246 ships</strong>, and <strong>768 ports</strong> paired with <strong>$5.8T</strong> in bilateral container trade.</li>
             <li><strong>Weekly closed loops:</strong> <strong>83%</strong> sail weekly (mean <strong>6.4 stops</strong>); <strong>Shanghai</strong> &amp; <strong>Singapore</strong> connect over half of global slots.</li>
           </ul>
+          ${histHtml}
         `;
       },
       bindCopy: (root, st, { updateInteractive }) => {
