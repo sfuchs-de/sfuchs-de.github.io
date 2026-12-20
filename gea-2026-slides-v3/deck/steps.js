@@ -263,6 +263,21 @@
     };
   }
 
+  function detailKickerHtml(label, tone = "") {
+    const toneCls = tone ? ` is-${tone}` : "";
+    return `
+      <div class="detail-kicker">
+        <span class="detail-kicker-tag${toneCls}">${label}</span>
+        <button class="detail-back-btn" type="button" data-detail-back>&larr; Overview (key 1)</button>
+      </div>
+    `;
+  }
+
+  function bindDetailBack(root, st, { setView }) {
+    const btn = root.querySelector("[data-detail-back]");
+    if (btn) btn.onclick = () => setView("main");
+  }
+
   // Stepped Framework (4 clicks: setup -> exposure × detour eq -> + endog. supply -> + producer prices)
   function makeFrameworkStep({ key, label, start, end, print = false, stage = 4 }) {
     const expTerm =
@@ -294,24 +309,67 @@
       start,
       end,
       print,
-      copy: `
-        <div data-eq-scope="framework">
-          <ul class="bq-list compact">
-            <li>
-              <strong>Starting point (exogenous costs):</strong> importers source and route over network <span data-math="(\\mathcal{N},\\mathcal{E})"></span> taking lane costs <span data-math="\\kappa_e"></span> as given (before endogenizing shipping supply).
-            </li>
-            <li class="${stage < 2 ? "bq-dim" : ""}">
-              Building on <strong>Allen &amp; Arkolakis (2022)</strong> and <strong>Allen, Fuchs &amp; Wong (2025)</strong>, country <span data-math="m"></span>'s first-order welfare loss is:
-              <div class="bq-eq" data-display="true" data-math="\\sum_{e\\in\\mathcal{E}} ${expTerm} \\;\\times\\; ${costTerm} ${prodPart}"></div>
-              <ul class="bq-sub">
-                <li data-eq-target="exp"><span class="c-blue" data-math="\\Xi^X_{m,e}"></span>: value of country <span data-math="m"></span>'s purchases routed via lane <span data-math="e"></span>.</li>
-                <li data-eq-target="cost" class="${stage < 3 ? "bq-dim" : ""}"><strong>Chokepoints:</strong> fleet <strong>indivisibility</strong> &amp; rotation <strong>complementarity</strong> turn local detours into global freight multipliers.</li>
-              </ul>
-            </li>
-            <li data-eq-target="tot" class="${stage < 4 ? "bq-dim" : ""}"><strong>Data roadmap:</strong> measure <span class="c-blue">exposure</span>, <span class="c-teal">geography</span>, and <span class="c-red">shipping supply</span>.</li>
-          </ul>
-        </div>
-      `,
+      defaultView: "main",
+      viewsLabel: "Details:",
+      views: [
+        { id: "main", label: "Overview", state: { detailView: "main" } },
+        { id: "pe",   label: "Envelope proof", accent: "blue",  backup: true, state: { detailView: "pe" } },
+        { id: "tot",  label: "Terms of trade", accent: "amber", backup: true, state: { detailView: "tot" } },
+      ],
+      renderCopy: (st, opts) => {
+        const dv = opts && opts.isPrint ? "main" : (st.detailView || "main");
+        if (dv === "pe") {
+          return `
+            ${detailKickerHtml("Detail: expenditure envelopes & country aggregation (A14)")}
+            <ul class="bq-list deriv">
+              <li>
+                <strong>CES &amp; routing envelopes</strong> (<span data-math="\\lambda_{od}=X_{od}/y_d"></span>, <span data-math="r_{o,g}=\\partial_g\\log p_o"></span>, <span data-math="\\phi_{e,g}=\\partial_g\\log\\kappa_e"></span>):
+                <div class="bq-eq compact" data-display="true" data-math="\\partial_g\\log P_d = \\sum_o \\lambda_{od}\\bigl(r_{o,g} + \\partial_g\\log\\tau_{od}\\bigr), \\qquad \\partial_g\\log\\tau_{od} = \\sum_e \\upsilon_{od,e}\\,\\phi_{e,g}."></div>
+              </li>
+              <li>
+                <strong>Domestic mobility &amp; goods clearing</strong> (<span data-math="\\partial_g\\log W_m = r_{d,g} - \\partial_g\\log P_d"></span>, <span data-math="R_o=y_o=\\sum_d X_{od}"></span>):
+                <div class="bq-eq-wrap"><div class="bq-eq boxed compact" data-display="true" data-math="-Y_m\\,\\partial_g\\log W_m \\;=\\; \\sum_e \\underbrace{\\Bigl(\\sum_{d\\in\\mathcal{N}_m}\\sum_o X_{od}\\upsilon_{od,e}\\Bigr)}_{\\textcolor{#3333b3}{\\Xi^X_{m,e}}}\\phi_{e,g} \\;+\\; \\underbrace{\\sum_{d\\in\\mathcal{N}_m}\\sum_o X_{od}r_{o,g} - \\sum_{o\\in\\mathcal{N}_m} R_o r_{o,g}}_{\\mathcal{T}_{m,g}}."></div></div>
+              </li>
+              <li><strong>Envelope theorem:</strong> optimal sourcing and routing add no first-order term; shipping equilibrium determines <span data-math="\\phi_{e,g}"></span>.</li>
+            </ul>
+          `;
+        }
+        if (dv === "tot") {
+          return `
+            ${detailKickerHtml("Detail: first-order terms-of-trade incidence (A15)", "amber")}
+            <ul class="bq-list deriv">
+              <li>
+                <strong>Domestic sales cancel</strong> (<span data-math="R_o = \\sum_d X_{od}"></span>), leaving import- vs. export-price incidence:
+                <div class="bq-eq compact" data-display="true" data-math="\\mathcal{T}_{m,g} \\;=\\; \\underbrace{\\sum_{o\\notin\\mathcal{N}_m}\\sum_{d\\in\\mathcal{N}_m} X_{od}\\,r_{o,g}}_{\\text{import-price effect}} \\;-\\; \\underbrace{\\sum_{o\\in\\mathcal{N}_m}\\sum_{d\\notin\\mathcal{N}_m} X_{od}\\,r_{o,g}}_{\\text{export-price effect}}."></div>
+              </li>
+              <li>
+                <strong>Country-level price responses:</strong> when <span data-math="r_{o,g}=r_{k,g}"></span> within country <span data-math="k"></span>,
+                <div class="bq-eq compact" data-display="true" data-math="\\mathcal{T}_{m,g} \\;=\\; \\sum_{k\\neq m} X_{km}\\bigl(r_{k,g} - r_{m,g}\\bigr), \\qquad \\sum_m \\mathcal{T}_{m,g} = 0."></div>
+              </li>
+              <li><strong>Zero-sum redistribution:</strong> producer-price shifts redistribute losses across countries but never eliminate the aggregate transport-cost loss.</li>
+            </ul>
+          `;
+        }
+        return `
+          <div data-eq-scope="framework">
+            <ul class="bq-list compact">
+              <li>
+                <strong>Starting point (exogenous costs):</strong> importers source and route over network <span data-math="(\\mathcal{N},\\mathcal{E})"></span> taking lane costs <span data-math="\\kappa_e"></span> as given (before endogenizing shipping supply).
+              </li>
+              <li class="${stage < 2 ? "bq-dim" : ""}">
+                Building on <strong>Allen &amp; Arkolakis (2022)</strong> and <strong>Allen, Fuchs &amp; Wong (2025)</strong>, country <span data-math="m"></span>'s first-order welfare loss is:
+                <div class="bq-eq" data-display="true" data-math="\\sum_{e\\in\\mathcal{E}} ${expTerm} \\;\\times\\; ${costTerm} ${prodPart}"></div>
+                <ul class="bq-sub">
+                  <li data-eq-target="exp"><span class="c-blue" data-math="\\Xi^X_{m,e}"></span>: value of country <span data-math="m"></span>'s purchases routed via lane <span data-math="e"></span>.</li>
+                  <li data-eq-target="cost" class="${stage < 3 ? "bq-dim" : ""}"><strong>Chokepoints:</strong> fleet <strong>indivisibility</strong> &amp; rotation <strong>complementarity</strong> turn local detours into global freight multipliers.</li>
+                </ul>
+              </li>
+              <li data-eq-target="tot" class="${stage < 4 ? "bq-dim" : ""}"><strong>Data roadmap:</strong> measure <span class="c-blue">exposure</span>, <span class="c-teal">geography</span>, and <span class="c-red">shipping supply</span>.</li>
+            </ul>
+          </div>
+        `;
+      },
+      bindCopy: bindDetailBack,
     };
   }
 
@@ -620,29 +678,76 @@
       start,
       end,
       print,
-      copy: `
-        <ul class="bq-list">
-          <li>
-            <strong>Geography:</strong> <span data-math="M"></span> countries with domestic ports <span data-math="\\mathcal{N}_m"></span> on directed maritime graph <span data-math="\\mathcal{G}=(\\mathcal{N},\\mathcal{E})"></span>.
-            <ul class="bq-sub">
-              <li>Fixed national labor <span data-math="\\bar L_m"></span>, port capacity <span data-math="K_p^P"></span>, and short-run carrier fleets <span class="c-red" data-math="K_h"></span> (home ports <span data-math="n_h"></span>).</li>
+      defaultView: "main",
+      viewsLabel: "Details:",
+      views: [
+        { id: "main",       label: "Overview",         state: { detailView: "main" } },
+        { id: "households", label: "Households",       accent: "blue", backup: true, state: { detailView: "households" } },
+        { id: "firms",      label: "Firms & clearing", accent: "teal", backup: true, state: { detailView: "firms" } },
+      ],
+      renderCopy: (st, opts) => {
+        const dv = opts && opts.isPrint ? "main" : (st.detailView || "main");
+        if (dv === "households") {
+          return `
+            ${detailKickerHtml("Detail: household preferences, amenities & domestic mobility (A23)")}
+            <ul class="bq-list deriv">
+              <li>
+                <strong>CES Armington demand (<span data-math="\\sigma>1,\\;\\theta=\\sigma-1"></span>):</strong> households at <span data-math="d"></span> aggregate origin varieties given delivered prices <span data-math="p_o\\tau_{od}"></span>:
+                <div class="bq-eq compact" data-display="true" data-math="P_d = \\Bigl[\\sum_{o\\in\\mathcal{N}} (p_o\\,\\tau_{od})^{-\\theta}\\Bigr]^{-1/\\theta}, \\qquad X_{od} = (p_o\\,\\tau_{od})^{-\\theta}\\,P_d^\\theta\\,E_d."></div>
+              </li>
+              <li>
+                <strong>National budgets &amp; local amenities:</strong> spending <span data-math="E_i = \\mu_i y_i = \\mu_i w_i L_i"></span> (balanced trade <span data-math="\\mu_i=1"></span>); amenities <span data-math="u_i = \\bar u_i L_i^\\beta"></span> taken as given.
+              </li>
+              <li>
+                <strong>Free domestic mobility:</strong> workers equalize real welfare across domestic locations <span data-math="i\\in\\mathcal{N}_m"></span>:
+                <div class="bq-eq-wrap"><div class="bq-eq boxed compact" data-display="true" data-math="W_m = u_i\\frac{E_i/L_i}{P_i} \\quad (L_i>0), \\qquad \\sum_{i\\in\\mathcal{N}_m} L_i = \\bar L_m."></div></div>
+              </li>
             </ul>
-          </li>
-          <li class="${stage < 2 ? "bq-dim" : ""}">
-            <strong>Demand &amp; production:</strong> CES Armington (<span data-math="\\sigma>1"></span>) and linear labor production <span data-math="Y_i=A_i L_i"></span>.
-            <ul class="bq-sub">
-              <li>Competitive prices <span data-math="p_i=w_i/A_i"></span>, income <span data-math="y_i=w_i L_i"></span>, and goods clearing <span data-math="y_i=\\sum_d X_{id}"></span>.</li>
+          `;
+        }
+        if (dv === "firms") {
+          return `
+            ${detailKickerHtml("Detail: firm technology, pricing & goods market clearing (A23)", "teal")}
+            <ul class="bq-list deriv">
+              <li>
+                <strong>Linear labor production &amp; agglomeration:</strong> each location <span data-math="i"></span> produces a differentiated good with labor <span data-math="L_i"></span> and external scale <span data-math="\\alpha"></span>:
+                <div class="bq-eq compact" data-display="true" data-math="Y_i = A_i L_i, \\qquad A_i = \\bar A_i L_i^\\alpha, \\qquad p_i = \\frac{w_i}{A_i}."></div>
+              </li>
+              <li>
+                <strong>Factor income &amp; goods market clearing:</strong> competitive zero-profit firms pay <span data-math="y_i = w_i L_i"></span> and clear global bilateral demand:
+                <div class="bq-eq compact" data-display="true" data-math="y_i = \\sum_{d\\in\\mathcal{N}} X_{id} = p_i^{-\\theta}\\sum_{d\\in\\mathcal{N}} \\tau_{id}^{-\\theta}\\,P_d^\\theta E_d."></div>
+              </li>
+              <li>
+                <strong>Shipping link:</strong> delivered prices <span data-math="p_{ij}=p_i\\tau_{ij}"></span> connect goods clearing to endogenous route choice and disaggregated freight markets (fixed fleets <span data-math="K_h"></span> on closed rotations, port capacity <span data-math="K_p^P"></span>).
+              </li>
             </ul>
-          </li>
-          <li class="${stage < 3 ? "bq-dim" : ""}">
-            <strong>Welfare &amp; domestic mobility:</strong> workers move freely within each country, equalizing real welfare:
-            <div class="bq-eq compact" data-display="true" data-math="W_m = u_i\\frac{E_i/L_i}{P_i} \\quad (L_i>0), \\qquad \\sum_{i\\in\\mathcal{N}_m} L_i = \\bar L_m."></div>
-          </li>
-          <li class="${stage < 4 ? "bq-dim" : ""}">
-            <strong>Shipping link:</strong> delivered prices <span data-math="p_{ij}=p_i\\tau_{ij}"></span> couple <strong class="c-blue">cargo routing</strong> with <strong class="c-red">endogenous disaggregated freight markets</strong> (indivisible fleets on rotations).
-          </li>
-        </ul>
-      `,
+          `;
+        }
+        return `
+          <ul class="bq-list">
+            <li>
+              <strong>Geography:</strong> <span data-math="M"></span> countries with domestic ports <span data-math="\\mathcal{N}_m"></span> on directed maritime graph <span data-math="\\mathcal{G}=(\\mathcal{N},\\mathcal{E})"></span>.
+              <ul class="bq-sub">
+                <li>Fixed national labor <span data-math="\\bar L_m"></span>, port capacity <span data-math="K_p^P"></span>, and short-run carrier fleets <span class="c-red" data-math="K_h"></span> (home ports <span data-math="n_h"></span>).</li>
+              </ul>
+            </li>
+            <li class="${stage < 2 ? "bq-dim" : ""}">
+              <strong>Demand &amp; production:</strong> CES Armington (<span data-math="\\sigma>1"></span>) and linear labor production <span data-math="Y_i=A_i L_i"></span>.
+              <ul class="bq-sub">
+                <li>Competitive prices <span data-math="p_i=w_i/A_i"></span>, income <span data-math="y_i=w_i L_i"></span>, and goods clearing <span data-math="y_i=\\sum_d X_{id}"></span>.</li>
+              </ul>
+            </li>
+            <li class="${stage < 3 ? "bq-dim" : ""}">
+              <strong>Welfare &amp; domestic mobility:</strong> workers move freely within each country, equalizing real welfare:
+              <div class="bq-eq compact" data-display="true" data-math="W_m = u_i\\frac{E_i/L_i}{P_i} \\quad (L_i>0), \\qquad \\sum_{i\\in\\mathcal{N}_m} L_i = \\bar L_m."></div>
+            </li>
+            <li class="${stage < 4 ? "bq-dim" : ""}">
+              <strong>Shipping link:</strong> delivered prices <span data-math="p_{ij}=p_i\\tau_{ij}"></span> couple <strong class="c-blue">cargo routing</strong> with <strong class="c-red">endogenous disaggregated freight markets</strong> (indivisible fleets on rotations).
+            </li>
+          </ul>
+        `;
+      },
+      bindCopy: bindDetailBack,
     };
   }
 
@@ -667,22 +772,68 @@
       start,
       end,
       print,
-      copy: `
-        <ul class="bq-list deriv">
-          <li>
-            <strong>Sourcing &amp; leg costs:</strong> buyers source globally (CES) and route port-by-port with Fr&eacute;chet(<span data-math="\\theta"></span>) shocks (Fuchs&ndash;Wong, 2026):
-            <div class="bq-eq compact" data-display="true" data-math="${kappaTex}"></div>
-          </li>
-          <li class="${stage < 2 ? "bq-dim" : ""}">
-            <strong>Recursive port access:</strong> sequential routing collapses all multi-stop paths into upstream goods (<span data-math="\\mathcal{P}_i"></span>) and downstream demand (<span data-math="\\mathcal{Q}_j"></span>):
-            <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}_i = \\frac{y_i}{\\mathcal{Q}_i} + \\sum_k \\kappa_{ki}^{-\\theta}\\mathcal{P}_k, \\qquad \\mathcal{Q}_j = \\frac{E_j}{\\mathcal{P}_j} + \\sum_k \\kappa_{jk}^{-\\theta}\\mathcal{Q}_k."></div>
-          </li>
-          <li class="${stage < 3 ? "bq-dim" : ""}">
-            <strong class="c-blue">Link cargo demand:</strong>
-            <div class="bq-eq-wrap"><div class="bq-eq boxed compact" data-display="true" data-math="${demBoxTex}"></div></div>
-          </li>
-        </ul>
-      `,
+      defaultView: "main",
+      viewsLabel: "Details:",
+      views: [
+        { id: "main",      label: "Overview",            state: { detailView: "main" } },
+        { id: "routing",   label: "Routing Bellman",     accent: "blue",  backup: true, state: { detailView: "routing" } },
+        { id: "obstacles", label: "Sourcing & why hard", accent: "amber", backup: true, state: { detailView: "obstacles" } },
+      ],
+      renderCopy: (st, opts) => {
+        const dv = opts && opts.isPrint ? "main" : (st.detailView || "main");
+        if (dv === "routing") {
+          return `
+            ${detailKickerHtml("Detail: sequential Fréchet routing & Shephard collapse (A4)")}
+            <ul class="bq-list deriv">
+              <li>
+                <strong>Sequential port-by-port routing (Fr&eacute;chet <span data-math="\\theta_R"></span>):</strong> at current port <span data-math="i"></span>, shipments choose next leg <span data-math="e=(i,k)"></span> plus continuation <span data-math="\\tau_{kd}"></span>:
+                <div class="bq-deriv-row">
+                  <div class="bq-eq compact" data-display="true" data-math="\\begin{aligned}X_{od} &= (p_o\\,\\tau_{od})^{-\\theta}P_d^\\theta E_d\\\\[4pt]\\tau_{id}^{-\\theta_R} &= \\mathbf{1}\\{i=d\\} + \\sum_{e=(i,k)}\\bigl(\\kappa_e\\,\\tau_{kd}\\bigr)^{-\\theta_R} = (I-G)^{-1}_{id}\\end{aligned}"></div>
+                  ${recursiveRoutingSvg()}
+                </div>
+              </li>
+              <li>
+                <strong>Shephard collapse (<span data-math="\\theta_R=\\theta"></span>):</strong> edge pass-through <span data-math="\\psi_{od,e}=\\tau_{od}^{\\theta}\\,\\tau_{o,i(e)}^{-\\theta}\\,\\kappa_e^{-\\theta}\\,\\tau_{j(e),d}^{-\\theta}"></span> cancels <span data-math="\\tau_{od}^{-\\theta}"></span> identically across <span data-math="\\sum_{o,d}X_{od}\\psi_{od,e}"></span>, reducing <span data-math="N^2"></span> flows to two linear <span data-math="N"></span>-vectors <span data-math="(\\mathcal{P}_i,\\mathcal{Q}_j)"></span>.
+              </li>
+            </ul>
+          `;
+        }
+        if (dv === "obstacles") {
+          return `
+            ${detailKickerHtml("Detail: importer sourcing, walk minimization & tractability obstacles (A3)", "amber")}
+            <ul class="bq-list deriv">
+              <li>
+                <strong>Bilateral CES sourcing (<span data-math="\\theta=\\sigma-1"></span>) &amp; multi-stop walks <span data-math="\\wp\\in\\mathcal{W}_{od}"></span>:</strong>
+                <div class="bq-eq compact" data-display="true" data-math="X_{od}=(p_o\\,\\tau_{od})^{-\\theta}\\,P_d^\\theta\\,E_d, \\qquad \\tau_{od} = \\mathbb{E}\\!\\left[\\min_{\\wp\\in\\mathcal{W}_{od}}\\;\\frac{1}{\\varepsilon_{od,\\wp}}\\prod_{e\\in\\wp}\\kappa_e\\right]."></div>
+              </li>
+              <li>
+                <strong>Two tractability obstacles on a 768-port ocean network:</strong>
+                <ol class="bq-enum">
+                  <li><strong>Exponential paths:</strong> candidate multi-stop walks explode in port count, and deterministic shortest paths jump discontinuously.</li>
+                  <li><strong>Bilateral bookkeeping:</strong> aggregating flows onto link <span data-math="e"></span> ordinarily tracks all <span data-math="N^2"></span> origin&ndash;destination pairs; sequential routing with <span data-math="\\theta_R=\\theta"></span> eliminates both.</li>
+                </ol>
+              </li>
+            </ul>
+          `;
+        }
+        return `
+          <ul class="bq-list deriv">
+            <li>
+              <strong>Sourcing &amp; leg costs:</strong> buyers source globally (CES) and route port-by-port with Fr&eacute;chet(<span data-math="\\theta"></span>) shocks (Fuchs&ndash;Wong, 2026):
+              <div class="bq-eq compact" data-display="true" data-math="${kappaTex}"></div>
+            </li>
+            <li class="${stage < 2 ? "bq-dim" : ""}">
+              <strong>Recursive port access:</strong> sequential routing collapses all multi-stop paths into upstream goods (<span data-math="\\mathcal{P}_i"></span>) and downstream demand (<span data-math="\\mathcal{Q}_j"></span>):
+              <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}_i = \\frac{y_i}{\\mathcal{Q}_i} + \\sum_k \\kappa_{ki}^{-\\theta}\\mathcal{P}_k, \\qquad \\mathcal{Q}_j = \\frac{E_j}{\\mathcal{P}_j} + \\sum_k \\kappa_{jk}^{-\\theta}\\mathcal{Q}_k."></div>
+            </li>
+            <li class="${stage < 3 ? "bq-dim" : ""}">
+              <strong class="c-blue">Link cargo demand:</strong>
+              <div class="bq-eq-wrap"><div class="bq-eq boxed compact" data-display="true" data-math="${demBoxTex}"></div></div>
+            </li>
+          </ul>
+        `;
+      },
+      bindCopy: bindDetailBack,
     };
   }
 
@@ -707,22 +858,68 @@
       start,
       end,
       print,
-      copy: `
-        <ul class="bq-list deriv">
-          <li>
-            <strong>Indivisible fleets &amp; flexible loads:</strong> fixed fleets <span data-math="K_h"></span> (home port <span data-math="n_h"></span>, daily rent <span data-math="\\rho_h"></span>) pick slot load <span data-math="u_{he}"></span> (empty slots save port time &rarr; <span data-math="q_e&gt;0"></span>) and chain closed rotations (Gumbel <span data-math="\\varphi"></span>):
-            <div class="bq-eq compact" data-display="true" data-math="${weightTex}"></div>
-          </li>
-          <li class="${stage < 2 ? "bq-dim" : ""}">
-            <strong>Recursive loop revenue:</strong> exponentiating the Bellman value yields linear vessel access (arrivals <span data-math="\\mathcal{P}^S_{h,i}"></span>, continuation <span data-math="\\mathcal{Q}^S_{h,j}"></span>) and zero-profit rent <span data-math="\\rho_h(q)"></span>:
-            <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}^S_{h,i} = \\mathbf{1}\\{i=n_h\\} + \\sum_k W_{h,ki}\\mathcal{P}^S_{h,k}, \\quad \\mathcal{Q}^S_{h,j} = \\mathbf{1}\\{j=n_h\\} + \\sum_k W_{h,jk}\\mathcal{Q}^S_{h,k}, \\quad \\mathcal{Q}^S_{h,n_h}-1 = \\bar\\Psi_h."></div>
-          </li>
-          <li class="${stage < 3 ? "bq-dim" : ""}">
-            <strong class="c-red">Rotational supply gravity</strong> (Hotelling&rsquo;s lemma):
-            <div class="bq-eq-wrap"><div class="bq-eq boxed compact" data-display="true" data-math="${supBoxTex}"></div></div>
-          </li>
-        </ul>
-      `,
+      defaultView: "main",
+      viewsLabel: "Details:",
+      views: [
+        { id: "main",    label: "Overview",         state: { detailView: "main" } },
+        { id: "loading", label: "Flexible loading", accent: "teal", backup: true, state: { detailView: "loading" } },
+        { id: "bellman", label: "Bellman & loops",  accent: "red",  backup: true, state: { detailView: "bellman" } },
+      ],
+      renderCopy: (st, opts) => {
+        const dv = opts && opts.isPrint ? "main" : (st.detailView || "main");
+        if (dv === "loading") {
+          return `
+            ${detailKickerHtml("Detail: within-leg flexible loading & unique backhaul prices (A5, A26)", "teal")}
+            <ul class="bq-list deriv">
+              <li>
+                <strong>Slot-level Fr&eacute;chet(<span data-math="\\zeta>1"></span>) choice:</strong> each container slot carries paid cargo (<span data-math="q_e"></span>) or sails empty (saving port handling <span data-math="\\delta_0\\rho_h d_e^0"></span>):
+                <div class="bq-eq compact" data-display="true" data-math="R_{he} = \\mathbb{E}\\!\\left[\\max\\!\\bigl\\{\\delta_0\\rho_h d_e^0\\,\\epsilon^{\\mathrm{empty}},\\; q_e\\,\\epsilon^{\\mathrm{load}}\\bigr\\}\\right] = \\bigl((\\delta_0\\rho_h d_e^0)^\\zeta + q_e^\\zeta\\bigr)^{1/\\zeta}."></div>
+              </li>
+              <li>
+                <strong>Optimal load share &amp; Hotelling effective load:</strong>
+                <div class="bq-eq-wrap"><div class="bq-eq boxed compact" data-display="true" data-math="u_{he} = \\frac{q_e^\\zeta}{(\\delta_0\\rho_h d_e^0)^\\zeta + q_e^\\zeta}, \\qquad \\frac{\\partial R_{he}}{\\partial q_e} = \\Bigl(\\frac{q_e}{R_{he}}\\Bigr)^{\\zeta-1} = \\textcolor{#007a72}{u_{he}^{1-1/\\zeta}}."></div></div>
+              </li>
+              <li>
+                <strong>Resolves zero-price backhauls:</strong> as <span data-math="q_e\\to 0^+"></span>, effective load <span data-math="u_{he}^{1-1/\\zeta}\\to 0"></span> smoothly &mdash; ships sail partly empty on light return legs while keeping every <span data-math="q_e>0"></span> unique.
+              </li>
+            </ul>
+          `;
+        }
+        if (dv === "bellman") {
+          return `
+            ${detailKickerHtml("Detail: sequential loop Bellman equation & automatic port balance (A6, A27)", "red")}
+            <ul class="bq-list deriv">
+              <li>
+                <strong>Carrier Bellman problem (Gumbel <span data-math="\\varphi"></span>):</strong> at port <span data-math="j"></span>, a ship stops at home port <span data-math="n_h"></span> or sails next leg <span data-math="e"></span> for net day surplus <span data-math="R_{he}/\\rho_h - d_e"></span>:
+                <div class="bq-eq compact" data-display="true" data-math="V^S_{h,j} = \\mathbb{E}\\!\\left[\\max\\!\\left\\{\\frac{\\eta^{\\mathrm{stop}}}{\\varphi}\\;(\\text{if }j=n_h),\\; \\max_{e:\\,i(e)=j}\\!\\left(\\frac{R_{he}}{\\rho_h} - d_e + \\frac{\\log a_{he}}{\\varphi} + V^S_{h,j(e)} + \\frac{\\eta_e}{\\varphi}\\right)\\right\\}\\right]."></div>
+              </li>
+              <li>
+                <strong>Log-sum &amp; exponentiation:</strong> setting <span data-math="\\mathcal{Q}^S_{h,j}\\equiv e^{\\varphi V^S_{h,j}}"></span> gives <span data-math="(I-W_h)\\mathcal{Q}^S_h=\\mathbf{e}_{n_h}"></span> and transpose <span data-math="(I-W_h^\\top)\\mathcal{P}^S_h=\\mathbf{e}_{n_h}"></span>.
+              </li>
+              <li>
+                <strong>Implicit differentiation &amp; Kirchhoff balance:</strong> differentiating <span data-math="\\mathcal{Q}^S_{h,n_h}(\\rho_h,q)-1=\\bar\\Psi_h"></span> yields <span data-math="\\partial\\mathcal{Q}^S_{h,n_h}/\\partial W_{he}=\\mathcal{P}^S_{h,i(e)}\\mathcal{Q}^S_{h,j(e)}"></span> and guarantees arrivals <span data-math="="></span> departures at every port <span data-math="j"></span>.
+              </li>
+            </ul>
+          `;
+        }
+        return `
+          <ul class="bq-list deriv">
+            <li>
+              <strong>Indivisible fleets &amp; flexible loads:</strong> fixed fleets <span data-math="K_h"></span> (home port <span data-math="n_h"></span>, daily rent <span data-math="\\rho_h"></span>) pick slot load <span data-math="u_{he}"></span> (empty slots save port time &rarr; <span data-math="q_e&gt;0"></span>) and chain closed rotations (Gumbel <span data-math="\\varphi"></span>):
+              <div class="bq-eq compact" data-display="true" data-math="${weightTex}"></div>
+            </li>
+            <li class="${stage < 2 ? "bq-dim" : ""}">
+              <strong>Recursive loop revenue:</strong> exponentiating the Bellman value yields linear vessel access (arrivals <span data-math="\\mathcal{P}^S_{h,i}"></span>, continuation <span data-math="\\mathcal{Q}^S_{h,j}"></span>) and zero-profit rent <span data-math="\\rho_h(q)"></span>:
+              <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}^S_{h,i} = \\mathbf{1}\\{i=n_h\\} + \\sum_k W_{h,ki}\\mathcal{P}^S_{h,k}, \\quad \\mathcal{Q}^S_{h,j} = \\mathbf{1}\\{j=n_h\\} + \\sum_k W_{h,jk}\\mathcal{Q}^S_{h,k}, \\quad \\mathcal{Q}^S_{h,n_h}-1 = \\bar\\Psi_h."></div>
+            </li>
+            <li class="${stage < 3 ? "bq-dim" : ""}">
+              <strong class="c-red">Rotational supply gravity</strong> (Hotelling&rsquo;s lemma):
+              <div class="bq-eq-wrap"><div class="bq-eq boxed compact" data-display="true" data-math="${supBoxTex}"></div></div>
+            </li>
+          </ul>
+        `;
+      },
+      bindCopy: bindDetailBack,
     };
   }
 
@@ -747,31 +944,79 @@
       start,
       end,
       print,
-      copy: `
-        <div data-eq-scope="v3model">
-          <ul class="bq-list deriv">
-            <li>
-              <strong>Disaggregated link clearing (<span data-math="S_e^D = S_e^S"></span>):</strong> every directed ocean leg clears recursive cargo demand against multi-stop vessel supply:
-              <div class="bq-eq-wrap"><div class="bq-eq boxed" data-display="true" data-math="${demPart} \\;=\\; ${supPart}"></div></div>
-            </li>
-            <li class="${stage < 2 ? "bq-dim" : ""}">
-              <strong>Two propagation channels</strong> operate inside vessel supply:
-              <ul class="bq-sub">
-                <li><strong class="c-amber">Fleet indivisibility (<span data-math="\\rho_h"></span>):</strong> longer detours tie up ship days and bid up shared charter rents across oceans.</li>
-                <li><strong class="c-red">Rotation complementarity (<span data-math="\\mathcal{P}^S\\mathcal{Q}^S"></span>):</strong> disrupting one leg shrinks supply on sibling legs along the same rotation.</li>
-              </ul>
-            </li>
-          </ul>
-          <div class="eq-explain is-teal ${stage < 3 ? "bq-dim" : ""}" data-eq-readout
-               data-desc-demand="<strong class='c-blue'>Recursive cargo demand:</strong> CES sourcing + sequential Fr&eacute;chet routing (<span data-math='\\theta_R=\\theta'></span>) feed endogenous freight <span data-math='q_e/v_e'></span> and port congestion <span data-math='D_i D_j'></span> back into trade."
-               data-tone-demand=""
-               data-desc-supply="<strong class='c-red'>Multi-stop vessel supply:</strong> Bellman loop-revenue recursion (<span data-math='\\mathcal{P}^S,\\mathcal{Q}^S'></span>) + flexible loads <span data-math='u_{he}=(q_e/R_{he})^\\zeta'></span> couple sibling legs and pool ships via rent <span data-math='\\rho_h'></span>."
-               data-tone-supply="is-red">
-            <span class="eq-explain-hint">Hover or click equation</span>
-            <strong class="c-teal">Exact hat algebra (no rate data needed):</strong> observed slot loads <span data-math="u_e^0"></span> pin down baseline revenue shares &mdash; counterfactuals solve from schedules <span data-math="(d_e^0,u_e^0)"></span> alone.
+      defaultView: "main",
+      viewsLabel: "Details:",
+      views: [
+        { id: "main",  label: "Overview",         state: { detailView: "main" } },
+        { id: "eqdef", label: "Equilibrium def.", accent: "blue", backup: true, state: { detailView: "eqdef" } },
+        { id: "hats",  label: "Exact hat system", accent: "teal", backup: true, state: { detailView: "hats" } },
+      ],
+      renderCopy: (st, opts) => {
+        const dv = opts && opts.isPrint ? "main" : (st.detailView || "main");
+        if (dv === "eqdef") {
+          return `
+            ${detailKickerHtml("Detail: competitive spatial-maritime equilibrium (A7)")}
+            <ul class="bq-list compact">
+              <li>
+                Given graph <span data-math="(\\mathcal{N},\\mathcal{E})"></span> and fixed endowments <span data-math="(\\bar L_m, K_p^P, K_h)"></span>, equilibrium pins down goods allocations, freight rates <span data-math="q_e"></span>, and fleet rentals <span data-math="\\rho_h"></span>:
+                <ol class="bq-enum">
+                  <li><strong>Households</strong> maximize CES utility and equalize <span data-math="W_m = u_i(E_i/L_i)/P_i"></span> across domestic ports.</li>
+                  <li><strong>Firms</strong> price competitively (<span data-math="p_i=w_i/A_i"></span>) and clear goods markets (<span data-math="y_i=\\sum_d X_{id}"></span>).</li>
+                  <li><strong>Importers</strong> route sequentially, pinning down access <span data-math="(\\mathcal{P}_i,\\mathcal{Q}_i)"></span> and link demand <span data-math="S_e^D"></span>.</li>
+                  <li><strong>Carriers</strong> choose loads and closed rotations at zero profit, pinning down <span data-math="\\rho_h>0"></span> and <span data-math="S_e^S=\\sum_h S_{he}^S"></span>.</li>
+                  <li><strong>Transport markets clear</strong> link by link (<span data-math="S_e^D = S_e^S"></span>), with <span data-math="\\kappa_e = \\bar\\kappa_e D_i D_j(1+q_e/v_e)"></span>.</li>
+                </ol>
+              </li>
+              <li><strong>Welfare scope:</strong> resident welfare <span data-math="W_m"></span> excludes global carrier rents <span data-math="\\sum_h \\rho_h K_h"></span>.</li>
+            </ul>
+          `;
+        }
+        if (dv === "hats") {
+          return `
+            ${detailKickerHtml("Detail: counterfactual equilibrium in exact hat algebra (A29)", "teal")}
+            <ul class="bq-list deriv">
+              <li>
+                <strong>Routed traffic &amp; market access</strong> (<span data-math="\\widehat x = x'/x^0"></span>, Dekle&ndash;Eaton&ndash;Kortum):
+                <div class="bq-eq compact" data-display="true" data-math="\\widehat\\Xi_e = \\widehat\\kappa_e^{-\\theta}\\widehat{\\mathcal{P}}_{i(e)}\\widehat{\\mathcal{Q}}_{j(e)}, \\qquad \\widehat{\\mathcal{P}}_i\\widehat{\\mathcal{Q}}_i = \\omega^P_{ii}\\widehat y_i + \\sum_{j(e)=i}\\omega^P_e\\widehat\\Xi_e = \\omega^Q_{ii}\\widehat E_i + \\sum_{i(e)=i}\\omega^Q_e\\widehat\\Xi_e."></div>
+              </li>
+              <li>
+                <strong>Goods, labor &amp; welfare:</strong>
+                <div class="bq-eq compact" data-display="true" data-math="\\widehat y_i = \\widehat w_i\\widehat L_i = (\\widehat A_i/\\widehat w_i)^\\theta\\widehat{\\mathcal{Q}}_i, \\qquad \\widehat W_{m(i)} = \\widehat\\mu_{m(i)}\\widehat u_i\\widehat w_i\\widehat{\\mathcal{P}}_i^{1/\\theta}, \\qquad \\sum_{i\\in\\mathcal{N}_m} L_i^0\\widehat L_i = \\bar L_m."></div>
+              </li>
+              <li>
+                <strong>Fleet rentals, link clearing &amp; baseline inversion (no rate data needed):</strong>
+                <div class="bq-eq compact" data-display="true" data-math="\\mathcal{Q}^S_{h,n_h}(\\widehat q,\\widehat\\rho_h)-1=\\bar\\Psi_h, \\quad \\frac{\\widehat\\Xi_e}{\\widehat v_e}=\\sum_h\\varsigma_{he}^0\\widehat S^S_{he}\\widehat K_h, \\quad \\frac{q_e^0}{\\delta_0\\rho_h^0 d_e^0}=\\Bigl(\\frac{u_e^0}{1-u_e^0}\\Bigr)^{1/\\zeta}."></div>
+              </li>
+            </ul>
+          `;
+        }
+        return `
+          <div data-eq-scope="v3model">
+            <ul class="bq-list deriv">
+              <li>
+                <strong>Disaggregated link clearing (<span data-math="S_e^D = S_e^S"></span>):</strong> every directed ocean leg clears recursive cargo demand against multi-stop vessel supply:
+                <div class="bq-eq-wrap"><div class="bq-eq boxed" data-display="true" data-math="${demPart} \\;=\\; ${supPart}"></div></div>
+              </li>
+              <li class="${stage < 2 ? "bq-dim" : ""}">
+                <strong>Two propagation channels</strong> operate inside vessel supply:
+                <ul class="bq-sub">
+                  <li><strong class="c-amber">Fleet indivisibility (<span data-math="\\rho_h"></span>):</strong> longer detours tie up ship days and bid up shared charter rents across oceans.</li>
+                  <li><strong class="c-red">Rotation complementarity (<span data-math="\\mathcal{P}^S\\mathcal{Q}^S"></span>):</strong> disrupting one leg shrinks supply on sibling legs along the same rotation.</li>
+                </ul>
+              </li>
+            </ul>
+            <div class="eq-explain is-teal ${stage < 3 ? "bq-dim" : ""}" data-eq-readout
+                 data-desc-demand="<strong class='c-blue'>Recursive cargo demand:</strong> CES sourcing + sequential Fr&eacute;chet routing (<span data-math='\\theta_R=\\theta'></span>) feed endogenous freight <span data-math='q_e/v_e'></span> and port congestion <span data-math='D_i D_j'></span> back into trade."
+                 data-tone-demand=""
+                 data-desc-supply="<strong class='c-red'>Multi-stop vessel supply:</strong> Bellman loop-revenue recursion (<span data-math='\\mathcal{P}^S,\\mathcal{Q}^S'></span>) + flexible loads <span data-math='u_{he}=(q_e/R_{he})^\\zeta'></span> couple sibling legs and pool ships via rent <span data-math='\\rho_h'></span>."
+                 data-tone-supply="is-red">
+              <span class="eq-explain-hint">Hover or click equation</span>
+              <strong class="c-teal">Exact hat algebra (no rate data needed):</strong> observed slot loads <span data-math="u_e^0"></span> pin down baseline revenue shares &mdash; counterfactuals solve from schedules <span data-math="(d_e^0,u_e^0)"></span> alone.
+            </div>
           </div>
-        </div>
-      `,
+        `;
+      },
+      bindCopy: bindDetailBack,
     };
   }
 

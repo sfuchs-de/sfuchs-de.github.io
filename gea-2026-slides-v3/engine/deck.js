@@ -757,6 +757,7 @@
       if (typeof step.renderCopy === "function") {
         copyEl.innerHTML = step.renderCopy(merged, { updateInteractive, goToKey, setView });
         renderMathIn(copyEl);
+        bindEquationSpotlights(copyEl);
         if (typeof step.bindCopy === "function") {
           step.bindCopy(copyEl, merged, { updateInteractive, goToKey, setView });
         }

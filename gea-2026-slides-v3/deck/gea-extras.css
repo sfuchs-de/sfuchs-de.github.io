@@ -182,8 +182,67 @@
   bottom: 46px;
 }
 
+/* Prose / Theory on-slide detail tabs (same whisper-quiet top-right rail as exhibit!) */
+.bq-stage[data-layout="prose"] #mapControls {
+  top: 76px;
+  right: 56px;
+  left: auto;
+  bottom: auto;
+  justify-content: flex-end;
+  gap: 6px 18px;
+}
+
+.detail-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 18px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--bq-hairline);
+  font-size: 18px;
+  color: var(--bq-muted);
+}
+
+.detail-kicker-tag {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--bq-blue);
+}
+
+.detail-kicker-tag.is-teal {
+  color: var(--bq-teal);
+}
+
+.detail-kicker-tag.is-red {
+  color: var(--bq-red);
+}
+
+.detail-kicker-tag.is-amber {
+  color: var(--bq-amber);
+}
+
+.detail-back-btn {
+  appearance: none;
+  border: none;
+  border-bottom: 1.5px solid var(--bq-blue-underline);
+  background: transparent;
+  color: var(--bq-blue);
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 500;
+  padding: 1px 0;
+  cursor: pointer;
+}
+
+.detail-back-btn:hover {
+  border-bottom-color: var(--bq-blue);
+}
+
 /* Print adjustments */
 .print-page .view-tabs,
-.print-page .slide-links {
+.print-page .slide-links,
+.print-page #mapControls,
+.print-page .detail-kicker {
   display: none !important;
 }
