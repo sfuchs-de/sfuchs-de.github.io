@@ -873,6 +873,152 @@ body.is-fullscreen .bq-stage {
 }
 
 /* ==========================================================================
+   Equation Term Highlighting & Interactive Walkthrough Spotlight
+   Minimalist BQ tinted pill + baseline-preserving underline (zero jump!).
+   ========================================================================== */
+.eq-hi {
+  display: inline-block;
+  border-radius: 5px;
+  padding: 2px 6px 3px;
+  margin: -2px 1px -3px;
+  transition: background 220ms var(--ease), box-shadow 220ms var(--ease), opacity 220ms var(--ease);
+}
+
+.eq-hi-blue {
+  background: var(--bq-blue-soft);
+  box-shadow: inset 0 -2px 0 var(--bq-blue-underline);
+}
+
+.eq-hi-red {
+  background: var(--bq-red-soft);
+  box-shadow: inset 0 -2px 0 rgba(178, 44, 44, 0.55);
+}
+
+.eq-hi-teal {
+  background: var(--bq-teal-soft);
+  box-shadow: inset 0 -2px 0 var(--bq-teal-underline);
+}
+
+.eq-hi-amber {
+  background: var(--bq-amber-soft);
+  box-shadow: inset 0 -2px 0 rgba(180, 83, 9, 0.55);
+}
+
+:root[data-theme="dark"] .eq-hi-red {
+  box-shadow: inset 0 -2px 0 rgba(248, 113, 113, 0.72);
+}
+
+:root[data-theme="dark"] .eq-hi-amber {
+  box-shadow: inset 0 -2px 0 rgba(251, 191, 36, 0.72);
+}
+
+/* Clickable / hoverable equation terms (\eqpart{id}{expr}) */
+.eq-part {
+  display: inline-block;
+  cursor: pointer;
+  border-radius: 5px;
+  padding: 2px 5px 3px;
+  margin: -2px 0 -3px;
+  transition: opacity 180ms var(--ease), background 180ms var(--ease), box-shadow 180ms var(--ease);
+}
+
+.eq-part:hover {
+  background: var(--bq-blue-tint);
+}
+
+.has-eq-focus .eq-part:not(.is-focused) {
+  opacity: 0.24;
+}
+
+.has-eq-focus .eq-part.is-focused {
+  opacity: 1;
+  background: var(--bq-blue-soft);
+  box-shadow: inset 0 -2px 0 var(--bq-blue-underline);
+}
+
+.has-eq-focus [data-eq-target]:not(.is-focused) {
+  opacity: 0.30;
+  transition: opacity 180ms var(--ease);
+}
+
+.has-eq-focus [data-eq-target].is-focused {
+  opacity: 1;
+}
+
+.has-eq-focus [data-eq-svg]:not(.is-focused) {
+  opacity: 0.14 !important;
+  transition: opacity 200ms var(--ease);
+}
+
+.has-eq-focus [data-eq-svg].is-focused {
+  opacity: 1 !important;
+}
+
+/* Quiet academic 1-line explanation strip paired with stepped equations */
+.eq-explain {
+  margin: 6px auto 10px;
+  padding: 6px 16px;
+  border-left: 3px solid var(--bq-blue);
+  background: var(--bq-box-blue-bg);
+  border-radius: 0 4px 4px 0;
+  font-size: 20px;
+  line-height: 1.36;
+  color: var(--bq-ink);
+  max-width: 1280px;
+  transition: border-color 220ms var(--ease), background 220ms var(--ease);
+}
+
+.eq-explain.is-red {
+  border-left-color: var(--bq-red);
+  background: var(--bq-box-red-bg);
+}
+
+.eq-explain.is-teal {
+  border-left-color: var(--bq-teal);
+  background: var(--bq-box-teal-bg);
+}
+
+.eq-explain.is-amber {
+  border-left-color: var(--bq-amber);
+  background: var(--bq-amber-soft);
+}
+
+.eq-explain-hint {
+  float: right;
+  margin-left: 14px;
+  font-size: 14.5px;
+  color: var(--bq-muted);
+  font-weight: 400;
+}
+
+.bq-list.deriv > li > .eq-explain,
+.bq-list.compact > li > .eq-explain {
+  margin-left: -32px;
+  margin-right: 0;
+  max-width: none;
+}
+
+/* Keep static PDF handouts crisp pure Beamer without transient step tint */
+.print-mode .eq-hi,
+.print-mode .eq-part {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.eq-hint-inline {
+  color: var(--bq-muted);
+  font-size: 0.86em;
+  font-weight: 400;
+}
+
+.print-mode .eq-explain-hint,
+.print-mode .eq-hint-inline {
+  display: none !important;
+}
+
+/* ==========================================================================
    Restrained TeX Callout (Thin Left Rule, No Heavy Box) & Booktabs Table
    ========================================================================== */
 .bq-callout {

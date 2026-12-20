@@ -8,8 +8,8 @@
 /* Minimalist BQ Agenda Divider */
 .bq-stage[data-layout="agenda"] .slide-copy {
   top: 146px;
-  left: 36px;
-  right: 48px;
+  left: 56px;
+  right: 56px;
   bottom: 58px;
 }
 

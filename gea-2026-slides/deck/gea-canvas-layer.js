@@ -325,6 +325,7 @@
     ctx.restore();
   }
 
+
   function strokeEdgeBucket(api, cache, indices, color, pxWidth, alpha, dashPx = null) {
     strokeEdgeBucketWithCam(api.ctx, api.dpr, api.getCamera(), cache, indices, color, pxWidth, alpha, dashPx);
   }
@@ -472,7 +473,7 @@
       const hRec = rm && rm.hubs && rm.hubs.find((h) => h.id === state.hubFocus);
       if (hRec && hRec.bounds) return api.fitBounds(hRec.bounds, rect);
     }
-    if (mode === "irina_rotation") return api.fitBounds([-22, -8, 138, 48], rect);
+    if (mode === "irina_rotation") return api.fitBounds([-22, -8, 146, 48], rect);
     if (mode === "irina_eez_live") return api.fitBounds([-24, -6, 126, 46], rect);
     if (mode === "detour_lab" || mode === "detour_hybrid") {
       const f = state.detourFocus || "global_risk";
@@ -642,7 +643,11 @@
     if (!isEndog || stage < 3) ctx.fillText("bypass", B2[0], B2[1] + 32);
 
     if (isEndog && stage >= 2) {
-      drawMathSym(ctx, C[0] - 18, C[1] - 38, "dd", { sub: "c", size: 16, color: T.blue, bold: true, align: "center" });
+      ctx.fillStyle = T.blue;
+      ctx.font = `600 15.5px ${FONT}`;
+      ctx.textAlign = "right";
+      ctx.fillText("d", C[0] - 24, C[1] - 38);
+      drawMathSym(ctx, C[0] - 14, C[1] - 38, "d", { sub: "c", size: 16, color: T.blue, bold: true, align: "center" });
       ctx.fillStyle = T.blue;
       ctx.font = `600 15px ${FONT}`;
       ctx.textAlign = "left";
@@ -734,17 +739,18 @@
 
       ctx.fillStyle = T.ink;
       ctx.beginPath(); ctx.arc(s0X, q0Y, 5.5, 0, Math.PI * 2); ctx.fill();
+      drawMathSym(ctx, s0X + 18, q0Y + 18, "E", { sub: "0", size: 15, color: T.ink, align: "left", bold: true });
 
       drawMathSym(ctx, ax0 - 10, q0Y, "q̄", { sub: "c", size: 16, color: T.ink, align: "right" });
       drawMathSym(ctx, s0X, ay0 + 20, "S", { sub: "c", sup: "0", size: 15.5, color: T.ink, align: "center" });
       drawMathSym(ctx, d0Top[0], d0Top[1] - 14, "S", { sub: "c", sup: "D,0", size: 15, color: T.blue, align: "center" });
 
       ctx.textAlign = "left";
-      ctx.fillStyle = T.muted;
-      ctx.font = `500 14.5px ${FONT}`;
+      ctx.fillStyle = T.inkSoft;
+      ctx.font = `500 15.5px ${FONT}`;
       ctx.fillText("Steep demand", ax0 + 18, ay0 - 246);
-      ctx.font = `italic 500 14px ${FONT}`;
-      ctx.fillText("(ε = θξ ≪ 1)", ax0 + 18, ay0 - 226);
+      ctx.font = `italic 500 15px ${FONT}`;
+      ctx.fillText("(ε_D = θξ ≪ 1)".replace("_D", "ᴅ"), ax0 + 18, ay0 - 225);
 
       if (stage >= 3) {
         const s1X = s0X - dShift;
@@ -779,6 +785,7 @@
 
         ctx.fillStyle = T.blue;
         ctx.beginPath(); ctx.arc(s1X, q0Y, 5.8, 0, Math.PI * 2); ctx.fill();
+        drawMathSym(ctx, s1X - 18, q0Y + 18, "E", { sub: "1", sup: "PE", size: 14.5, color: T.blue, align: "right", bold: true });
         drawMathSym(ctx, s1X, ay0 + 20, "S", { sub: "c", sup: "PE", size: 15.5, color: T.blue, align: "center" });
         drawMathSym(ctx, d1Top[0], d1Top[1] - 14, "S", { sub: "c", sup: "D,1", size: 15, color: T.blue, align: "center" });
       }
@@ -822,6 +829,7 @@
 
       ctx.fillStyle = T.ink;
       ctx.beginPath(); ctx.arc(s0X, q0Y, 5.5, 0, Math.PI * 2); ctx.fill();
+      drawMathSym(ctx, s0X + 18, q0Y + 20, "E", { sub: "0", size: 15, color: T.ink, align: "left", bold: true });
 
       drawMathSym(ctx, ax0 - 10, q0Y, "q", { sub: "c", sup: "0", size: 15.5, color: T.ink, align: "right" });
       drawMathSym(ctx, s0X, ay0 + 20, "S", { sub: "c", sup: "0", size: 15.5, color: T.ink, align: "center" });
@@ -844,6 +852,7 @@
         ctx.moveTo(Math.max(ax0 + 14, ax0 + 135 - sShift * 0.55), ay0 - 60);
         ctx.quadraticCurveTo(s1X - 42, q1Y + 46, Math.min(ax0 + 448, s1X + 95), Math.max(ay0 - 260, q1Y - 62));
         ctx.stroke();
+        drawMathSym(ctx, Math.max(ax0 + 36, s1X - 118), q1Y + 54, "S", { sub: "c", sup: "S,1", size: 15, color: T.red, align: "center" });
 
         ctx.strokeStyle = T.blue;
         ctx.lineWidth = 2.8;
@@ -908,6 +917,657 @@
     ctx.restore();
   }
 
+
+  /* ==========================================================================
+     UNIFIED PERSISTENT EQUILIBRIUM CHART FOR MECHANISM (1/2) (#18)
+     One anchored supply-demand diagram across 3 assumptions + live right-hand
+     assumptions checklist & global welfare multiplier ladder.
+     ========================================================================== */
+  function drawMechanismEqScene(api, state, meta) {
+    const { ctx, theme: T } = api;
+    const stage = state.mechStage || 3;
+    const easeOut = (t) => {
+      const u = Math.max(0, Math.min(1, t));
+      return 1 - Math.pow(1 - u, 3);
+    };
+    const prog = easeOut(meta.progress);
+
+    ctx.save();
+    api.resetScreen();
+
+    const shadeAmber = T.isDark ? "rgba(251, 191, 36, 0.16)" : "rgba(180, 83, 9, 0.12)";
+    const pillBg = T.isDark ? "rgba(30, 41, 59, 0.88)" : "rgba(248, 250, 252, 0.94)";
+
+    function drawArrow(a, b, color, width = 2.0, dash = []) {
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const len = Math.hypot(dx, dy);
+      if (len < 6) return;
+      const ux = dx / len, uy = dy / len;
+      const head = 8.5;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(a[0], a[1]);
+      ctx.lineTo(b[0] - ux * (head - 1.5), b[1] - uy * (head - 1.5));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(b[0], b[1]);
+      ctx.lineTo(b[0] - ux * head - uy * 4.2, b[1] - uy * head + ux * 4.2);
+      ctx.lineTo(b[0] - ux * head + uy * 4.2, b[1] - uy * head - ux * 4.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // ------------------------------------------------------------------------
+    // LEFT HERO PANEL: Single anchored equilibrium chart (x = 56..1000)
+    // ------------------------------------------------------------------------
+    const ax0 = 158, ay0 = 566, ax1 = 948, ay1 = 176;
+    const titleText =
+      stage === 1
+        ? "(a) Equilibrium under fixed ocean freight (A&A)"
+        : stage === 2
+        ? "(a) Equilibrium under local 1-leg fleet (outside fleets fixed)"
+        : "(a) Equilibrium under shared global fleets & multi-stop loops (FLW)";
+    const titleCol = stage === 1 ? T.teal : stage === 2 ? T.blue : T.red;
+
+    ctx.font = `600 ${PANEL_TITLE_SZ}px ${FONT}`;
+    ctx.fillStyle = titleCol;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(titleText, (ax0 + ax1) / 2, 152);
+
+    // Anchored steep demand curve D passing through E0 = (610, 488)
+    const x0 = 610, y0 = 488;
+    const xD = (y) => x0 - 0.36 * (y0 - y);
+    const sSlope = 0.32; // upward supply slope: y = yEq - sSlope * (x - xEq)
+
+    // 1. Shaded left-axis bands (drawn underneath axes & curves)
+    if (stage === 1) {
+      const yK1 = y0 - 56 * prog;
+      ctx.fillStyle = T.shadeTeal;
+      ctx.fillRect(ax0, yK1, x0 - ax0, y0 - yK1);
+      if (prog > 0.35) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (prog - 0.35) / 0.45);
+        ctx.fillStyle = T.teal;
+        ctx.font = `700 14.5px ${FONT}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("Envelope loss (direct detour)", (ax0 + x0) / 2 - 22, (yK1 + y0) / 2);
+        ctx.restore();
+      }
+    } else if (stage === 2) {
+      const y1 = y0 - 62 * prog;
+      const bandW = 266;
+      ctx.fillStyle = T.shadeBlue;
+      ctx.fillRect(ax0, y1, bandW, y0 - y1);
+      if (prog > 0.3) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (prog - 0.3) / 0.45);
+        ctx.fillStyle = T.blue;
+        ctx.font = `700 14.5px ${FONT}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("Local freight (Round 0)", ax0 + bandW / 2, (y1 + y0) / 2);
+        ctx.restore();
+      }
+    } else {
+      const p1 = easeOut(Math.min(1, meta.progress / 0.55));
+      const p2 = easeOut(Math.max(0, Math.min(1, (meta.progress - 0.32) / 0.68)));
+      const y1 = 426;
+      const yR2 = y1 - 122 * p1; // -> 304
+      const yStar = 304 - 76 * p2; // -> 228
+      const bandW = 266;
+
+      // Local band
+      ctx.fillStyle = T.shadeBlue;
+      ctx.fillRect(ax0, y1, bandW, y0 - y1);
+      ctx.fillStyle = T.blue;
+      ctx.font = `700 14px ${FONT}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("Local freight (Round 0)", ax0 + bandW / 2, (y1 + y0) / 2);
+
+      // + Shared-fleet ripples band
+      if (p1 > 0.08) {
+        ctx.fillStyle = shadeAmber;
+        ctx.fillRect(ax0, yR2, bandW, y1 - yR2);
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, p1 * 1.4);
+        ctx.fillStyle = T.amber;
+        ctx.font = `700 14.5px ${FONT}`;
+        ctx.fillText("+ Shared-fleet ripples", ax0 + bandW / 2, (yR2 + y1) / 2 - 9);
+        ctx.font = `500 12.5px ${FONT}`;
+        ctx.fillText("global rental ρₕ ↑ across oceans", ax0 + bandW / 2, (yR2 + y1) / 2 + 11);
+        ctx.restore();
+      }
+
+      // + Multi-stop loops band
+      if (p2 > 0.08) {
+        ctx.fillStyle = T.shadeRed;
+        ctx.fillRect(ax0, yStar, bandW, 304 - yStar);
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, p2 * 1.4);
+        ctx.fillStyle = T.red;
+        ctx.font = `700 14.5px ${FONT}`;
+        ctx.fillText("+ Multi-stop loops", ax0 + bandW / 2, (yStar + 304) / 2 - 9);
+        ctx.font = `500 12.5px ${FONT}`;
+        ctx.fillText("round-trip turnaround delays", ax0 + bandW / 2, (yStar + 304) / 2 + 11);
+        ctx.restore();
+      }
+    }
+
+    // 2. Clean L-shaped axes with subtle arrowheads
+    drawArrow([ax0, ay0], [ax0, ay1 - 4], T.axis, 1.6);
+    drawArrow([ax0, ay0], [ax1 + 4, ay0], T.axis, 1.6);
+
+    // Axis titles
+    ctx.save();
+    ctx.translate(82, (ay0 + ay1) / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.font = `600 14.5px ${FONT}`;
+    ctx.fillStyle = T.inkSoft;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    if (stage === 1) {
+      ctx.fillText("Shipping cost", 42, 0);
+      drawMathSym(ctx, 49, 0, "κ", { sub: "e", size: 15.5, color: T.inkSoft });
+    } else {
+      ctx.fillText("Freight rate", 36, 0);
+      drawMathSym(ctx, 43, 0, "q", { sub: "e", size: 15.5, color: T.inkSoft });
+    }
+    ctx.restore();
+
+    ctx.font = `600 14.5px ${FONT}`;
+    ctx.fillStyle = T.inkSoft;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Shipping volume on disrupted lane", (ax0 + ax1) / 2 + 108, ay0 + 46);
+    drawMathSym(ctx, (ax0 + ax1) / 2 + 115, ay0 + 46, "S", { sub: "e", size: 15.5, color: T.inkSoft });
+
+    // Baseline dotted projections for E0 = (x0, y0)
+    ctx.strokeStyle = T.faint;
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(ax0, y0); ctx.lineTo(x0, y0);
+    ctx.moveTo(x0, y0); ctx.lineTo(x0, ay0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    drawMathSym(ctx, ax0 - 12, y0, stage === 1 ? "κ" : "q", { sub: "0", size: 15.5, color: T.inkSoft, align: "right" });
+    drawMathSym(ctx, x0, ay0 + 20, "S", { sub: "0", size: 15.5, color: T.inkSoft, align: "center" });
+
+    // 3. Stage-specific supply curves & shift arrows
+    if (stage === 1) {
+      const yK1 = y0 - 56 * prog;
+      const xK1 = xD(yK1);
+
+      // Baseline flat cost line κ0
+      ctx.strokeStyle = T.inkSoft;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(ax0, y0); ctx.lineTo(902, y0); ctx.stroke();
+      ctx.font = `500 13.5px ${FONT}`;
+      ctx.fillStyle = T.inkSoft;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "top";
+      ctx.fillText("Baseline cost κ₀ (fixed freight q̄)", 900, y0 + 8);
+
+      // Shifted flat cost line κ1 (teal)
+      ctx.strokeStyle = T.teal;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(ax0, yK1); ctx.lineTo(902, yK1); ctx.stroke();
+      drawMathSym(ctx, ax0 - 12, yK1, "κ", { sub: "1", size: 15.5, color: T.teal, align: "right", bold: true });
+      ctx.font = `600 13.5px ${FONT}`;
+      ctx.fillStyle = T.teal;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "bottom";
+      ctx.fillText("κ₁ = κ₀ + direct detour", 900, yK1 - 7);
+
+      // Upward detour arrow (left of relief zone — zero overlap!)
+      if (prog > 0.25) {
+        drawArrow([642, y0 - 3], [642, yK1 + 3], T.teal, 2.2);
+        ctx.font = `600 13px ${FONT}`;
+        ctx.fillStyle = T.teal;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText("+ detour", 650, (y0 + yK1) / 2);
+      }
+
+      // Dashed port queue relief line below κ1 (starts clear of + detour)
+      if (prog > 0.45) {
+        const aRel = Math.min(1, (prog - 0.45) / 0.45);
+        const yRel = yK1 + 25;
+        ctx.save();
+        ctx.globalAlpha = aRel;
+        ctx.strokeStyle = T.teal;
+        ctx.lineWidth = 2.0;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath(); ctx.moveTo(732, yRel); ctx.lineTo(902, yRel); ctx.stroke();
+        ctx.setLineDash([]);
+        drawArrow([788, yK1 + 3], [788, yRel - 2], T.teal, 2.0);
+        ctx.font = `600 13px ${FONT}`;
+        ctx.fillStyle = T.teal;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText("− port relief", 798, (yK1 + yRel) / 2);
+        ctx.restore();
+      }
+
+      // Open-space crisp assumption note
+      ctx.save();
+      ctx.fillStyle = pillBg;
+      ctx.strokeStyle = T.gridLine;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(606, 224, 306, 62, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = `700 14.5px ${FONT}`;
+      ctx.fillStyle = T.teal;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText("Fixed ocean freight (dq = 0)", 622, 236);
+      ctx.font = `400 13px ${FONT}`;
+      ctx.fillStyle = T.inkSoft;
+      ctx.fillText("Lower volume eases port queues → 0.53–0.60×", 622, 258);
+      ctx.restore();
+
+      // Steep Demand curve D (drawn on top of bands/lines)
+      ctx.strokeStyle = T.ink;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(xD(186), 186); ctx.lineTo(xD(548), 548); ctx.stroke();
+
+      // Equilibrium dots E0 & E1^PE
+      ctx.fillStyle = T.inkSoft;
+      ctx.beginPath(); ctx.arc(x0, y0, 5.4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = T.strokeContrast; ctx.lineWidth = 1.6; ctx.stroke();
+      drawMathSym(ctx, x0 + 14, y0 + 16, "E", { sub: "0", size: 15, color: T.inkSoft, bold: true });
+
+      ctx.fillStyle = T.teal;
+      ctx.beginPath(); ctx.arc(xK1, yK1, 6.2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = T.strokeContrast; ctx.lineWidth = 1.8; ctx.stroke();
+      drawMathSym(ctx, xK1 - 16, yK1 - 15, "E", { sub: "1", sup: "PE", size: 15, color: T.teal, align: "right", bold: true });
+
+      api.addHitScreenCircle([xK1, yK1], 14, "<b>Fixed freight equilibrium (A&amp;A)</b>Freight rate fixed (dq = 0); direct sailing detour partially offset by lower port congestion → <strong>0.53–0.60×</strong> direct exposure.");
+    } else if (stage === 2) {
+      const y1 = y0 - 62 * prog;
+      const x1 = xD(y1);
+      const yS0 = (x) => y0 - sSlope * (x - x0);
+      const yS1 = (x) => y1 - sSlope * (x - x1);
+
+      // Baseline upward-sloping supply S0
+      ctx.strokeStyle = T.inkSoft;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(436, yS0(436)); ctx.lineTo(868, yS0(868)); ctx.stroke();
+      drawMathSym(ctx, 876, yS0(868), "S", { sub: "0", size: 15.5, color: T.inkSoft, bold: true });
+      ctx.font = `400 13px ${FONT}`;
+      ctx.fillStyle = T.muted;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "top";
+      ctx.fillText("elastic local supply", 872, yS0(868) + 40);
+
+      // Shifted blue local supply S1
+      ctx.strokeStyle = T.blue;
+      ctx.lineWidth = 3.0;
+      ctx.beginPath(); ctx.moveTo(432, yS1(432)); ctx.lineTo(852, yS1(852)); ctx.stroke();
+      drawMathSym(ctx, 860, yS1(852), "S", { sub: "1", size: 15.5, color: T.blue, bold: true });
+
+      // Dashed horizontal guide to q1 & vertical drop to S1
+      ctx.strokeStyle = T.blue;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(ax0, y1); ctx.lineTo(x1, y1);
+      ctx.moveTo(x1, y1); ctx.lineTo(x1, ay0);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+      drawMathSym(ctx, ax0 - 12, y1, "q", { sub: "1", size: 15.5, color: T.blue, align: "right", bold: true });
+      drawMathSym(ctx, x1, ay0 + 20, "S", { sub: "1", size: 15.5, color: T.blue, align: "center", bold: true });
+
+      // Leftward shock arrow from S0 to S1 at y1
+      const xS0AtY1 = x0 + (y0 - y1) / sSlope;
+      if (prog > 0.2 && xS0AtY1 - x1 > 28) {
+        drawArrow([Math.min(840, xS0AtY1 - 6), y1], [x1 + 14, y1], T.blue, 2.2);
+        ctx.font = `700 13.5px ${FONT}`;
+        ctx.fillStyle = T.blue;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText("detour shock", (Math.min(840, xS0AtY1 - 6) + x1 + 14) / 2, y1 - 6);
+      }
+
+      // Open-space crisp assumption note
+      ctx.save();
+      ctx.fillStyle = pillBg;
+      ctx.strokeStyle = T.gridLine;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(606, 224, 306, 62, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = `700 14.5px ${FONT}`;
+      ctx.fillStyle = T.blue;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText("Stops locally (outside fleets fixed)", 622, 236);
+      ctx.font = `400 13px ${FONT}`;
+      ctx.fillStyle = T.inkSoft;
+      ctx.fillText("Global rental ρₕ = 1; other oceans stay insulated", 622, 258);
+      ctx.restore();
+
+      // Steep Demand curve D
+      ctx.strokeStyle = T.ink;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(xD(186), 186); ctx.lineTo(xD(548), 548); ctx.stroke();
+
+      // Equilibrium dots E0 & E1
+      ctx.fillStyle = T.inkSoft;
+      ctx.beginPath(); ctx.arc(x0, y0, 5.4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = T.strokeContrast; ctx.lineWidth = 1.6; ctx.stroke();
+      drawMathSym(ctx, x0 + 14, y0 + 16, "E", { sub: "0", size: 15, color: T.inkSoft, bold: true });
+
+      ctx.fillStyle = T.blue;
+      ctx.beginPath(); ctx.arc(x1, y1, 6.4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = T.strokeContrast; ctx.lineWidth = 1.8; ctx.stroke();
+      drawMathSym(ctx, x1 - 16, y1 - 14, "E", { sub: "1", size: 15.5, color: T.blue, align: "right", bold: true });
+
+      api.addHitScreenCircle([x1, y1], 14, "<b>Local 1-leg fleet equilibrium</b>Freight rises locally on the disrupted lane (q₀ → q₁), while fixed external fleet rentals (ρₕ = 1) keep unaffected oceans insulated → <strong>0.68–0.70×</strong>.");
+    } else {
+      const p1 = easeOut(Math.min(1, meta.progress / 0.55));
+      const p2 = easeOut(Math.max(0, Math.min(1, (meta.progress - 0.32) / 0.68)));
+      const y1 = 426, x1 = xD(y1);
+      const yR1 = y1 - 68 * p1, xR1 = xD(yR1);      // -> 358
+      const yR2 = y1 - 122 * p1, xR2 = xD(yR2);     // -> 304
+      const yStar = 304 - 76 * p2, xStar = xD(yStar); // -> 228
+
+      const yLine = (x, xe, ye) => ye - sSlope * (x - xe);
+
+      // Base S0 (slate) & Local S1 (blue) anchored from Stage 2
+      ctx.strokeStyle = T.inkSoft;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(436, yLine(436, x0, y0)); ctx.lineTo(766, yLine(766, x0, y0)); ctx.stroke();
+      drawMathSym(ctx, 774, yLine(766, x0, y0) + 10, "S", { sub: "0", size: 15, color: T.inkSoft, bold: true });
+
+      ctx.strokeStyle = T.blue;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(432, yLine(432, x1, y1)); ctx.lineTo(754, yLine(754, x1, y1)); ctx.stroke();
+      drawArrow([762, y1], [x1 + 13, y1], T.blue, 2.0);
+      ctx.font = `700 13px ${FONT}`;
+      ctx.fillStyle = T.blue;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText("local shock", 772, y1 - 2);
+
+      // Dashed guide for q1
+      ctx.strokeStyle = T.blue;
+      ctx.globalAlpha = 0.5;
+      ctx.lineWidth = 1.1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(ax0, y1); ctx.lineTo(x1, y1); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+      drawMathSym(ctx, ax0 - 12, y1, "q", { sub: "1", size: 15, color: T.blue, align: "right", bold: true });
+
+      // Round 1 & Round 2... (Shared-fleet ripples, amber)
+      if (p1 > 0.05) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, p1 * 1.4);
+        ctx.strokeStyle = T.amber;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(432, yLine(432, xR1, yR1)); ctx.lineTo(696, yLine(696, xR1, yR1)); ctx.stroke();
+        drawArrow([754, yR1], [xR1 + 13, yR1], T.amber, 2.0);
+        ctx.font = `700 13px ${FONT}`;
+        ctx.fillStyle = T.amber;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText("round 1 (ρₕ ↑)", 764, yR1);
+
+        ctx.strokeStyle = T.amber;
+        ctx.lineWidth = 2.3;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(432, yLine(432, xR2, yR2)); ctx.lineTo(718, yLine(718, xR2, yR2)); ctx.stroke();
+        ctx.setLineDash([]);
+        drawArrow([730, yR2], [xR2 + 13, yR2], T.amber, 2.0);
+        ctx.fillText("round 2…", 740, yR2);
+
+        ctx.strokeStyle = T.amber;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(ax0, yR2); ctx.lineTo(xR2, yR2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // Final full-GE multi-stop loop shift S* (crimson)
+      if (p2 > 0.05) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, p2 * 1.4);
+        ctx.strokeStyle = T.red;
+        ctx.lineWidth = 3.1;
+        ctx.beginPath(); ctx.moveTo(432, yLine(432, xStar, yStar)); ctx.lineTo(662, yLine(662, xStar, yStar)); ctx.stroke();
+        drawMathSym(ctx, 670, yLine(662, xStar, yStar), "S", { sup: "*", size: 16, color: T.red, bold: true });
+
+        drawArrow([704, yStar], [xStar + 14, yStar], T.red, 2.2);
+        ctx.font = `700 13.5px ${FONT}`;
+        ctx.fillStyle = T.red;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText("+ multi-stop loops", 712, yStar);
+
+        // Dashed projections to q* and S*
+        ctx.strokeStyle = T.red;
+        ctx.globalAlpha = 0.6;
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(ax0, yStar); ctx.lineTo(xStar, yStar);
+        ctx.moveTo(xStar, yStar); ctx.lineTo(xStar, ay0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+
+        drawMathSym(ctx, ax0 - 12, yStar, "q", { sup: "*", size: 16, color: T.red, align: "right", bold: true });
+        drawMathSym(ctx, xStar, ay0 + 20, "S", { sup: "*", size: 15.5, color: T.red, align: "center", bold: true });
+        ctx.restore();
+      }
+
+      // Steep Demand curve D (drawn cleanly on top)
+      ctx.strokeStyle = T.ink;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(xD(186), 186); ctx.lineTo(xD(548), 548); ctx.stroke();
+
+      // All progression dots along D
+      [
+        { x: x0, y: y0, r: 5.2, col: T.inkSoft },
+        { x: x1, y: y1, r: 5.2, col: T.blue },
+        ...(p1 > 0.1 ? [{ x: xR1, y: yR1, r: 4.8, col: T.amber }, { x: xR2, y: yR2, r: 4.8, col: T.amber }] : []),
+        ...(p2 > 0.1 ? [{ x: xStar, y: yStar, r: 6.8, col: T.red }] : []),
+      ].forEach((pt) => {
+        ctx.fillStyle = pt.col;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = T.strokeContrast; ctx.lineWidth = 1.6; ctx.stroke();
+      });
+
+      drawMathSym(ctx, x0 + 14, y0 + 16, "E", { sub: "0", size: 15, color: T.inkSoft, bold: true });
+      if (p2 > 0.25) {
+        drawMathSym(ctx, xStar - 16, yStar - 6, "E", { sup: "*", size: 16, color: T.red, align: "right", bold: true });
+        api.addHitScreenCircle([xStar, yStar], 15, "<b>Full multi-stop GE equilibrium (FLW)</b>Shared global vessel rentals (ρₕ ↑) and multi-stop loop delays amplify the freight jump across steep cargo demand → <strong>4.3–6.1×</strong> direct exposure worldwide.");
+      }
+    }
+
+    // Anchored Demand curve annotation (always crisp above q*, zero overlap!)
+    ctx.font = `700 15px ${FONT}`;
+    ctx.fillStyle = T.ink;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Steep cargo demand D", xD(186) - 14, 178);
+    ctx.font = `400 13px ${FONT}`;
+    ctx.fillStyle = T.muted;
+    ctx.fillText("freight = 4% of value (εᴅ ≪ 1)", xD(186) - 14, 197);
+
+    // ------------------------------------------------------------------------
+    // RIGHT COMPANION PANEL: Active assumptions + global welfare multiplier
+    // ------------------------------------------------------------------------
+    ctx.strokeStyle = T.gridLine;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(1018, 166); ctx.lineTo(1018, 608); ctx.stroke();
+
+    const rx0 = 1042, rx1 = 1520, rMid = (rx0 + rx1) / 2;
+
+    ctx.font = `600 ${PANEL_TITLE_SZ}px ${FONT}`;
+    ctx.fillStyle = T.blue;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText("(b) Assumptions & welfare multiplier", rMid, 152);
+
+    const aRows = [
+      {
+        label: "Endogenous freight",
+        sym: { base: "q", sub: "e" },
+        status: stage === 1 ? "— Fixed (dq = 0)" : stage === 2 ? "✓ Local lane only" : "✓ Global clearing",
+        col: stage === 1 ? T.muted : stage === 2 ? T.blue : T.red,
+        active: stage >= 2,
+      },
+      {
+        label: "Shared global fleet",
+        sym: { base: "ρ", sub: "h" },
+        status: stage < 3 ? "— Fixed (ρₕ = 1)" : "✓ Clears worldwide",
+        col: stage < 3 ? T.muted : T.amber,
+        active: stage >= 3,
+      },
+      {
+        label: "Multi-stop vessel loops",
+        sym: null,
+        status: stage < 3 ? "— Off (single-leg)" : "✓ Round-trip delays",
+        col: stage < 3 ? T.muted : T.red,
+        active: stage >= 3,
+      },
+    ];
+
+    aRows.forEach((row, idx) => {
+      const ry = 198 + idx * 48;
+      if (idx > 0) {
+        ctx.strokeStyle = T.gridLine;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(rx0, ry - 24); ctx.lineTo(rx1, ry - 24); ctx.stroke();
+      }
+      ctx.font = `${row.active ? "600" : "500"} 14.5px ${FONT}`;
+      ctx.fillStyle = row.active ? T.ink : T.muted;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(row.label, rx0, ry);
+      if (row.sym) {
+        const lw = ctx.measureText(row.label).width;
+        drawMathSym(ctx, rx0 + lw + 7, ry, row.sym.base, { sub: row.sym.sub, size: 14.5, color: row.active ? T.ink : T.muted, bold: row.active });
+      }
+
+      ctx.font = `${row.active ? "700" : "500"} 14px ${FONT}`;
+      ctx.fillStyle = row.col;
+      ctx.textAlign = "right";
+      ctx.fillText(row.status, rx1, ry);
+    });
+
+    // Bottom sub-block: Shared-scale Tufte Welfare Multiplier Bars (0x to 6.5x)
+    const mTop = 356;
+    ctx.strokeStyle = T.gridLine;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(rx0, mTop - 18); ctx.lineTo(rx1, mTop - 18); ctx.stroke();
+
+    ctx.font = `600 15px ${FONT}`;
+    ctx.fillStyle = T.ink;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText("Implied global welfare loss / direct exposure", rx0, mTop);
+    ctx.font = `400 12.5px ${FONT}`;
+    ctx.fillStyle = T.muted;
+    ctx.fillText("Major chokepoint closures (shared scale)", rx0, mTop + 21);
+
+    const bx0 = rx0, bw = 352, maxMult = 6.5;
+    const toBX = (v) => bx0 + (v / maxMult) * bw;
+    const barsTop = 416, barsBot = 584;
+    const x1x = toBX(1.0);
+
+    const mBars = [
+      { id: 1, title: "1. Fixed freight (A&A)",        lo: 0.53, hi: 0.60, mid: 0.57, lbl: "0.53–0.60×", col: T.teal },
+      { id: 2, title: "2. Local 1-leg fleet",          lo: 0.68, hi: 0.70, mid: 0.69, lbl: "0.68–0.70×", col: T.blue },
+      { id: 3, title: "3. Shared fleets & loops (FLW)",lo: 4.3,  hi: 6.1,  mid: 5.2,  lbl: "4.3–6.1×",   col: T.red  },
+    ];
+
+    mBars.forEach((mb, i) => {
+      const yLbl = barsTop + i * 56;
+      const yBar = yLbl + 20;
+      const barH = 18;
+      const isCur = stage === mb.id;
+      const isRevealed = stage >= mb.id;
+      const alpha = isCur ? 1.0 : isRevealed ? 0.56 : 0.16;
+      const animFrac = isCur ? prog : isRevealed ? 1 : 1;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      ctx.font = `${isCur ? "700" : "500"} 13.5px ${FONT}`;
+      ctx.fillStyle = isCur ? mb.col : T.inkSoft;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText(mb.title, bx0, yLbl);
+
+      // Light track
+      ctx.fillStyle = T.isDark ? "rgba(148,163,184,0.12)" : "rgba(15,23,42,0.06)";
+      ctx.fillRect(bx0, yBar, bw, barH);
+
+      // Filled bar to midpoint + translucent range whisker up to hi
+      const curMid = mb.mid * animFrac;
+      const curHi = mb.hi * animFrac;
+      ctx.fillStyle = mb.col;
+      ctx.fillRect(bx0, yBar, Math.max(3, toBX(curMid) - bx0), barH);
+      if (mb.hi - mb.lo > 0.2) {
+        ctx.globalAlpha = alpha * 0.34;
+        ctx.fillRect(toBX(mb.lo * animFrac), yBar, Math.max(2, toBX(curHi) - toBX(mb.lo * animFrac)), barH);
+        ctx.globalAlpha = alpha;
+      }
+
+      // Value label on right
+      ctx.font = `${isCur ? "700" : "600"} 14px ${FONT}`;
+      ctx.fillStyle = isCur ? mb.col : T.inkSoft;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(mb.lbl, bx0 + bw + 12, yBar + barH / 2);
+
+      ctx.restore();
+
+      // Clean 1x reference dash strictly across bar track (never crosses row title text!)
+      ctx.strokeStyle = T.muted;
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(x1x, yBar - 3);
+      ctx.lineTo(x1x, yBar + barH + (i === mBars.length - 1 ? 10 : 4));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      api.addHitRect(
+        [rx0, yLbl, rx1 - rx0, 48],
+        `<b>${mb.title}</b>Implied global welfare loss: <strong>${mb.lbl}</strong> direct exposure.`
+      );
+    });
+
+    ctx.font = `600 12px ${FONT}`;
+    ctx.fillStyle = T.muted;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText("1× (direct)", x1x, barsBot + 4);
+
+    ctx.restore();
+  }
+
   /* ==========================================================================
      FULL-WIDTH DUAL EXPOSURE MAPS (#7: U.S. vs China / Ratio / Germany & Japan)
      ========================================================================== */
@@ -918,17 +1578,43 @@
     const dimSecond = !!state.dimSecond;
     const bounds = [-168, -50, 176, 66];
 
+    // Exact TeX p11 & p12 refined slate-teal (U.S.) & rose-burgundy (China) sequential palettes
     const blueRamp = T.isDark
-      ? ["#334155", "#60a5fa", "#818cf8", "#a5b4fc", "#e0e7ff"]
-      : ["#93c5fd", "#60a5fa", "#3b82f6", "#1d4ed8", "#1e3a8a"];
+      ? ["#334155", "#38bdf8", "#60a5fa", "#93c5fd", "#e0f2fe"]
+      : ["#c5dce6", "#8cbcd0", "#4b91ad", "#1f6685", "#0f3e59"];
     const redRamp = T.isDark
-      ? ["#475569", "#fb923c", "#f87171", "#ef4444", "#fecaca"]
-      : ["#fed7aa", "#fb923c", "#ef4444", "#b91c1c", "#7f1d1d"];
+      ? ["#475569", "#fb7185", "#f87171", "#ef4444", "#fecdd3"]
+      : ["#f0cdd4", "#dd97a6", "#c45c73", "#a32b47", "#78122b"];
     const tealRamp = T.isDark
       ? ["#334155", "#5eead4", "#2dd4bf", "#14b8a6", "#ccfbf1"]
       : ["#99f6e4", "#2dd4bf", "#0d9488", "#0f766e", "#115e59"];
     const widths = [0.65, 1.15, 1.85, 2.65, 3.55];
     const alphas = [0.35, 0.56, 0.76, 0.90, 0.98];
+
+    function drawInlineColorbar(x, y, w, h, ramp, title, ticks) {
+      ctx.save();
+      api.resetScreen();
+      const grad = ctx.createLinearGradient(x, y, x + w, y);
+      ramp.forEach((col, i) => grad.addColorStop(i / (ramp.length - 1), col));
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = T.pillStroke;
+      ctx.lineWidth = 0.8;
+      ctx.strokeRect(x, y, w, h);
+      ctx.fillStyle = T.inkSoft;
+      ctx.font = `600 11.5px ${FONT}`;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillText(title, x - 8, y + h / 2);
+      ctx.font = `400 11px ${FONT}`;
+      ctx.fillStyle = T.muted;
+      ctx.textBaseline = "top";
+      ticks.forEach((tk) => {
+        ctx.textAlign = tk.t === 0 ? "left" : tk.t === 1 ? "right" : "center";
+        ctx.fillText(tk.label, x + tk.t * w, y + h + 4);
+      });
+      ctx.restore();
+    }
 
     function renderExposurePanel(rect, ctyKey, title, ramp, dim, highlightHubs) {
       ctx.save();
@@ -967,6 +1653,16 @@
           api.addHitScreenCircle([sx, sy], 11, `<b>${h.label}</b>${h.tip}`);
         });
         ctx.restore();
+        // Compact inline percentile colorbar matching TeX p11
+        drawInlineColorbar(
+          rect[0] + rect[2] - 190,
+          LEGEND_Y - 10,
+          168,
+          9,
+          ramp,
+          "Percentile",
+          [{ t: 0, label: "0" }, { t: 0.5, label: "50" }, { t: 1, label: "100" }]
+        );
       }
     }
 
@@ -982,8 +1678,8 @@
       ctx.restore();
 
       const divCols = T.isDark
-        ? ["#60a5fa", "#93c5fd", "#64748b", "#fca5a5", "#f87171"]
-        : ["#1e3a8a", "#3b82f6", "#94a3b8", "#ef4444", "#991b1b"];
+        ? ["#38bdf8", "#7dd3fc", "#64748b", "#fda4af", "#f43f5e"]
+        : ["#0f4c6b", "#5c97b3", "#b8c2c7", "#c75d72", "#8a1831"];
       const divW = [3.2, 2.0, 1.15, 2.0, 3.2];
       const divA = [0.95, 0.78, 0.45, 0.78, 0.95];
 
@@ -1010,6 +1706,16 @@
         });
       });
       ctx.restore();
+      // Diverging China / U.S. colorbar matching TeX p12!
+      drawInlineColorbar(
+        680,
+        LEGEND_Y - 10,
+        280,
+        10,
+        divCols,
+        "China / U.S. ratio",
+        [{ t: 0, label: "≤ 1/8 (U.S.)" }, { t: 0.5, label: "1" }, { t: 1, label: "≥ 8 (China)" }]
+      );
     } else if (expView === "de_jp") {
       renderExposurePanel(
         DUAL_MAP_LEFT,
@@ -1098,10 +1804,10 @@
         ctx.setTransform(cam.k * dpr, 0, 0, cam.k * dpr, cam.x * dpr, cam.y * dpr);
         ctx.lineCap = "round";
         const tiers = [
-          { min: 0.04, max: 0.25, w: 0.9,  a: 0.42 },
-          { min: 0.25, max: 0.80, w: 1.85, a: 0.72 },
-          { min: 0.80, max: 1.80, w: 2.85, a: 0.90 },
-          { min: 1.80, max: 999,  w: 3.95, a: 0.98 },
+          { min: 0.04, max: 0.25, w: 0.75, a: 0.40 },
+          { min: 0.25, max: 0.80, w: 1.55, a: 0.70 },
+          { min: 0.80, max: 1.80, w: 2.45, a: 0.88 },
+          { min: 1.80, max: 999,  w: 3.45, a: 0.96 },
         ];
         [-1, 1].forEach((sgn) => {
           tiers.forEach((tr) => {
@@ -1167,27 +1873,49 @@
       }
     }
 
-    drawHexChangePanel(DUAL_MAP_LEFT, rs.observed, "(a) Observed AIS vessel shifts (GFW, pre vs. Jun 2024)", false);
-    drawHexChangePanel(DUAL_MAP_RIGHT, rs.model, "(b) Model predicted vessel reallocation (full recursive GE)", dimModel);
+    const rsLeft  = [DUAL_MAP_LEFT[0],  DUAL_MAP_LEFT[1],  DUAL_MAP_LEFT[2],  DUAL_MAP_LEFT[3] - 24];
+    const rsRight = [DUAL_MAP_RIGHT[0], DUAL_MAP_RIGHT[1], DUAL_MAP_RIGHT[2], DUAL_MAP_RIGHT[3] - 24];
+    drawHexChangePanel(rsLeft,  rs.observed, "(a) Observed AIS vessel shifts (GFW, pre vs. Jun 2024)", false);
+    drawHexChangePanel(rsRight, rs.model, "(b) Model predicted vessel reallocation (full recursive GE)", dimModel);
 
-    // Shared crisp bottom legend aligned to unified LEGEND_Y
+    // Shared crisp bottom legend (matching TeX p30: Route use rises, Route use falls, + line-width scale)
     ctx.save();
     api.resetScreen();
-    ctx.font = `500 14px ${FONT}`;
+    ctx.font = `500 13.5px ${FONT}`;
     ctx.textBaseline = "middle";
     const ly = LEGEND_Y;
-    ctx.fillStyle = colDrop;
-    ctx.fillRect(460, ly - 3, 24, 5);
+    ctx.fillStyle = colSurge;
+    ctx.fillRect(280, ly - 2.5, 22, 4.5);
     ctx.fillStyle = T.inkSoft;
     ctx.textAlign = "left";
-    ctx.fillText("Decline in route use (Suez / Red Sea / Med)", 492, ly);
+    ctx.fillText("Route use rises (Cape)", 310, ly);
 
-    ctx.fillStyle = colSurge;
-    ctx.fillRect(844, ly - 3, 24, 5);
+    ctx.fillStyle = colDrop;
+    ctx.fillRect(496, ly - 2.5, 22, 4.5);
     ctx.fillStyle = T.inkSoft;
-    ctx.fillText("Surge in route use (Cape of Good Hope diversion)", 876, ly);
+    ctx.fillText("Route use falls (Suez / Med)", 526, ly);
+
+    // Inline width scale (Change in route use pp: 0.1 · 0.5 · 1 · 2.7+)
+    ctx.fillStyle = T.muted;
+    ctx.font = `500 12.5px ${FONT}`;
+    ctx.fillText("Change (pp):", 776, ly);
+    const wSpecs = [
+      { lbl: "0.1",  w: 0.9 },
+      { lbl: "0.5",  w: 1.7 },
+      { lbl: "1",    w: 2.6 },
+      { lbl: "2.7+", w: 3.6 },
+    ];
+    let wx = 866;
+    wSpecs.forEach((ws) => {
+      ctx.fillStyle = T.inkSoft;
+      ctx.fillRect(wx, ly - ws.w / 2, 22, ws.w);
+      ctx.fillStyle = T.muted;
+      ctx.fillText(ws.lbl, wx + 27, ly);
+      wx += 72;
+    });
     ctx.restore();
   }
+
 
   /* ==========================================================================
      MAIN DISPATCHER
@@ -1208,9 +1936,13 @@
       return;
     }
 
-    // 2. Theory Intuition simple network + S&D
+    // 2. Theory Intuition simple network + S&D, and Mechanism unified equilibrium chart
     if (mode === "simple_exog" || mode === "simple_endog") {
       drawSimpleNetworkScene(api, state, frameInfo);
+      return;
+    }
+    if (mode === "mechanism_eq") {
+      drawMechanismEqScene(api, state, frameInfo);
       return;
     }
 
@@ -1615,16 +2347,17 @@
           });
         }
 
+        const portFillDefault = T.isDark ? "#34d399" : "#157a4c";
         for (let i = Math.min(119, ports.length - 1); i >= 0; i--) {
           const p = ports[i];
           const pt = [p[2], p[3]];
           const metricVal = isFreq ? p[6] / 180 : isShips ? p[7] / 15 : p[4];
-          const rad = i < 12 ? 3.2 + Math.sqrt(Math.max(1, metricVal)) * 0.28 : 1.7 + Math.sqrt(Math.max(1, metricVal)) * 0.18;
+          const rad = i < 12 ? 3.5 + Math.sqrt(Math.max(1, metricVal)) * 0.34 : 1.7 + Math.sqrt(Math.max(1, metricVal)) * 0.20;
           api.drawDot(pt, rad, {
-            fill: i < 12 ? (isFreq ? T.teal : isShips ? T.red : T.amber) : T.blue,
+            fill: isFreq ? T.teal : isShips ? T.red : portFillDefault,
             stroke: T.strokeContrast,
             strokeWidth: i < 12 ? 1.4 : 0.7,
-            alpha: i < 25 ? 0.95 : 0.74,
+            alpha: i < 25 ? 0.95 : 0.78,
           });
           if (i < 80) {
             api.addHitCircle(
@@ -1668,44 +2401,49 @@
       }
 
     // =========================================================================
-    // B. REAL COMPLETE 13-LEG MSC IRINA (MD5/JADE) LOOP (#6/irina)
+    // B. REAL COMPLETE 13-LEG MSC IRINA (MD5/JADE) LOOP (#6/irina — matches TeX p09!)
     // =========================================================================
     } else if (mapMode === "irina_rotation") {
-      drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.24 : 0.20, scale: 0.9 });
+      drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.22 : 0.18, scale: 0.85 });
       const loop = rm.irina_loop;
+      const irinaCol = T.isDark ? "#22d3ee" : "#0091ad";
       if (loop && loop.segs) {
         drawSegmentedPolyline(api, loop.segs, {
-          color: T.red, width: 3.6, alpha: 0.94, frac: progress, smooth: true, gentleSmooth: true, stride: 2, halo: true, arrows: [0.10, 0.26, 0.44, 0.66, 0.86],
+          color: irinaCol, width: 3.6, alpha: 0.96, frac: progress, smooth: true, gentleSmooth: true, stride: 2, halo: true, arrows: [0.10, 0.26, 0.44, 0.66, 0.86],
         });
         if (!motionPaused && progress > 0.85) {
           drawSegmentedPulses(api, loop.segs, {
-            color: T.red, count: 6, speed: 0.042, time, radius: 3.9, alpha: 0.96, smooth: true, gentleSmooth: true, stride: 2,
+            color: irinaCol, count: 6, speed: 0.042, time, radius: 3.9, alpha: 0.96, smooth: true, gentleSmooth: true, stride: 2,
           });
         }
         const labelOffsets = {
-          Qingdao:       { dx: -9,  dy: -12, align: "right" },
-          Busan:         { dx: 10,  dy: -6,  align: "left" },
-          Shanghai:      { dx: 10,  dy: 7,   align: "left" },
-          Yantian:       { dx: -10, dy: 9,   align: "right" },
-          Singapore:     { dx: 10,  dy: 13,  align: "left" },
-          Vizhinjam:     { dx: -10, dy: 12,  align: "right" },
-          Sines:         { dx: -10, dy: 11,  align: "right" },
-          Valencia:      { dx: -9,  dy: -12, align: "right" },
-          "Gioia Tauro": { dx: 10,  dy: 11,  align: "left" },
+          Qingdao:       { dx: -10, dy: -13, align: "right" },
+          Busan:         { dx: 11,  dy: -7,  align: "left" },
+          Ningbo:        { dx: 11,  dy: 14,  align: "left",  numOnly: true },
+          Shanghai:      { dx: -11, dy: 2,   align: "right" },
+          Yantian:       { dx: 11,  dy: 8,   align: "left" },
+          Singapore:     { dx: 11,  dy: 14,  align: "left" },
+          Vizhinjam:     { dx: -10, dy: 14,  align: "right" },
+          Sines:         { dx: -10, dy: 12,  align: "right" },
+          Valencia:      { dx: -9,  dy: -14, align: "right" },
+          Barcelona:     { dx: 9,   dy: -14, align: "left",  numOnly: true },
+          "Gioia Tauro": { dx: 11,  dy: 12,  align: "left" },
         };
         (loop.calls || []).forEach((c, idx) => {
           const pt = [c.lon, c.lat];
-          api.drawDot(pt, 4.8, { fill: T.blue, stroke: T.strokeContrast, strokeWidth: 1.8 });
+          api.drawDot(pt, 4.6, { fill: T.ink, stroke: T.strokeContrast, strokeWidth: 1.8 });
           const lo = labelOffsets[c.name];
+          const badge = c.badge || String(idx + 1);
           if (lo) {
-            api.drawLabel(c.name, pt, {
-              dx: lo.dx, dy: lo.dy, align: lo.align, size: 13, weight: "600", color: T.ink,
+            const lblTxt = lo.numOnly ? `${badge}` : `${badge} · ${c.name}`;
+            api.drawLabel(lblTxt, pt, {
+              dx: lo.dx, dy: lo.dy, align: lo.align, size: 12.2, weight: "600", color: T.ink, pill: true,
             });
           }
           api.addHitCircle(
             pt,
             12,
-            `<b>Stop ${idx + 1}: ${c.name} (${c.cty})</b>Service: <i>${loop.service}</i><br>${loop.sailings_yr} sailings/yr · ${loop.vessels} ships · ${(loop.avg_teu / 1000).toFixed(1)}k TEU avg (${loop.loop_days}d loop)`
+            `<b>Stop ${badge}: ${c.name} (${c.cty})</b>Service: <i>${loop.service}</i><br>${loop.sailings_yr} sailings/yr · ${loop.vessels} ships · ${(loop.avg_teu / 1000).toFixed(1)}k TEU avg (${loop.loop_days}d loop)`
           );
         });
       }
@@ -1772,13 +2510,14 @@
         });
       } else {
         const cpLabelPos = {
-          hex_42987: { dx: 11,  dy: -12, align: "left" },
+          hex_42987: { dx: 11,  dy: -14, align: "left" },
           hex_40348: { dx: 11,  dy: 16,  align: "left" },
-          hex_31929: { dx: 11,  dy: 14,  align: "left" },
+          hex_31929: { dx: -12, dy: 18,  align: "right" },
+          hex_30903: { dx: 8,   dy: -28, align: "left" },
           hex_25344: { dx: -11, dy: 14,  align: "right" },
           hex_25510: { dx: -11, dy: -13, align: "right" },
           hex_14594: { dx: 11,  dy: 12,  align: "left" },
-          hex_33606: { dx: 11,  dy: -12, align: "left" },
+          hex_33606: { dx: 12,  dy: 12,  align: "left" },
         };
         (rm.chokepoints || []).forEach((cp) => {
           const pt = [cp.lon, cp.lat];
@@ -1811,14 +2550,14 @@
 
         const colorForCat = (cat) => {
           if (!isBlocs) {
-            if (cat === 0) return T.blue;
+            if (cat === 0) return T.isDark ? "#94a3b8" : "#7c8791";
             if (cat === 3) return T.faint;
             return T.orange;
           } else {
-            if (cat === 0) return T.blue;
-            if (cat === 1) return T.teal;
-            if (cat === 2) return T.red;
-            return T.faint;
+            if (cat === 0) return T.isDark ? "#cbd5e1" : "#7c8791";
+            if (cat === 1) return T.isDark ? "#38bdf8" : "#1d6f8a";
+            if (cat === 2) return T.isDark ? "#f87171" : "#b5453c";
+            return T.isDark ? "#475569" : "#cbd5e1";
           }
         };
         const labelForCat = (cat) => {
@@ -1905,7 +2644,7 @@
         const namedLabels = [
           { name: "Panama",          dx: 12,  dy: 14,  align: "left",  col: T.red },
           { name: "Gibraltar",       dx: -12, dy: 14,  align: "right", col: T.red },
-          { name: "Bab el-Mandeb",   dx: 12,  dy: 14,  align: "left",  col: T.red },
+          { name: "Bab el-Mandeb",   dx: -12, dy: 18,  align: "right", col: T.red },
           { name: "Malacca",         dx: 12,  dy: 16,  align: "left",  col: T.red },
           { name: "W. Eng. Channel", dx: -12, dy: -14, align: "right", col: T.amber },
           { name: "Taiwan Strait",   dx: 12,  dy: -12, align: "left",  col: T.teal },
@@ -2423,6 +3162,7 @@
 
     ctx.restore();
   }
+
 
   function needsContinuousFrame(state) {
     const mode = (state && state.mode) || "global_network";

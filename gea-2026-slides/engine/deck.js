@@ -16,6 +16,11 @@
     "\\camber": "\\htmlClass{c-amber}{#1}",
     "\\cmuted": "\\htmlClass{c-muted}{#1}",
     "\\cdim": "\\htmlClass{c-dim}{#1}",
+    "\\hiblue": "\\htmlClass{eq-hi eq-hi-blue}{#1}",
+    "\\hired": "\\htmlClass{eq-hi eq-hi-red}{#1}",
+    "\\hiteal": "\\htmlClass{eq-hi eq-hi-teal}{#1}",
+    "\\hiamber": "\\htmlClass{eq-hi eq-hi-amber}{#1}",
+    "\\eqpart": "\\htmlClass{eq-part eq-p-#1}{#2}",
   };
 
   // Transparently upgrade canonical Beamer BQ hex colors in TeX to theme-adaptive CSS classes
@@ -24,7 +29,8 @@
       .replace(/\\textcolor\{#3333[bB]3\}/g, "\\cblue")
       .replace(/\\textcolor\{#[bB]22[cC]2[cC]\}/g, "\\cred")
       .replace(/\\textcolor\{#007[aA]72\}/g, "\\cteal")
-      .replace(/\\textcolor\{#[bB]45309\}/g, "\\camber");
+      .replace(/\\textcolor\{#[bB]45309\}/g, "\\camber")
+      .replace(/\\textcolor\{#475569\}/g, "\\cmuted");
   }
 
   function renderMathIn(root) {
@@ -55,6 +61,76 @@
         }
       } catch {
         el.textContent = rawTex;
+      }
+    });
+  }
+
+  // Bidirectional hover/click spotlight between \eqpart{id}{...} KaTeX spans,
+  // paired explanation elements ([data-eq-target]), optional readout bar
+  // ([data-eq-readout]), and linked SVG blocks ([data-eq-svg]).
+  function bindEquationSpotlights(root) {
+    if (!root) return;
+    const parts = Array.from(root.querySelectorAll(".eq-part"));
+    if (!parts.length) return;
+
+    const getId = (el) => {
+      if (el.dataset && el.dataset.eqTarget) return el.dataset.eqTarget;
+      for (const cls of el.classList) {
+        if (cls.startsWith("eq-p-")) return cls.slice(5);
+      }
+      return null;
+    };
+
+    const scope = root.querySelector("[data-eq-scope]") || root;
+    const targets = Array.from(scope.querySelectorAll("[data-eq-target]"));
+    const svgBlocks = Array.from(scope.querySelectorAll("[data-eq-svg]"));
+    const readout = scope.querySelector("[data-eq-readout]");
+    const defaultReadoutHtml = readout ? readout.innerHTML : "";
+    const defaultReadoutClass = readout ? readout.className : "";
+    let lockedId = null;
+
+    function applyFocus(id) {
+      scope.classList.toggle("has-eq-focus", !!id);
+      parts.forEach((p) => p.classList.toggle("is-focused", !!id && getId(p) === id));
+      targets.forEach((t) => t.classList.toggle("is-focused", !!id && t.dataset.eqTarget === id));
+      svgBlocks.forEach((g) => {
+        const list = (g.dataset.eqSvg || "").split(/\s+/);
+        g.classList.toggle("is-focused", !!id && list.includes(id));
+      });
+      if (readout) {
+        if (id && readout.dataset["desc" + id.charAt(0).toUpperCase() + id.slice(1)]) {
+          readout.innerHTML = readout.dataset["desc" + id.charAt(0).toUpperCase() + id.slice(1)];
+          const tone = readout.dataset["tone" + id.charAt(0).toUpperCase() + id.slice(1)] || "";
+          readout.className = "eq-explain" + (tone ? " " + tone : "");
+          renderMathIn(readout);
+        } else if (!id) {
+          readout.innerHTML = defaultReadoutHtml;
+          readout.className = defaultReadoutClass;
+        }
+      }
+    }
+
+    const interactiveEls = [...parts, ...targets];
+    interactiveEls.forEach((el) => {
+      const id = getId(el);
+      if (!id) return;
+      el.addEventListener("mouseenter", () => {
+        if (!lockedId) applyFocus(id);
+      });
+      el.addEventListener("mouseleave", () => {
+        if (!lockedId) applyFocus(null);
+      });
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        lockedId = lockedId === id ? null : id;
+        applyFocus(lockedId);
+      });
+    });
+
+    scope.addEventListener("click", () => {
+      if (lockedId) {
+        lockedId = null;
+        applyFocus(null);
       }
     });
   }
@@ -612,6 +688,7 @@
           ? step.renderCopy(merged, { updateInteractive, goToKey, setView })
           : step.copy || "";
       renderMathIn(copyEl);
+      bindEquationSpotlights(copyEl);
       if (typeof step.bindCopy === "function") {
         step.bindCopy(copyEl, merged, { updateInteractive, goToKey, setView });
       }
