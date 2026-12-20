@@ -132,13 +132,13 @@
     }
     const top = rows.slice(0, 20);
 
-    const rect = FULL_RECT;
+    const rect = [56, 132, 1488, 578];
     const plotX = rect[0] + 158;
     const plotY = rect[1] + 34;
     const plotW = rect[2] - 252;
-    const plotH = rect[3] - 86;
+    const plotH = rect[3] - 78;
     const rowH = plotH / top.length;
-    const barH = Math.min(17.5, rowH * 0.68);
+    const barH = Math.min(20, rowH * 0.70);
 
     const cOwn = T.isDark ? "#94a3b8" : "#848f9a";
     const cForeign = T.orange;
@@ -485,7 +485,7 @@
         { label: "+3 port calls", color: hopCols[3] },
       ],
       800,
-      LEG_Y,
+      rect[1] + rect[3] + 20,
       T,
       LEG_SIZE
     );
@@ -1223,7 +1223,7 @@
     const teCol = T.isDark ? "#38bdf8" : "#1c7293";
 
     // LEFT PANEL: Log-log Exogenous direct loss vs. Full GE loss (matches TeX p33 Panel a!)
-    const rLeft = DUAL_LEFT;
+    const rLeft = [56, 130, 726, 572];
     const loLog = -2.2, hiLog = 3.45;
     const axL = api.drawAxes(rLeft, {
       xRange: [loLog, hiLog],
@@ -1355,7 +1355,7 @@
     ctx.fillText("(100 bn ≈ 0.10% GDP)", ixL + 10, iyL + 114);
 
     // RIGHT PANEL: Top distribution histogram + Bottom 8-chokepoint dumbbell strip (exact TeX p33 Panel b!)
-    const rRight = DUAL_RIGHT;
+    const rRight = [818, 130, 726, 572];
     ctx.save();
     if (revealed < 2) ctx.globalAlpha = 0.14;
 

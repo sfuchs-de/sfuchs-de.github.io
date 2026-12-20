@@ -17,8 +17,8 @@
 (function () {
   // Canonical exhibit geometry grid (exact pixel lock with gea-charts-layer.js & BQCanvasStage.GRID)
   const MAP_RECT        = [648, 174, 896, 598];
-  const HYBRID_LEFT     = [56, 124, 650, 508];
-  const HYBRID_RIGHT    = [734, 158, 810, 474];
+  const HYBRID_LEFT     = [56, 128, 650, 562];
+  const HYBRID_RIGHT    = [734, 162, 810, 528];
   const DUAL_MAP_LEFT   = [56, 158, 726, 474];
   const DUAL_MAP_RIGHT  = [818, 158, 726, 474];
   const FULL_MAP_RECT   = [56, 158, 1488, 474];
@@ -1046,7 +1046,7 @@
     ctx.save();
     api.resetScreen();
 
-    const lx = 56, ly = 152, lw = 726;
+    const lx = 56, ly = 178, lw = 726;
     ctx.font = `600 ${PANEL_TITLE_SZ}px ${FONT}`;
     ctx.fillStyle = isEndog ? T.red : T.blue;
     ctx.textAlign = "center";
@@ -1056,11 +1056,11 @@
       ly + 24
     );
 
-    const O = [lx + 158, ly + 206];
-    const D = [lx + 572, ly + 206];
-    const B1 = [lx + 365, ly + 102];
-    const C = [lx + 365, ly + 206];
-    const B2 = [lx + 365, ly + 302];
+    const O = [lx + 158, ly + 216];
+    const D = [lx + 572, ly + 216];
+    const B1 = [lx + 365, ly + 106];
+    const C = [lx + 365, ly + 216];
+    const B2 = [lx + 365, ly + 318];
 
     function arrow(a, b, color, width, dash = []) {
       const dx = b[0] - a[0], dy = b[1] - a[1];
@@ -1103,7 +1103,7 @@
       ctx.setLineDash([8, 6]);
       ctx.beginPath();
       ctx.moveTo(D[0], D[1] + 26);
-      ctx.bezierCurveTo(D[0] - 80, ly + 388, O[0] + 80, ly + 388, O[0] + 6, O[1] + 28);
+      ctx.bezierCurveTo(D[0] - 80, ly + 408, O[0] + 80, ly + 408, O[0] + 6, O[1] + 28);
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = T.red;
@@ -1117,13 +1117,13 @@
       ctx.font = `500 15.5px ${FONT}`;
       if (stage >= 3) {
         ctx.textAlign = "right";
-        ctx.fillText("Return leg R: slower turnaround  ⇒", lx + 474, ly + 388);
-        drawMathSym(ctx, lx + 482, ly + 388, "q", { sub: "R", size: 16.5, color: T.red, bold: true });
+        ctx.fillText("Return leg R: slower turnaround  ⇒", lx + 474, ly + 410);
+        drawMathSym(ctx, lx + 482, ly + 410, "q", { sub: "R", size: 16.5, color: T.red, bold: true });
         ctx.textAlign = "left";
-        ctx.fillText("↑", lx + 504, ly + 388);
+        ctx.fillText("↑", lx + 504, ly + 410);
       } else {
         ctx.textAlign = "center";
-        ctx.fillText("Return leg R (vessels must return home)", lx + lw / 2, ly + 388);
+        ctx.fillText("Return leg R (vessels must return home)", lx + lw / 2, ly + 410);
       }
       ctx.restore();
 
@@ -1206,8 +1206,8 @@
       ctx.fillText(")", C[0] + 51, C[1] - 38);
     }
 
-    const rx = 818, ry = 152, rw = 726;
-    const ax0 = rx + 106, ay0 = ry + 350, axW = 540, ayH = 290;
+    const rx = 818, ry = 178, rw = 726;
+    const ax0 = rx + 106, ay0 = ry + 372, axW = 540, ayH = 310;
 
     ctx.font = `600 ${PANEL_TITLE_SZ}px ${FONT}`;
     ctx.fillStyle = isEndog ? T.red : T.blue;
@@ -3116,13 +3116,13 @@
       });
       ctx.restore();
     } else if (expView === "de_jp") {
-      const leftBox  = [24, 174, 764, 512];
-      const rightBox = [812, 174, 764, 512];
+      const leftBox  = [24, 192, 764, 512];
+      const rightBox = [812, 192, 764, 512];
       renderExposurePanel(leftBox,  "de", "Germany", "(a) Germany · routed container trade exposure", tealRamp, false);
       renderExposurePanel(rightBox, "jp", "Japan",   "(b) Japan · routed container trade exposure",   blueRamp, false);
     } else {
-      const leftBox  = [24, 174, 764, 512];
-      const rightBox = [812, 174, 764, 512];
+      const leftBox  = [24, 192, 764, 512];
+      const rightBox = [812, 192, 764, 512];
       renderExposurePanel(leftBox,  "us", "U.S.",  "(a) United States · routed container trade exposure", blueRamp, false);
       renderExposurePanel(rightBox, "cn", "China", "(b) China · routed container trade exposure",         redRamp,  dimSecond);
     }
@@ -3755,8 +3755,8 @@
       }
     }
 
-    const rsLeft  = [DUAL_MAP_LEFT[0],  DUAL_MAP_LEFT[1],  DUAL_MAP_LEFT[2],  DUAL_MAP_LEFT[3] - 24];
-    const rsRight = [DUAL_MAP_RIGHT[0], DUAL_MAP_RIGHT[1], DUAL_MAP_RIGHT[2], DUAL_MAP_RIGHT[3] - 24];
+    const rsLeft  = [DUAL_MAP_LEFT[0],  162, DUAL_MAP_LEFT[2],  542];
+    const rsRight = [DUAL_MAP_RIGHT[0], 162, DUAL_MAP_RIGHT[2], 542];
     drawHexChangePanel(rsLeft,  rs.observed, "(a) Observed AIS vessel shifts (GFW, pre vs. Jun 2024)", false);
     drawHexChangePanel(rsRight, rs.model, "(b) Model predicted vessel reallocation (full recursive GE)", dimModel);
 
@@ -3765,7 +3765,7 @@
     api.resetScreen();
     ctx.font = `500 13.5px ${FONT}`;
     ctx.textBaseline = "middle";
-    const ly = LEGEND_Y;
+    const ly = 736;
     ctx.fillStyle = colSurge;
     ctx.fillRect(280, ly - 2.5, 22, 4.5);
     ctx.fillStyle = T.inkSoft;
