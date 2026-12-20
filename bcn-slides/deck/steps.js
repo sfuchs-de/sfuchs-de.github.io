@@ -904,12 +904,17 @@
       renderCopy: (st) => {
         const reg = st.covRegime || "bcn";
         const btns = [
-          ["bcn", "1. Barcelona (Integrated + Separated)"],
+          ["bcn", "1. Barcelona (Integrated)"],
           ["resort", "2. Isolated Resort (Leakage)"],
-          ["nonwork", "3. Non-Working Core"],
+          ["nonwork", "3. Non-Working Core (Split)"],
         ]
           .map(([id, lbl]) => `<button class="bcn-preset-btn ${reg === id ? "active" : ""}" data-cov="${id}">${lbl}</button>`)
           .join("");
+        const bullets = {
+          bcn: `<li><strong>Barcelona geography:</strong> uniform local factor claims (${m("\\delta^H\\approx 0")}) + separated local shopping (${m("\\delta^\\Omega<0")}) add <strong>+0.59 lp (35%)</strong> above the homogeneous net-seller gain (<strong>1.07 → 1.65 lp</strong>; tract income&ndash;cost ${m("r = 0.91")}).</li>`,
+          resort: `<li><strong>Isolated resort reversal:</strong> holding aggregate net exports fixed (<strong>+1.07 lp</strong>), external Core ownership (${m("\\delta^H<0")}) and shared Core shopping (${m("\\delta^\\Omega>0")}) pull aggregate welfare across the ${m("W=0")} frontier to <strong>&minus;0.37 lp</strong>.</li>`,
+          nonwork: `<li><strong>Polarized districts, identical aggregate:</strong> when Core residents work outside tourism while Periphery residents commute in, aggregate welfare stays <strong>+1.65 lp</strong> even as the Core loses (<strong>&minus;0.52 lp</strong>) and Periphery gains sharply (<strong>+3.84 lp</strong>).</li>`,
+        };
         return `
           <div class="bcn-slider-bar interactive-allow">
             <span>City geography:</span> ${btns}
@@ -917,7 +922,7 @@
           <div class="canvas-bottom-eq">
             ${eq("\\widehat W_t^{\\mathrm{agg}} = \\frac{Y^0}{V^{\\mathcal R,0}}\\Bigl[\\cblue{(\\bar H^{\\mathcal R}-\\bar\\Omega^{v,\\mathcal R})\\overline{\\widehat p}_t^y} + \\cmuted{\\operatorname{Cov}_y(H_i^{\\mathcal R},\\,\\widehat p_{it})} - \\cteal{\\operatorname{Cov}_y(\\Omega_i^{v,\\mathcal R},\\,\\widehat p_{it})}\\Bigr]", { compact: true })}
             <ul class="bq-list tight">
-              <li><strong>Barcelona geography:</strong> net tourist exports (${m("\\delta > 1 - \\chi^m")}) + <strong>negative shopping covariance</strong> (<strong>+0.59 lp = 35%</strong> of the 1.65 lp income-weighted gain); income&ndash;cost correlation ${m("r = 0.91")}.</li>
+              ${bullets[reg] || bullets.bcn}
             </ul>
           </div>
         `;

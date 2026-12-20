@@ -1754,7 +1754,7 @@
   }
 
   /* ========================================================================
-     5. SPATIAL COVARIANCE & CORE-PERIPHERY (Slide 15, V27 Eq. 2.16)
+     5. SPATIAL COVARIANCE PHASE PLANE & COUPLED WATERFALL (Slide 12, Eq. 2.16)
      ======================================================================== */
   function drawSpatialCov(api, state, { progress }) {
     const ctx = api.ctx;
@@ -1762,167 +1762,427 @@
     const reg = state.covRegime || "bcn";
     const rectL = [56, 166, 718, 456];
     const rectR = [824, 166, 720, 456];
+    const sc = (window.BCN_CHARTS && window.BCN_CHARTS.spatialCov) || { uniform: 1.07, incCov: 0, shopCov: 0.59, totalIncWt: 1.65 };
 
-    // Left: Two-district Core-Periphery visual
-    const regimes = {
-      bcn: {
-        name: "Integrated Commuting + Separated Shopping (Barcelona)",
-        coreH: "96% resident-owned/worked", coreShop: "Low resident shopping share",
-        periphH: "Periphery commutes to Core", periphShop: "Shops locally (low Δp)",
-        covInc: "≈ 0", covShop: "Strongly negative (−Cov > 0)",
-        verdict: "STRONG AGGREGATE GAIN (+1.65 lp)",
-        col: T.blue,
-      },
-      resort: {
-        name: "Isolated Enclave Resort (Outside Owners / Commuters)",
-        coreH: "Low local Hᴿ in Core (leakage)", coreShop: "Residents still face Core prices",
-        periphH: "Weak commuting link to Core", periphShop: "Shared price pressure",
-        covInc: "Strongly negative", covShop: "Small",
-        verdict: "AGGREGATE WELFARE CAN TURN NEGATIVE",
-        col: T.red,
-      },
-      nonwork: {
-        name: "Non-Working Core vs. Commuting Periphery",
-        coreH: "Core residents earn elsewhere", coreShop: "Core residents pay Core prices",
-        periphH: "Periphery earns Core payroll", periphShop: "Periphery faces low prices",
-        covInc: "0 (transfers across districts)", covShop: "Negative (gain for periphery)",
-        verdict: "CORE LOSES, PERIPHERY GAINS SHARPLY",
-        col: T.teal,
-      },
-    };
-    const R = regimes[reg] || regimes.bcn;
-    drawTitleText(ctx, `Two-district benchmark: ${R.name}`, rectL[0], rectL[1] - 10, T, "left", 19.5);
+    // Exact Corollary A.1 two-district calibration matching V27 Barcelona aggregate benchmark:
+    //   Homogeneous gain W0 = (Y0/VR0)*(Hbar - Omegabar)*pbar = +1.07 lp
+    //   Price-spread scale  S = (Y0/VR0)*Delta_p = 3.61 lp per unit tilt (delta^H - delta^Omega)
+    //   Zero-welfare frontier: delta^H - delta^Omega = -W0/S = -0.2964
+    const W0 = sc.uniform; // 1.07
+    const cZero = W0 / 3.61; // 0.2964
 
-    const cX = rectL[0] + 152, pX = rectL[0] + 566, midY = rectL[1] + 186;
-    const cardW = 248, cardH = 164;
+    // ------------------------------------------------------------------------
+    // LEFT PANEL: 2D Spatial Overlap Phase Plane (delta^Omega vs. delta^H)
+    // ------------------------------------------------------------------------
+    drawTitleText(ctx, "Spatial overlap phase plane (fixed aggregate net exports)", rectL[0] + 74, rectL[1] - 10, T, "left", 19.2);
+    const xMin = -0.54, xMax = 0.36;
+    const yMin = -0.42, yMax = 0.36;
+    const axL = api.drawAxes(rectL, {
+      xRange: [xMin, xMax],
+      yRange: [yMin, yMax],
+      xLabel: "Shopping tilt toward Core  δΩ  (← separated | shared →)",
+      yLabel: "Earning tilt toward Core  δH",
+      xTicks: [
+        { v: -0.4, label: "−0.4" },
+        { v: -0.2, label: "−0.2" },
+        { v: 0.0,  label: "0" },
+        { v: 0.2,  label: "+0.2" },
+      ],
+      yTicks: [
+        { v: -0.4, label: "−0.4" },
+        { v: -0.2, label: "−0.2" },
+        { v: 0.0,  label: "0" },
+        { v: 0.2,  label: "+0.2" },
+      ],
+      pad: { left: 74, right: 18, top: 18, bottom: 52 },
+    });
 
-    // Clean rounded district cards (no cramped circle clipping!)
-    const drawDistrictCard = (cx, cy, title, badge, l1, l2, strokeCol, fillCol) => {
+    const [pxL, pyT] = axL.toPx(xMin, yMax);
+    const [pxR, pyB] = axL.toPx(xMax, yMin);
+
+    // Clipped interior shading & diagonal iso-welfare frontiers
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pxL, pyT, pxR - pxL, pyB - pyT);
+    ctx.clip();
+
+    // Soft blue zone: geography amplifies gain (delta^H > delta^Omega)
+    ctx.beginPath();
+    let pA = axL.toPx(xMin, yMax);
+    ctx.moveTo(pA[0], pA[1]);
+    pA = axL.toPx(xMax, yMax); ctx.lineTo(pA[0], pA[1]);
+    pA = axL.toPx(yMax, yMax); ctx.lineTo(pA[0], pA[1]);
+    pA = axL.toPx(yMin, yMin); ctx.lineTo(pA[0], pA[1]);
+    pA = axL.toPx(xMin, yMin); ctx.lineTo(pA[0], pA[1]);
+    ctx.closePath();
+    ctx.fillStyle = T.blue;
+    ctx.globalAlpha = api.isDark ? 0.11 : 0.06;
+    ctx.fill();
+
+    // Soft crimson zone: aggregate welfare turns negative (delta^H - delta^Omega < -cZero)
+    ctx.beginPath();
+    pA = axL.toPx(xMax, xMax - cZero); ctx.moveTo(pA[0], pA[1]);
+    pA = axL.toPx(xMax, yMin);         ctx.lineTo(pA[0], pA[1]);
+    pA = axL.toPx(yMin + cZero, yMin); ctx.lineTo(pA[0], pA[1]);
+    ctx.closePath();
+    ctx.fillStyle = T.red;
+    ctx.globalAlpha = api.isDark ? 0.16 : 0.09;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Subtle origin crosshairs (delta^Omega = 0, delta^H = 0)
+    const [ox, oy] = axL.toPx(0, 0);
+    ctx.strokeStyle = T.muted; ctx.lineWidth = 1.0; ctx.globalAlpha = 0.35;
+    ctx.beginPath();
+    ctx.moveTo(ox, pyT); ctx.lineTo(ox, pyB);
+    ctx.moveTo(pxL, oy); ctx.lineTo(pxR, oy);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Diagonal 1: Zero spatial overlap iso-welfare line (delta^H = delta^Omega, W = +1.07 lp)
+    const z0 = axL.toPx(-0.42, -0.42);
+    const z1 = axL.toPx(0.36, 0.36);
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = T.muted; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(z0[0], z0[1]); ctx.lineTo(z1[0], z1[1]); ctx.stroke();
+
+    // Diagonal 2: Sign-reversal frontier (delta^H - delta^Omega = -cZero, W = 0)
+    const f0 = axL.toPx(yMin + cZero, yMin);
+    const f1 = axL.toPx(xMax, xMax - cZero);
+    ctx.setLineDash([6, 4]); ctx.strokeStyle = T.red; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(f0[0], f0[1]); ctx.lineTo(f1[0], f1[1]); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Parallel angled labels riding cleanly along the two diagonal frontiers
+    const diagAngle = Math.atan2(z1[1] - z0[1], z1[0] - z0[0]);
+    const drawAngledLabel = (txt, xData, yData, col, dyOff, sz = 13.2) => {
+      const [lx, ly] = axL.toPx(xData, yData);
       ctx.save();
-      api.roundedRectPath(ctx, cx - cardW / 2, cy - cardH / 2, cardW, cardH, 10);
-      ctx.fillStyle = fillCol; ctx.fill();
-      ctx.strokeStyle = strokeCol; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.translate(lx, ly);
+      ctx.rotate(diagAngle);
+      ctx.font = `600 ${sz}px ${FONT}`;
       ctx.textAlign = "center";
-      ctx.font = `700 17.5px ${FONT}`; ctx.fillStyle = strokeCol;
-      ctx.fillText(title, cx, cy - 44);
-      ctx.font = `600 14.5px ${FONT}`; ctx.fillStyle = T.ink;
-      ctx.fillText(badge, cx, cy - 16);
-      ctx.font = `500 13.8px ${FONT}`; ctx.fillStyle = T.inkSoft;
-      ctx.fillText(l1, cx, cy + 16);
-      ctx.font = `500 13.5px ${FONT}`; ctx.fillStyle = T.muted;
-      ctx.fillText(l2, cx, cy + 44);
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = T.bg; ctx.lineWidth = 4.5;
+      ctx.strokeText(txt, 0, dyOff);
+      ctx.fillStyle = col;
+      ctx.fillText(txt, 0, dyOff);
+      ctx.restore();
+    };
+    drawAngledLabel("Zero overlap (+1.07 lp)", 0.16, 0.16, T.muted, -11, 13.0);
+    drawAngledLabel("W = 0 frontier", 0.14, 0.14 - cZero, T.red, -11, 13.5);
+
+    // Subtle unboxed corner region tags
+    ctx.font = `600 13.8px ${FONT}`;
+    ctx.textAlign = "left"; ctx.fillStyle = T.blue; ctx.globalAlpha = 0.85;
+    const [tlx, tly] = axL.toPx(xMin + 0.025, yMax - 0.045);
+    ctx.fillText("Geography amplifies gain (W > 1.07)", tlx, tly);
+    ctx.textAlign = "right"; ctx.fillStyle = T.red; ctx.globalAlpha = 0.90;
+    const [brx, bry] = axL.toPx(xMax - 0.02, yMin + 0.04);
+    ctx.fillText("Aggregate loss (W < 0)", brx, bry);
+    ctx.globalAlpha = 1;
+
+    // Helper for clean halo text on the phase plane
+    const drawPlaneTag = (txt, px, py, col, opts = {}) => {
+      ctx.save();
+      ctx.font = `${opts.weight || "700"} ${opts.size || 14.2}px ${FONT}`;
+      ctx.textAlign = opts.align || "center";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = T.bg; ctx.lineWidth = 5.0;
+      ctx.strokeText(txt, px, py);
+      ctx.fillStyle = col;
+      ctx.fillText(txt, px, py);
       ctx.restore();
     };
 
-    drawDistrictCard(cX, midY, "TOURIST CORE", "High Δp (tourists)", R.coreH, R.coreShop, T.red, T.shadeRed);
-    drawDistrictCard(pX, midY, "PERIPHERY", "Low Δp (local)", R.periphH, R.periphShop, T.blue, T.shadeBlue);
+    // Active regime vectors & overlays
+    const ptHom = axL.toPx(0, 0);
+    const ptBcn = axL.toPx(-0.163, 0);
+    const ptRes = axL.toPx(0.10, -0.30);
 
-    // Top curved flow arrow: Commuting payroll (Core -> Periphery)
-    const commStrong = reg !== "resort";
-    api.drawArrow([cX + cardW / 2 + 4, midY - 38], [pX - cardW / 2 - 4, midY - 38], {
-      color: commStrong ? T.blue : T.muted,
-      width: commStrong ? 4.4 : 1.8,
-      dash: commStrong ? [] : [5, 5],
-      curve: -48,
-      headSize: 11,
-    });
-    api.drawScreenLabel(commStrong ? "Commuting payroll → Periphery" : "Weak commuting (outside leakage)", [(cX + pX) * 0.5, midY - 108], {
-      align: "center", size: 15, weight: "700", color: commStrong ? T.blue : T.muted,
-    });
-
-    // Bottom curved flow arrow: Resident shopping separation (Periphery -> Core)
-    const shopSep = reg === "bcn" || reg === "nonwork";
-    api.drawArrow([pX - cardW / 2 - 4, midY + 42], [cX + cardW / 2 + 4, midY + 42], {
-      color: shopSep ? T.teal : T.red,
-      width: shopSep ? 2.0 : 3.8,
-      dash: shopSep ? [5, 4] : [],
-      curve: -44,
-      headSize: 10,
-    });
-    api.drawScreenLabel(shopSep ? "Low Core shopping (insulated)" : "Residents shop in Core (high Δp)", [(cX + pX) * 0.5, midY + 112], {
-      align: "center", size: 14.5, weight: "600", color: shopSep ? T.teal : T.red,
-    });
-
-    // Verdict pill
-    ctx.save();
-    api.roundedRectPath(ctx, rectL[0] + 24, rectL[1] + 346, rectL[2] - 48, 84, 6);
-    ctx.fillStyle = T.pillFill; ctx.fill();
-    ctx.strokeStyle = R.col; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.font = `700 17.5px ${FONT}`; ctx.fillStyle = R.col; ctx.textAlign = "center";
-    ctx.fillText(R.verdict, rectL[0] + rectL[2] * 0.5, rectL[1] + 378);
-    ctx.font = `400 15px ${FONT}`; ctx.fillStyle = T.inkSoft;
-    ctx.fillText(`Income Cov: ${R.covInc}   ·   Shopping Cov: ${R.covShop}`, rectL[0] + rectL[2] * 0.5, rectL[1] + 408);
-    ctx.restore();
-
-    // Right: Exact 2018 Barcelona Spatial Covariance Waterfall with dashed connectors
-    drawTitleText(ctx, "2018 Barcelona welfare decomposition (income-weighted)", rectR[0] + 72, rectR[1] - 10, T, "left", 19.5);
-    const sc = (window.BCN_CHARTS && window.BCN_CHARTS.spatialCov) || { uniform: 1.07, incCov: 0, shopCov: 0.59, totalIncWt: 1.65 };
-    const ax = api.drawAxes(rectR, {
-      xRange: [-0.6, 3.6],
-      yRange: [0, 2.05],
-      xLabel: "Spatial covariance component",
-      yLabel: "Aggregate welfare (log points)",
-      xTicks: [
-        { v: 0, label: "Homogeneous" },
-        { v: 1, label: "+Income Cov" },
-        { v: 2, label: "−Shopping Cov" },
-        { v: 3, label: "Aggregate" },
-      ],
-      yTicks: [0, 0.5, 1.0, 1.5, 2.0],
-      pad: { left: 68, right: 20, top: 20, bottom: 52 },
-    });
-
-    const bars = [
-      { lo: 0, hi: sc.uniform, val: "+1.07", col: api.isDark ? "#5d73b8" : "#6b79c2", desc: "Homogeneous average net-seller benchmark (Hᴿ=95.7%, Ωᴿ=73.9%, Δp̄=6.12 lp)" },
-      { lo: sc.uniform, hi: sc.uniform + sc.incCov, val: "0.00", col: T.muted, desc: "Income–shock spatial covariance: near zero because Barcelona residents hold ~96% of local factor claims uniformly across destinations" },
-      { lo: sc.uniform, hi: sc.uniform + sc.shopCov, val: "+0.59 (35%)", col: T.teal, desc: "Negative shopping–shock covariance (−Cov(Ωᴿ, Δp) > 0): price spikes hit tourist hubs where residents shop less — 35% of total gain!" },
-      { lo: 0, hi: sc.totalIncWt, val: "1.65 lp", col: T.blue, desc: "Income-weighted aggregate gain = 1.65 lp (population-weighted = 1.73 lp); tract income–cost correlation r = 0.91 offsets 74% of combined variance" },
-    ];
-    const barW = 54;
-    // Dashed horizontal waterfall connectors linking bar tops/bottoms
-    ctx.save();
-    ctx.setLineDash([4, 4]); ctx.strokeStyle = T.muted; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.65;
-    [[0, 1, sc.uniform], [1, 2, sc.uniform], [2, 3, sc.totalIncWt]].forEach(([i0, i1, yv]) => {
-      const [xA, yPx] = ax.toPx(i0, yv * progress);
-      const [xB] = ax.toPx(i1, yv * progress);
-      ctx.beginPath(); ctx.moveTo(xA + barW / 2, yPx); ctx.lineTo(xB - barW / 2, yPx); ctx.stroke();
-    });
-    ctx.setLineDash([]);
-    ctx.restore();
-
-    bars.forEach((b, idx) => {
-      const isFinal = idx === bars.length - 1;
-      const isZero = Math.abs(b.hi - b.lo) < 0.005;
-      const [bx, yTop] = ax.toPx(idx, Math.max(b.lo, b.hi) * progress);
-      const [, yBot] = ax.toPx(idx, Math.min(b.lo, b.hi) * progress);
-      const h = Math.max(4, yBot - yTop);
+    if (reg === "bcn") {
+      // Teal shift arrow from Homogeneous (0,0) -> Barcelona (-0.163, 0)
+      const tipX = lerp(ptHom[0], ptBcn[0], progress);
+      api.drawArrow([ptHom[0] - 7, ptHom[1]], [tipX + 9, ptBcn[1]], {
+        color: T.teal, width: 2.8, headSize: 9,
+      });
+      drawPlaneTag("−Cov(Ω, Δp) = +0.59", (ptHom[0] + ptBcn[0]) * 0.5 - 8, ptBcn[1] - 20, T.teal, { size: 13.5 });
+    } else if (reg === "resort") {
+      // Crimson leakage + shopping vector from Homogeneous (0,0) -> Isolated Resort (+0.10, -0.30)
+      const tx = lerp(ptHom[0], ptRes[0], progress);
+      const ty = lerp(ptHom[1], ptRes[1], progress);
+      api.drawArrow([ptHom[0] + 4, ptHom[1] + 6], [tx - 4, ty - 7], {
+        color: T.red, width: 2.8, headSize: 9,
+      });
+      drawPlaneTag("Leakage −1.08", (ptHom[0] + ptRes[0]) * 0.5 - 12, (ptHom[1] + ptRes[1]) * 0.5 - 6, T.red, { align: "right", size: 13.2 });
+      drawPlaneTag("Core shop −0.36", (ptHom[0] + ptRes[0]) * 0.5 - 12, (ptHom[1] + ptRes[1]) * 0.5 + 11, T.red, { align: "right", size: 13.0, weight: "600" });
+    } else if (reg === "nonwork") {
+      // Polarization dumbbell: Periphery (-0.486, +0.28) <-> Aggregate (-0.163, 0) <-> Core (+0.16, -0.28)
+      const ptPer = axL.toPx(-0.486, 0.28);
+      const ptCor = axL.toPx(0.16, -0.28);
+      const p1 = [lerp(ptBcn[0], ptPer[0], progress), lerp(ptBcn[1], ptPer[1], progress)];
+      const p2 = [lerp(ptBcn[0], ptCor[0], progress), lerp(ptBcn[1], ptCor[1], progress)];
       ctx.save();
-      if (isZero) {
-        ctx.strokeStyle = T.muted; ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.moveTo(bx - barW / 2, yTop); ctx.lineTo(bx + barW / 2, yTop); ctx.stroke();
-      } else {
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = T.teal; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(ptBcn[0], ptBcn[1]); ctx.stroke();
+      ctx.strokeStyle = T.red;
+      ctx.beginPath(); ctx.moveTo(ptBcn[0], ptBcn[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Periphery commuter endpoint (+3.84 lp)
+      ctx.beginPath(); ctx.arc(p1[0], p1[1], 7.8, 0, Math.PI * 2);
+      ctx.fillStyle = T.teal; ctx.fill();
+      ctx.strokeStyle = T.bg; ctx.lineWidth = 2.2; ctx.stroke();
+      drawPlaneTag("Periphery commuters (+3.84 lp)", p1[0] + 13, p1[1] + 1, T.teal, { align: "left", size: 14 });
+      api.addHitScreenCircle(p1, 16, `<b>Periphery commuters (n = 2): +3.84 lp</b>Commute to Core jobs (2δ₂ᴴ = +0.28) while shopping locally (2δ₂Ω = −0.49).`);
+
+      // Core non-working endpoint (−0.52 lp, cleanly inside W < 0 zone!)
+      ctx.beginPath(); ctx.arc(p2[0], p2[1], 7.8, 0, Math.PI * 2);
+      ctx.fillStyle = T.red; ctx.fill();
+      ctx.strokeStyle = T.bg; ctx.lineWidth = 2.2; ctx.stroke();
+      drawPlaneTag("Core residents", p2[0] + 13, p2[1] - 7, T.red, { align: "left", size: 13.8 });
+      drawPlaneTag("(−0.52 lp)", p2[0] + 13, p2[1] + 10, T.red, { align: "left", size: 13.4, weight: "600" });
+      api.addHitScreenCircle(p2, 16, `<b>Core residents (n = 1): −0.52 lp</b>Work outside tourist Core (2δ₁ᴴ = −0.28) while facing high Core prices (2δ₁Ω = +0.16).`);
+    }
+
+    // Homogeneous benchmark marker (0, 0) — label tucked cleanly below-right in open whitespace
+    ctx.beginPath(); ctx.arc(ptHom[0], ptHom[1], 5.2, 0, Math.PI * 2);
+    ctx.fillStyle = T.bg; ctx.fill();
+    ctx.strokeStyle = T.muted; ctx.lineWidth = 2.2; ctx.stroke();
+    drawPlaneTag("Homogeneous (+1.07)", ptHom[0] + 11, ptHom[1] + 15, T.muted, { align: "left", weight: "600", size: 13.2 });
+    api.addHitScreenCircle(ptHom, 13, `<b>Homogeneous benchmark: +1.07 lp</b>Uniform price rise with zero spatial overlap (H̄ᴿ = 95.7%, Ω̄ᴿ = 73.9%, Δp̄ = 6.12 lp).`);
+
+    // Barcelona marker (-0.163, 0) — clickable!
+    const bcnActive = reg === "bcn";
+    ctx.beginPath(); ctx.arc(ptBcn[0], ptBcn[1], bcnActive ? 8.5 : 6.4, 0, Math.PI * 2);
+    ctx.fillStyle = bcnActive ? T.blue : T.bg; ctx.fill();
+    ctx.strokeStyle = bcnActive ? T.bg : T.blue; ctx.lineWidth = bcnActive ? 2.2 : 2.6; ctx.stroke();
+    if (bcnActive) {
+      ctx.beginPath(); ctx.arc(ptBcn[0], ptBcn[1], 11.5, 0, Math.PI * 2);
+      ctx.strokeStyle = T.blue; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.45; ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    drawPlaneTag(
+      reg === "nonwork" ? "Aggregate midpoint (+1.65)" : "Barcelona (+1.65 lp)",
+      ptBcn[0],
+      ptBcn[1] + 23,
+      T.blue,
+      { size: bcnActive ? 14.8 : 13.5, weight: bcnActive ? "700" : "600" }
+    );
+    api.addHitScreenCircle(
+      ptBcn,
+      18,
+      `<b>Barcelona (Integrated City): +1.65 lp</b>Uniform resident factor claims (δᴴ ≈ 0) + separated local shopping (δΩ = −0.16) add +0.59 lp (+35%) above the homogeneous gain.<br><span class="tt-muted">Click to select Barcelona view</span>`,
+      () => api.updateInteractive({ covRegime: "bcn" })
+    );
+
+    // Isolated Resort marker (+0.10, -0.30) — 2-line label cleanly inside crimson W < 0 zone!
+    const resActive = reg === "resort";
+    ctx.save();
+    if (reg === "nonwork") ctx.globalAlpha = 0.30;
+    ctx.beginPath(); ctx.arc(ptRes[0], ptRes[1], resActive ? 8.5 : 6.2, 0, Math.PI * 2);
+    ctx.fillStyle = resActive ? T.red : T.bg; ctx.fill();
+    ctx.strokeStyle = resActive ? T.bg : T.red; ctx.lineWidth = resActive ? 2.2 : 2.5; ctx.stroke();
+    if (resActive) {
+      ctx.beginPath(); ctx.arc(ptRes[0], ptRes[1], 11.5, 0, Math.PI * 2);
+      ctx.strokeStyle = T.red; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.45; ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    if (reg !== "nonwork") {
+      drawPlaneTag("Isolated resort", ptRes[0] + 13, ptRes[1] - 7, T.red, {
+        align: "left", size: resActive ? 14.4 : 13.4, weight: resActive ? "700" : "600",
+      });
+      drawPlaneTag("(−0.37 lp)", ptRes[0] + 13, ptRes[1] + 10, T.red, {
+        align: "left", size: resActive ? 13.8 : 13.0, weight: "600",
+      });
+    }
+    ctx.restore();
+    api.addHitScreenCircle(
+      ptRes,
+      18,
+      `<b>Isolated Resort (Enclave): −0.37 lp</b>Identical aggregate net exports (+1.07 lp benchmark), but external Core ownership (δᴴ = −0.30) and local Core shopping (δΩ = +0.10) flip aggregate welfare negative!<br><span class="tt-muted">Click to select Isolated Resort view</span>`,
+      () => api.updateInteractive({ covRegime: "resort" })
+    );
+
+    ctx.restore(); // end interior clip
+
+    // ------------------------------------------------------------------------
+    // RIGHT PANEL: Coupled Live Spatial Covariance Waterfall / District Split
+    // ------------------------------------------------------------------------
+    const barW = 54;
+    if (reg === "bcn") {
+      drawTitleText(ctx, "2018 Barcelona welfare decomposition (income-weighted)", rectR[0] + 72, rectR[1] - 10, T, "left", 19.2);
+      const ax = api.drawAxes(rectR, {
+        xRange: [-0.6, 3.6],
+        yRange: [0, 2.05],
+        xLabel: "Spatial covariance component",
+        yLabel: "Aggregate welfare (log points)",
+        xTicks: [
+          { v: 0, label: "Homogeneous" },
+          { v: 1, label: "+Income Cov" },
+          { v: 2, label: "−Shopping Cov" },
+          { v: 3, label: "Aggregate" },
+        ],
+        yTicks: [0, 0.5, 1.0, 1.5, 2.0],
+        pad: { left: 68, right: 20, top: 20, bottom: 52 },
+      });
+
+      const bars = [
+        { lo: 0, hi: sc.uniform, val: "+1.07", col: api.isDark ? "#5d73b8" : "#6b79c2", desc: "Homogeneous average net-seller benchmark (Hᴿ=95.7%, Ωᴿ=73.9%, Δp̄=6.12 lp)" },
+        { lo: sc.uniform, hi: sc.uniform + sc.incCov, val: "0.00", col: T.muted, desc: "Income–shock spatial covariance: near zero because Barcelona residents hold ~96% of local factor claims uniformly across destinations" },
+        { lo: sc.uniform, hi: sc.uniform + sc.shopCov, val: "+0.59 (35%)", col: T.teal, desc: "Negative shopping–shock covariance (−Cov(Ωᴿ, Δp) > 0): price spikes hit tourist hubs where residents shop less — 35% of total gain!" },
+        { lo: 0, hi: sc.totalIncWt, val: "1.65 lp", col: T.blue, desc: "Income-weighted aggregate gain = 1.65 lp (population-weighted = 1.73 lp); tract income–cost correlation r = 0.91 offsets 74% of combined variance" },
+      ];
+      ctx.save();
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = T.muted; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.65;
+      [[0, 1, sc.uniform], [1, 2, sc.uniform], [2, 3, sc.totalIncWt]].forEach(([i0, i1, yv]) => {
+        const [xA, yPx] = ax.toPx(i0, yv * progress);
+        const [xB] = ax.toPx(i1, yv * progress);
+        ctx.beginPath(); ctx.moveTo(xA + barW / 2, yPx); ctx.lineTo(xB - barW / 2, yPx); ctx.stroke();
+      });
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      bars.forEach((b, idx) => {
+        const isFinal = idx === bars.length - 1;
+        const isZero = Math.abs(b.hi - b.lo) < 0.005;
+        const [bx, yTop] = ax.toPx(idx, Math.max(b.lo, b.hi) * progress);
+        const [, yBot] = ax.toPx(idx, Math.min(b.lo, b.hi) * progress);
+        const h = Math.max(4, yBot - yTop);
+        ctx.save();
+        if (isZero) {
+          ctx.strokeStyle = T.muted; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(bx - barW / 2, yTop); ctx.lineTo(bx + barW / 2, yTop); ctx.stroke();
+        } else {
+          api.roundedRectPath(ctx, bx - barW / 2, yTop, barW, h, 1.5);
+          if (isFinal) {
+            ctx.fillStyle = b.col; ctx.fill();
+          } else {
+            ctx.save(); ctx.globalAlpha = api.isDark ? 0.28 : 0.20; ctx.fillStyle = b.col; ctx.fill(); ctx.restore();
+            ctx.strokeStyle = b.col; ctx.lineWidth = 2.0; ctx.stroke();
+          }
+        }
+        ctx.font = `700 16px ${FONT}`; ctx.fillStyle = b.col === T.muted ? T.muted : b.col; ctx.textAlign = "center";
+        ctx.fillText(b.val, bx, yTop - 11);
+        ctx.restore();
+        api.addHitRect([bx - barW / 2, yTop - 22, barW, h + 26], `<b>${b.val}</b>${b.desc}`);
+      });
+    } else if (reg === "resort") {
+      drawTitleText(ctx, "Isolated resort: same aggregate exports, negative welfare", rectR[0] + 72, rectR[1] - 10, T, "left", 19.2);
+      const ax = api.drawAxes(rectR, {
+        xRange: [-0.6, 3.6],
+        yRange: [-0.68, 1.48],
+        xLabel: "Spatial covariance component",
+        yLabel: "Aggregate welfare (log points)",
+        xTicks: [
+          { v: 0, label: "Homogeneous" },
+          { v: 1, label: "+Income Cov" },
+          { v: 2, label: "−Shopping Cov" },
+          { v: 3, label: "Aggregate" },
+        ],
+        yTicks: [-0.5, 0.0, 0.5, 1.0],
+        pad: { left: 68, right: 20, top: 20, bottom: 52 },
+      });
+      // Bold zero axis
+      const [zx0, zy0] = ax.toPx(-0.6, 0);
+      const [zx1] = ax.toPx(3.6, 0);
+      ctx.save(); ctx.strokeStyle = T.ink; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(zx0, zy0); ctx.lineTo(zx1, zy0); ctx.stroke(); ctx.restore();
+
+      const bars = [
+        { lo: 0,     hi: 1.07,  val: "+1.07",    col: api.isDark ? "#5d73b8" : "#6b79c2", below: false, desc: "Identical citywide homogeneous net-seller benchmark (+1.07 lp)!" },
+        { lo: -0.01, hi: 1.07,  val: "−1.08",    col: T.red,  below: false, desc: "Negative income overlap (δᴴ = −0.30): outside owners & commuters capture Core price spikes." },
+        { lo: -0.37, hi: -0.01, val: "−0.36",    col: T.red,  below: true,  desc: "Positive shopping overlap (δΩ = +0.10): residents still pay inflated Core prices." },
+        { lo: -0.37, hi: 0,     val: "−0.37 lp", col: T.red,  below: true,  desc: "Aggregate resident welfare turns strictly negative (−0.37 lp) despite positive citywide tourist net exports!" },
+      ];
+      ctx.save();
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = T.muted; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.65;
+      [[0, 1, 1.07], [1, 2, -0.01], [2, 3, -0.37]].forEach(([i0, i1, yv]) => {
+        const [xA, yPx] = ax.toPx(i0, yv * progress);
+        const [xB] = ax.toPx(i1, yv * progress);
+        ctx.beginPath(); ctx.moveTo(xA + barW / 2, yPx); ctx.lineTo(xB - barW / 2, yPx); ctx.stroke();
+      });
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      bars.forEach((b, idx) => {
+        const isFinal = idx === bars.length - 1;
+        const [bx, yTop] = ax.toPx(idx, b.hi * progress);
+        const [, yBot] = ax.toPx(idx, b.lo * progress);
+        const h = Math.max(4, yBot - yTop);
+        ctx.save();
         api.roundedRectPath(ctx, bx - barW / 2, yTop, barW, h, 1.5);
         if (isFinal) {
-          ctx.fillStyle = b.col;
-          ctx.fill();
+          ctx.fillStyle = b.col; ctx.fill();
         } else {
-          ctx.save();
-          ctx.globalAlpha = api.isDark ? 0.28 : 0.20;
-          ctx.fillStyle = b.col;
-          ctx.fill();
-          ctx.restore();
-          ctx.strokeStyle = b.col;
-          ctx.lineWidth = 2.0;
-          ctx.stroke();
+          ctx.save(); ctx.globalAlpha = api.isDark ? 0.28 : 0.20; ctx.fillStyle = b.col; ctx.fill(); ctx.restore();
+          ctx.strokeStyle = b.col; ctx.lineWidth = 2.0; ctx.stroke();
         }
-      }
-      ctx.font = `700 16px ${FONT}`;
-      ctx.fillStyle = b.col === T.muted ? T.muted : b.col;
-      ctx.textAlign = "center";
-      ctx.fillText(b.val, bx, yTop - 11);
+        ctx.font = `700 16px ${FONT}`; ctx.fillStyle = b.col; ctx.textAlign = "center";
+        ctx.fillText(b.val, bx, b.below ? yBot + 19 : yTop - 11);
+        ctx.restore();
+        api.addHitRect([bx - barW / 2, yTop - 22, barW, h + 44], `<b>${b.val}</b>${b.desc}`);
+      });
+    } else {
+      // Tab 3: Non-Working Core — identical aggregate (+1.65 lp), sharp district polarization
+      drawTitleText(ctx, "Non-working Core: positive aggregate hides sharp polarization", rectR[0] + 72, rectR[1] - 10, T, "left", 19.2);
+      const ax = api.drawAxes(rectR, {
+        xRange: [-0.6, 3.6],
+        yRange: [-1.1, 4.45],
+        xLabel: "City aggregate vs. district-level incidence",
+        yLabel: "Resident welfare (log points)",
+        xTicks: [
+          { v: 0, label: "Homogeneous" },
+          { v: 1, label: "Aggregate" },
+          { v: 2, label: "Core (n=1)" },
+          { v: 3, label: "Periphery (n=2)" },
+        ],
+        yTicks: [-1, 0, 1, 2, 3, 4],
+        pad: { left: 68, right: 20, top: 20, bottom: 52 },
+      });
+      // Bold zero line & subtle vertical separator between Aggregate and District Split
+      const [zx0, zy0] = ax.toPx(-0.6, 0);
+      const [zx1] = ax.toPx(3.6, 0);
+      const [sx, syT] = ax.toPx(1.5, 4.3);
+      const [, syB] = ax.toPx(1.5, -1.05);
+      const [mx0, myA] = ax.toPx(1, 1.65);
+      const [mx1] = ax.toPx(3.45, 1.65);
+      ctx.save();
+      ctx.strokeStyle = T.ink; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(zx0, zy0); ctx.lineTo(zx1, zy0); ctx.stroke();
+      ctx.strokeStyle = T.gridLine; ctx.lineWidth = 1.3; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(sx, syT); ctx.lineTo(sx, syB); ctx.stroke();
+      // Dashed Aggregate = +1.65 reference extending across Core & Periphery
+      ctx.strokeStyle = T.blue; ctx.globalAlpha = 0.55;
+      ctx.beginPath(); ctx.moveTo(mx0 + barW / 2, myA); ctx.lineTo(mx1, myA); ctx.stroke();
+      ctx.setLineDash([]);
       ctx.restore();
-      api.addHitRect([bx - barW / 2, yTop - 22, barW, h + 26], `<b>${b.val}</b>${b.desc}`);
-    });
+      api.drawScreenLabel("Mean = +1.65", [ax.toPx(2.0, 1.65)[0], myA - 12], { align: "center", size: 13.5, weight: "600", color: T.blue });
+
+      const bars = [
+        { lo: 0,     hi: 1.07, val: "+1.07",    col: api.isDark ? "#5d73b8" : "#6b79c2", solid: false, below: false, desc: "Homogeneous net-seller benchmark (+1.07 lp)." },
+        { lo: 0,     hi: 1.65, val: "+1.65 lp", col: T.blue, solid: true,  below: false, desc: "Aggregate welfare matches Barcelona (+1.65 lp), because citywide earning & shopping shares are unchanged." },
+        { lo: -0.52, hi: 0,    val: "−0.52 lp", col: T.red,  solid: true,  below: true,  desc: "Core residents work outside the tourist sector while paying Core prices — strictly worse off (−0.52 lp)!" },
+        { lo: 0,     hi: 3.84, val: "+3.84 lp", col: T.teal, solid: true,  below: false, desc: "Periphery commuters earn Core payroll while shopping in the low-price periphery (+3.84 lp)!" },
+      ];
+      bars.forEach((b, idx) => {
+        const [bx, yTop] = ax.toPx(idx, b.hi * progress);
+        const [, yBot] = ax.toPx(idx, b.lo * progress);
+        const h = Math.max(4, yBot - yTop);
+        ctx.save();
+        api.roundedRectPath(ctx, bx - barW / 2, yTop, barW, h, 1.5);
+        if (b.solid) {
+          ctx.fillStyle = b.col; ctx.fill();
+        } else {
+          ctx.save(); ctx.globalAlpha = api.isDark ? 0.28 : 0.20; ctx.fillStyle = b.col; ctx.fill(); ctx.restore();
+          ctx.strokeStyle = b.col; ctx.lineWidth = 2.0; ctx.stroke();
+        }
+        ctx.font = `700 16px ${FONT}`; ctx.fillStyle = b.col; ctx.textAlign = "center";
+        ctx.fillText(b.val, bx, b.below ? yBot + 19 : yTop - 11);
+        ctx.restore();
+        api.addHitRect([bx - barW / 2, yTop - 22, barW, h + 44], `<b>${b.val}</b>${b.desc}`);
+      });
+    }
   }
 
   /* ========================================================================
