@@ -422,7 +422,7 @@
       slideId: "fact3",
       layout: "exhibit",
       canvas: true,
-      title: "Fact 3: Some places are hard to sail around",
+      title: "Fact 3b: Some places are hard to sail around",
       label,
       start,
       end,
@@ -1580,8 +1580,64 @@
       `,
     },
 
-    makeFact3Step({ key: "9/detours",         label: "Fact 3 · 1. Global detour risk", start: 455, end: 477, print: true,  focus: "global_risk" }),
-    makeFact3Step({ key: "9/detours-malacca", label: "Fact 3 · 2. Malacca (+236%)",    start: 477, end: 500, print: false, focus: "hex_40348" }),
+    {
+      key: "9/detours-construct",
+      slideId: "fact3a",
+      layout: "exhibit",
+      canvas: true,
+      title: "Fact 3a: Constructing sea-route detours",
+      label: "Fact 3a · Constructing detours",
+      start: 455,
+      end: 480,
+      print: true,
+      viewsLabel: "Example:",
+      state: { mode: "detour_construct", demoCase: "malacca" },
+      views: [
+        {
+          id: "malacca",
+          label: "Malacca (+11%)",
+          accent: "red",
+          state: { demoCase: "malacca" },
+          mapHeading: `<span class="map-kicker">Single 100-km cell removal: London Gateway–Yantian via Sunda</span>`,
+        },
+        {
+          id: "suez",
+          label: "Suez (+50%)",
+          accent: "teal",
+          backup: true,
+          state: { demoCase: "suez" },
+          mapHeading: `<span class="map-kicker">Single 100-km cell removal: Rotterdam–Singapore via Cape</span>`,
+        },
+        {
+          id: "panama",
+          label: "Panama (+160%)",
+          accent: "amber",
+          backup: true,
+          state: { demoCase: "panama" },
+          mapHeading: `<span class="map-kicker">Single 100-km cell removal: Los Angeles–New York via Cape Horn</span>`,
+        },
+      ],
+      renderCopy: (st) => {
+        const c = st.demoCase || "malacca";
+        const ex =
+          c === "suez"
+            ? `<strong>Example:</strong> closing one <strong>Bab el-Mandeb</strong> cell sends <strong>Rotterdam–Singapore</strong> around the Cape (<strong>+50%</strong> distance).`
+            : c === "panama"
+            ? `<strong>Example:</strong> closing one <strong>Panama</strong> cell sends <strong>Los Angeles–New York</strong> around Cape Horn (<strong>+160%</strong> distance).`
+            : `<strong>Example:</strong> closing one <strong>Malacca</strong> cell sends <strong>London Gateway–Yantian</strong> via <strong>Sunda</strong> (<strong>+11%</strong> distance).`;
+        return `
+          <div class="exhibit-bottom">
+            <div class="bq-eq compact" data-display="true" data-math="\\Delta_{r,g}^{\\mathrm{geo}} = \\frac{d_r^g - d_r^0}{d_r^0}, \\qquad \\frac{d_r^g}{d_r^0} = 1 + \\Delta_{r,g}^{\\mathrm{geo}}"></div>
+            <ul class="bq-list tight">
+              <li><strong>Same port pair <span data-math="r=(i,j)"></span>:</strong> removes one 100-km ocean cell <span data-math="g"></span> holding endpoints fixed (port/hub switching is equilibrium in Sec.&nbsp;2).</li>
+              <li>${ex}</li>
+            </ul>
+          </div>
+        `;
+      },
+    },
+    makeFact3Step({ key: "9/detours",         label: "Fact 3b · 1. Global detour risk", start: 480, end: 502, print: true,  focus: "global_risk" }),
+    makeFact3Step({ key: "9/detours-malacca", label: "Fact 3b · 2. Malacca (+236%)",    start: 502, end: 525, print: false, focus: "hex_40348" }),
 
     makeFact4Step({ key: "10/loops-direct", label: "Fact 4 · 1. Direct Suez (5.0%)", start: 500, end: 525, print: false, hopChoke: "suez", hopMax: 0 }),
     makeFact4Step({ key: "10/loops",        label: "Fact 4 · 2. ≤3 calls (25.1%)",   start: 525, end: 555, print: true,  hopChoke: "suez", hopMax: 3 }),

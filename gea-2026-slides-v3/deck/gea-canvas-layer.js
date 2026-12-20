@@ -2959,6 +2959,502 @@
   /* ==========================================================================
      FULL-WIDTH DUAL RED SEA VESSEL REALLOCATION MAPS (#21: Observed vs Model)
      ========================================================================== */
+  // =========================================================================
+  // FACT 3a: CONSTRUCTING SEA-ROUTE DETOURS (Dual-Panel Corridor + 100-km Hex Inset)
+  // =========================================================================
+  function drawDetourConstruct(api, state, meta, cache) {
+    const rm = window.REAL_MARITIME;
+    const demos = rm && rm.detour_demo;
+    if (!demos) return;
+    const caseKey = state.demoCase || "malacca";
+    const d = demos[caseKey] || demos.malacca;
+    if (!d) return;
+
+    const { ctx, dpr, theme: T, landCache } = api;
+    const { progress, time, motionPaused } = meta;
+
+    const colBase = T.isDark ? "#38bdf8" : "#0d6b80";
+    const colDetour = T.isDark ? "#fb7185" : "#b22c2c";
+    const oceanWash = T.isDark ? "#0e1726" : "#f2f7fa";
+    const frameStroke = T.isDark ? "rgba(148,163,184,0.24)" : "#cfd8e3";
+    const hexStroke = T.isDark ? "rgba(148,163,184,0.18)" : "rgba(71,85,105,0.18)";
+    const hexFill = T.isDark ? "rgba(56,189,248,0.035)" : "rgba(13,107,128,0.03)";
+
+    const leftRect = [56, 186, 948, 434];
+    const rightRect = [1032, 186, 512, 434];
+
+    function hexPath(cx, cy, rad) {
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const ang = (Math.PI / 3) * k + Math.PI / 6;
+        const px = cx + rad * Math.cos(ang);
+        const py = cy + rad * Math.sin(ang);
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    }
+
+    function drawScreenPolyline(pts, projectFn, { color, width, dash = null, alpha = 0.96, halo = true, frac = 1 } = {}) {
+      if (!pts || pts.length < 2) return [];
+      const screenPts = pts.map(projectFn);
+      // Cumulative screen lengths for smooth fractional reveal + moving vessel interpolation
+      const cum = [0];
+      for (let i = 1; i < screenPts.length; i++) {
+        cum.push(cum[i - 1] + Math.hypot(screenPts[i][0] - screenPts[i - 1][0], screenPts[i][1] - screenPts[i - 1][1]));
+      }
+      const total = cum[cum.length - 1];
+      if (total <= 1e-3) return screenPts;
+      const limit = Math.max(0, Math.min(1, frac)) * total;
+
+      const trace = () => {
+        ctx.beginPath();
+        ctx.moveTo(screenPts[0][0], screenPts[0][1]);
+        for (let i = 1; i < screenPts.length; i++) {
+          if (cum[i] <= limit) {
+            ctx.lineTo(screenPts[i][0], screenPts[i][1]);
+          } else {
+            const seg = cum[i] - cum[i - 1];
+            const t = seg > 1e-6 ? (limit - cum[i - 1]) / seg : 0;
+            ctx.lineTo(
+              screenPts[i - 1][0] + t * (screenPts[i][0] - screenPts[i - 1][0]),
+              screenPts[i - 1][1] + t * (screenPts[i][1] - screenPts[i - 1][1])
+            );
+            break;
+          }
+        }
+      };
+
+      ctx.save();
+      api.resetScreen();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      if (halo) {
+        ctx.strokeStyle = T.isDark ? "rgba(11,17,28,0.88)" : "rgba(255,255,255,0.92)";
+        ctx.lineWidth = width + 2.6;
+        ctx.setLineDash([]);
+        ctx.globalAlpha = alpha * 0.9;
+        trace();
+        ctx.stroke();
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.globalAlpha = alpha;
+      ctx.setLineDash(dash || []);
+      trace();
+      ctx.stroke();
+      ctx.restore();
+      return { screenPts, cum, total };
+    }
+
+    function sampleScreenPoly(info, frac) {
+      if (!info || !info.screenPts || info.screenPts.length < 2) return null;
+      const target = ((frac % 1) + 1) % 1 * info.total;
+      const { screenPts, cum } = info;
+      for (let i = 1; i < cum.length; i++) {
+        if (cum[i] >= target) {
+          const seg = Math.max(1e-6, cum[i] - cum[i - 1]);
+          const t = (target - cum[i - 1]) / seg;
+          const x = screenPts[i - 1][0] + t * (screenPts[i][0] - screenPts[i - 1][0]);
+          const y = screenPts[i - 1][1] + t * (screenPts[i][1] - screenPts[i - 1][1]);
+          const dx = screenPts[i][0] - screenPts[i - 1][0];
+          const dy = screenPts[i][1] - screenPts[i - 1][1];
+          const len = Math.max(1e-6, Math.hypot(dx, dy));
+          return { x, y, ux: dx / len, uy: dy / len };
+        }
+      }
+      return null;
+    }
+
+    function drawPortPin(sx, sy, kind, label, off, color) {
+      ctx.save();
+      api.resetScreen();
+      if (kind === "tri") {
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 6.5);
+        ctx.lineTo(sx + 6, sy + 5);
+        ctx.lineTo(sx - 6, sy + 5);
+        ctx.closePath();
+        ctx.fillStyle = T.bg;
+        ctx.fill();
+        ctx.strokeStyle = color || T.ink;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(sx, sy, 5.2, 0, Math.PI * 2);
+        ctx.fillStyle = T.bg;
+        ctx.fill();
+        ctx.strokeStyle = color || T.ink;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      }
+      ctx.font = `600 13px ${FONT}`;
+      const tw = ctx.measureText(label).width;
+      const lx = sx + off.dx;
+      const ly = sy + off.dy;
+      const rx = off.align === "right" ? lx - tw - 10 : off.align === "center" ? lx - tw / 2 - 5 : lx - 4;
+      api.roundedRectPath(ctx, rx, ly - 10, tw + 10, 20, 3);
+      ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.88)" : "rgba(255,255,255,0.92)";
+      ctx.fill();
+      ctx.fillStyle = T.ink;
+      ctx.textAlign = off.align;
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, lx, ly);
+      ctx.restore();
+    }
+
+    // Paired panel titles
+    ctx.save();
+    api.resetScreen();
+    ctx.font = `600 ${PANEL_TITLE_SZ}px ${FONT}`;
+    ctx.fillStyle = T.blue;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(`(a) Same port pair: ${d.orig.name} – ${d.dst.name}`, leftRect[0] + leftRect[2] / 2, PANEL_TITLE_Y);
+    ctx.fillText(`(b) Zoom: ${d.inset_title} (100-km ocean hexes)`, rightRect[0] + rightRect[2] / 2, PANEL_TITLE_Y);
+    ctx.restore();
+
+    const baseSmooth = gentleSmoothPts(d.base_pts, 2);
+    const detourSmooth = gentleSmoothPts(d.detour_pts, 2);
+
+    // -----------------------------------------------------------------------
+    // PANEL (a): Full Corridor Map
+    // -----------------------------------------------------------------------
+    ctx.save();
+    api.resetScreen();
+    api.roundedRectPath(ctx, leftRect[0], leftRect[1], leftRect[2], leftRect[3], 4);
+    ctx.fillStyle = oceanWash;
+    ctx.fill();
+    ctx.restore();
+
+    let zoomBoxScreen = null;
+    drawSubMap(api, leftRect, d.main_bounds, (cam, projectLocal) => {
+      // Faint global network underlay
+      drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.11 : 0.08, scale: 0.62, cam });
+
+      // Smooth baseline + dashed crimson detour
+      const bInfo = drawScreenPolyline(baseSmooth, projectLocal, {
+        color: colBase, width: 2.8, alpha: 0.94, halo: true, frac: Math.min(1, progress * 1.4),
+      });
+      const detInfo = drawScreenPolyline(detourSmooth, projectLocal, {
+        color: colDetour, width: 3.1, dash: [8, 5], alpha: 0.96, halo: true, frac: Math.max(0, Math.min(1, (progress - 0.12) * 1.3)),
+      });
+
+      // Subtle animated baseline & detour ships
+      if (!motionPaused && progress > 0.85) {
+        const sb = sampleScreenPoly(bInfo, (time * 0.045) % 1);
+        const sd = sampleScreenPoly(detInfo, (time * 0.045 * (d.base_km / d.detour_km)) % 1);
+        ctx.save();
+        api.resetScreen();
+        if (sb) drawDirectionalShip(ctx, sb.x, sb.y, sb.ux, sb.uy, 4.0, colBase, T.strokeContrast, 0.96);
+        if (sd) drawDirectionalShip(ctx, sd.x, sd.y, sd.ux, sd.uy, 4.2, colDetour, T.strokeContrast, 0.98);
+        ctx.restore();
+      }
+
+      // Zoom bounding box matching right inset
+      const [ibx0, iby1] = projectLocal([d.inset_bounds[0], d.inset_bounds[1]]);
+      const [ibx1, iby0] = projectLocal([d.inset_bounds[2], d.inset_bounds[3]]);
+      zoomBoxScreen = [ibx0, iby0, ibx1 - ibx0, iby1 - iby0];
+      ctx.save();
+      api.resetScreen();
+      ctx.strokeStyle = T.isDark ? "rgba(226,232,240,0.72)" : "#334155";
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(zoomBoxScreen[0], zoomBoxScreen[1], zoomBoxScreen[2], zoomBoxScreen[3]);
+      ctx.restore();
+
+      // Removed 100-km cell marker on corridor map
+      const [rx, ry] = projectLocal([d.removed.lon, d.removed.lat]);
+      ctx.save();
+      api.resetScreen();
+      hexPath(rx, ry, 6.2);
+      ctx.fillStyle = T.isDark ? "#f8fafc" : "#1e293b";
+      ctx.fill();
+      ctx.strokeStyle = colDetour;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.restore();
+
+      // Origin & Destination port markers
+      const [ox, oy] = projectLocal([d.orig.lon, d.orig.lat]);
+      const [dx, dy] = projectLocal([d.dst.lon, d.dst.lat]);
+      const origOff = caseKey === "panama" ? { dx: -12, dy: -6, align: "right" } : { dx: 11, dy: -2, align: "left" };
+      const dstOff = caseKey === "suez" ? { dx: -12, dy: 14, align: "right" } : caseKey === "panama" ? { dx: 11, dy: -6, align: "left" } : { dx: -12, dy: -12, align: "right" };
+      drawPortPin(ox, oy, "circ", d.orig.name, origOff, colBase);
+      drawPortPin(dx, dy, "tri", d.dst.name, dstOff, colBase);
+
+      // Compact auto-sized KPI strip bottom-left of Panel (a)
+      ctx.save();
+      api.resetScreen();
+      const sBase = `Baseline d⁰: ${d.base_km.toLocaleString()} km`;
+      const sDet = `Detour dᵍ: ${d.detour_km.toLocaleString()} km (+${d.pct.toFixed(0)}%)`;
+      const sVia = `via ${d.via}`;
+      ctx.font = `600 12.5px ${FONT}`;
+      const wBase = ctx.measureText(sBase).width;
+      const wDet = ctx.measureText(sDet).width;
+      ctx.font = `500 11.5px ${FONT}`;
+      const wVia = ctx.measureText(sVia).width;
+
+      const pad = 12;
+      const sep = 18;
+      const bx = leftRect[0] + 12;
+      const by = leftRect[1] + leftRect[3] - 46;
+      const bw = Math.ceil(pad + wBase + sep + wDet + sep + wVia + pad);
+      const bh = 34;
+      api.roundedRectPath(ctx, bx, by, bw, bh, 4);
+      ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.92)" : "rgba(255,255,255,0.94)";
+      ctx.fill();
+      ctx.strokeStyle = frameStroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "left";
+      let cxK = bx + pad;
+      ctx.font = `600 12.5px ${FONT}`;
+      ctx.fillStyle = colBase;
+      ctx.fillText(sBase, cxK, by + bh / 2);
+      cxK += wBase + sep / 2;
+      ctx.fillStyle = T.muted;
+      ctx.textAlign = "center";
+      ctx.fillText("·", cxK, by + bh / 2);
+      cxK += sep / 2;
+      ctx.textAlign = "left";
+      ctx.fillStyle = colDetour;
+      ctx.fillText(sDet, cxK, by + bh / 2);
+      cxK += wDet + sep / 2;
+      ctx.fillStyle = T.muted;
+      ctx.textAlign = "center";
+      ctx.fillText("·", cxK, by + bh / 2);
+      cxK += sep / 2;
+      ctx.textAlign = "left";
+      ctx.font = `500 11.5px ${FONT}`;
+      ctx.fillStyle = T.muted;
+      ctx.fillText(sVia, cxK, by + bh / 2);
+      ctx.restore();
+    });
+
+    // Crisp outer border on Panel (a)
+    ctx.save();
+    api.resetScreen();
+    api.roundedRectPath(ctx, leftRect[0], leftRect[1], leftRect[2], leftRect[3], 4);
+    ctx.strokeStyle = frameStroke;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+
+    // Subtle connector lines from zoom box on Panel (a) to Panel (b)
+    if (zoomBoxScreen) {
+      ctx.save();
+      api.resetScreen();
+      ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.34)" : "rgba(51,65,85,0.28)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(zoomBoxScreen[0] + zoomBoxScreen[2], zoomBoxScreen[1]);
+      ctx.lineTo(rightRect[0], rightRect[1]);
+      ctx.moveTo(zoomBoxScreen[0] + zoomBoxScreen[2], zoomBoxScreen[1] + zoomBoxScreen[3]);
+      ctx.lineTo(rightRect[0], rightRect[1] + rightRect[3]);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // -----------------------------------------------------------------------
+    // PANEL (b): High-Resolution Zoomed 100-km Ocean Hex Mesh Inset
+    // -----------------------------------------------------------------------
+    const camIn = api.fitBounds(d.inset_bounds, rightRect);
+    const projIn = (pt) => {
+      const [wx, wy] = api.worldProject(pt);
+      return [wx * camIn.k + camIn.x, wy * camIn.k + camIn.y];
+    };
+
+    ctx.save();
+    api.resetScreen();
+    api.roundedRectPath(ctx, rightRect[0], rightRect[1], rightRect[2], rightRect[3], 4);
+    ctx.clip();
+
+    // 1. Soft ocean wash
+    ctx.fillStyle = oceanWash;
+    ctx.fillRect(rightRect[0], rightRect[1], rightRect[2], rightRect[3]);
+
+    // 2. Actual 100-km ocean hex honeycomb mesh UNDER coastlines!
+    const hexPts = d.inset_hexes || [];
+    const screenHexes = hexPts.map(projIn);
+    // Estimate local hex cell radius in screen px from nearest-neighbor spacing
+    let minD = 9999;
+    const sampleN = Math.min(screenHexes.length, 40);
+    for (let i = 0; i < sampleN; i++) {
+      for (let j = i + 1; j < screenHexes.length; j++) {
+        const dd = Math.hypot(screenHexes[i][0] - screenHexes[j][0], screenHexes[i][1] - screenHexes[j][1]);
+        if (dd > 6 && dd < minD) minD = dd;
+      }
+    }
+    const hexRad = minD < 9999 ? minD * 0.56 : 14;
+    ctx.fillStyle = hexFill;
+    ctx.strokeStyle = hexStroke;
+    ctx.lineWidth = 0.85;
+    for (let i = 0; i < screenHexes.length; i++) {
+      const [hx, hy] = screenHexes[i];
+      if (hx < rightRect[0] - hexRad || hx > rightRect[0] + rightRect[2] + hexRad) continue;
+      if (hy < rightRect[1] - hexRad || hy > rightRect[1] + rightRect[3] + hexRad) continue;
+      hexPath(hx, hy, hexRad);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 3. Crisp land polygons on top of ocean hex mesh so coastlines slice cleanly
+    ctx.save();
+    ctx.setTransform(camIn.k * dpr, 0, 0, camIn.k * dpr, camIn.x * dpr, camIn.y * dpr);
+    ctx.lineJoin = "round";
+    for (const c of landCache) {
+      ctx.fillStyle = T.land;
+      ctx.strokeStyle = T.coast;
+      ctx.lineWidth = 0.85 / camIn.k;
+      for (const p of c.paths) {
+        ctx.fill(p);
+        ctx.stroke(p);
+      }
+    }
+    ctx.restore();
+
+    // 4. Baseline (teal-blue) & Detour (dashed crimson) paths cleanly traversing the hex mesh
+    drawScreenPolyline(baseSmooth, projIn, { color: colBase, width: 3.4, alpha: 0.94, halo: true });
+    drawScreenPolyline(detourSmooth, projIn, { color: colDetour, width: 3.6, dash: [9, 5], alpha: 0.98, halo: true });
+
+    // 5. Highlighted SINGLE removed 100-km ocean hex cell with crisp X & subtle pulse
+    const [rmx, rmy] = projIn([d.removed.lon, d.removed.lat]);
+    if (!motionPaused) {
+      const pulse = (time * 0.45) % 1;
+      hexPath(rmx, rmy, hexRad * (1.05 + pulse * 0.85));
+      ctx.strokeStyle = colDetour;
+      ctx.globalAlpha = (1 - pulse) * 0.55;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    hexPath(rmx, rmy, Math.max(10, hexRad * 1.02));
+    ctx.fillStyle = T.isDark ? "#991b1b" : "#1e293b";
+    ctx.fill();
+    ctx.strokeStyle = colDetour;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    // Crisp white X inside removed hex
+    const xArm = Math.max(4.5, hexRad * 0.34);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2.1;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(rmx - xArm, rmy - xArm);
+    ctx.lineTo(rmx + xArm, rmy + xArm);
+    ctx.moveTo(rmx + xArm, rmy - xArm);
+    ctx.lineTo(rmx - xArm, rmy + xArm);
+    ctx.stroke();
+
+    // Clean callout pill inside inset pointing to removed cell
+    const pillLbl = `Removed cell (~100 km)`;
+    ctx.font = `600 12px ${FONT}`;
+    const ptw = ctx.measureText(pillLbl).width + 14;
+    const plx = Math.min(rightRect[0] + rightRect[2] - ptw - 10, Math.max(rightRect[0] + 10, rmx + hexRad + 12));
+    const ply = Math.max(rightRect[1] + 14, rmy - 26);
+    ctx.strokeStyle = colDetour;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(rmx + hexRad * 0.65, rmy - hexRad * 0.45);
+    ctx.lineTo(plx, ply + 11);
+    ctx.stroke();
+    api.roundedRectPath(ctx, plx, ply, ptw, 22, 3);
+    ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.94)" : "rgba(255,255,255,0.95)";
+    ctx.fill();
+    ctx.strokeStyle = colDetour;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    ctx.fillStyle = colDetour;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(pillLbl, plx + ptw / 2, ply + 11);
+
+    // Label bypass strait inside inset (for Malacca -> Sunda Strait)
+    if (caseKey === "malacca") {
+      const [sx, sy] = projIn([105.7, -6.0]);
+      ctx.font = `600 12px ${FONT}`;
+      const sw = ctx.measureText("Sunda Strait bypass").width + 12;
+      api.roundedRectPath(ctx, sx - sw - 12, sy - 10, sw, 20, 3);
+      ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.90)" : "rgba(255,255,255,0.92)";
+      ctx.fill();
+      ctx.fillStyle = colDetour;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("Sunda Strait bypass", sx - sw / 2 - 12, sy);
+    }
+
+    ctx.restore(); // end clip rightRect
+
+    // Interactive hover tooltip on removed hex cell
+    api.addHitScreenCircle(
+      [rmx, rmy],
+      Math.max(16, hexRad + 6),
+      `<b>Removed 100-km ocean cell (#${d.removed.tid})</b>`
+        + `Port pair: <strong>${d.orig.name} – ${d.dst.name}</strong><br>`
+        + `Baseline d⁰: <strong>${d.base_km.toLocaleString()} km</strong> · Detour dᵍ: <strong>${d.detour_km.toLocaleString()} km</strong><br>`
+        + `Detour Δᵍᵉᵒ: <strong>+${d.pct.toFixed(1)}%</strong> (+${d.extra_km.toLocaleString()} km via ${d.via})`
+    );
+
+    // Outer border on Panel (b)
+    ctx.save();
+    api.resetScreen();
+    api.roundedRectPath(ctx, rightRect[0], rightRect[1], rightRect[2], rightRect[3], 4);
+    ctx.strokeStyle = frameStroke;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+
+    // Shared horizontal legend centered under both panels
+    ctx.save();
+    api.resetScreen();
+    const ly = leftRect[1] + leftRect[3] + 20;
+    const midX = (leftRect[0] + rightRect[0] + rightRect[2]) / 2;
+    ctx.font = `500 12.5px ${FONT}`;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    const items = [
+      { kind: "line", col: colBase, dash: [], text: `Baseline shortest path d⁰ (${d.base_km.toLocaleString()} km)` },
+      { kind: "line", col: colDetour, dash: [6, 4], text: `Detour with 1 cell removed dᵍ (${d.detour_km.toLocaleString()} km, +${d.pct.toFixed(0)}%)` },
+      { kind: "hex", col: colDetour, text: "Removed 100-km ocean hex cell (g)" },
+    ];
+    const gap = 26;
+    const widths = items.map((it) => 28 + ctx.measureText(it.text).width);
+    const totalW = widths.reduce((a, b) => a + b, 0) + gap * (items.length - 1);
+    let lx = midX - totalW / 2;
+    items.forEach((it, idx) => {
+      if (it.kind === "line") {
+        ctx.save();
+        ctx.strokeStyle = it.col;
+        ctx.lineWidth = 2.8;
+        ctx.setLineDash(it.dash);
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.lineTo(lx + 22, ly);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.save();
+        hexPath(lx + 11, ly, 6.2);
+        ctx.fillStyle = T.isDark ? "#991b1b" : "#1e293b";
+        ctx.fill();
+        ctx.strokeStyle = it.col;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = T.ink;
+      ctx.fillText(it.text, lx + 28, ly);
+      lx += widths[idx] + gap;
+    });
+    ctx.restore();
+  }
+
   function drawRedSeaVesselsDual(api, state, meta, cache) {
     const rs = window.FLW_CHARTS && window.FLW_CHARTS.red_sea_vessels;
     if (!rs) return;
@@ -3147,6 +3643,10 @@
     }
     if (mode === "redsea_vessels_dual") {
       drawRedSeaVesselsDual(api, state, frameInfo, cache);
+      return;
+    }
+    if (mode === "detour_construct") {
+      drawDetourConstruct(api, state, frameInfo, cache);
       return;
     }
 
