@@ -3,9 +3,9 @@
    Fuchs, Leibovici & Wong — WZB Berlin, December 21, 2026
    ========================================================================== */
 window.DECK_CONFIG = {
-  id: "flw-gea-2026-interactive-v1",
+  id: "flw-gea-2026-interactive-v2",
   title: "Maritime Vulnerabilities and Geopolitical Disruptions in Global Shipping",
-  eyebrow: "FUCHS, LEIBOVICI & WONG · GEA 2026 (WZB BERLIN) · 30 MINUTES",
+  eyebrow: "FUCHS, LEIBOVICI & WONG · GEA 2026 (WZB BERLIN) · 30 MIN (v2)",
   durationMinutes: 30,
   initialInteractive: {
     exposureView: "us_cn",          // "us_cn" | "ratio"

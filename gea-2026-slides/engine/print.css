@@ -58,7 +58,8 @@ body.print-mode #printDeck {
 .print-page #tooltip,
 .print-page #mapControls,
 .print-page .view-tabs,
-.print-page .slide-links {
+.print-page .slide-links,
+.print-page .bq-manim-hud {
   display: none !important;
 }
 

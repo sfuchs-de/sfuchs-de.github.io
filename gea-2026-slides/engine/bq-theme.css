@@ -427,6 +427,126 @@ body.is-fullscreen .bq-stage {
   pointer-events: auto;
 }
 
+/* 9. Stepped Manim Video Clip Layer (works across exhibit, split, and clip layouts) */
+.bq-stage[data-layout="clip"] .slide-copy {
+  top: auto;
+  left: var(--margin-x);
+  right: var(--margin-x);
+  bottom: 52px;
+  pointer-events: none;
+}
+
+.bq-manim-stage {
+  position: absolute;
+  display: none;
+  z-index: 6;
+  background: var(--bq-bg);
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+}
+
+.bq-manim-stage.is-visible {
+  display: flex;
+}
+
+.bq-stage[data-layout="exhibit"] .bq-manim-stage {
+  top: 126px;
+  left: var(--margin-x);
+  right: var(--margin-x);
+  height: 516px;
+}
+
+.bq-stage[data-layout="split"] .bq-manim-stage {
+  top: 148px;
+  left: 658px;
+  right: var(--margin-x);
+  bottom: 84px;
+}
+
+.bq-stage[data-layout="clip"] .bq-manim-stage {
+  top: 112px;
+  left: var(--margin-x);
+  right: var(--margin-x);
+  bottom: 70px;
+}
+
+.bq-manim-video,
+.bq-manim-poster {
+  max-width: 100%;
+  max-height: 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  background: var(--bq-bg);
+}
+
+.bq-manim-stage:not(.is-poster-only):not(.is-video-error):not(.is-print) .bq-manim-poster {
+  display: none;
+}
+
+.bq-manim-stage.is-poster-only .bq-manim-video,
+.bq-manim-stage.is-video-error .bq-manim-video {
+  display: none;
+}
+
+.bq-manim-hud {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 8;
+}
+
+.bq-manim-caption {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--bq-muted);
+  background: var(--bq-bg);
+  padding: 2px 8px;
+  border-radius: 3px;
+  opacity: 0.9;
+}
+
+.bq-manim-caption:empty {
+  display: none;
+}
+
+.bq-manim-replay {
+  pointer-events: auto;
+  appearance: none;
+  border: 1px solid var(--bq-hairline);
+  background: var(--bq-bg);
+  color: var(--bq-muted);
+  font-family: var(--bq-font);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.bq-manim-replay:hover {
+  opacity: 1;
+  color: var(--bq-blue);
+  border-color: var(--bq-blue);
+}
+
+.bq-manim-fallback {
+  font-size: 18px;
+  color: var(--bq-muted);
+  border: 1px dashed var(--bq-hairline);
+  padding: 24px 32px;
+  border-radius: 4px;
+}
+
 .canvas-bottom-eq {
   position: absolute;
   left: 0;

@@ -302,6 +302,18 @@
           const dataUrl = stage.snapshotForState(mergedState, { theme: currentTheme });
           canvasImgHtml = `<img class="print-canvas-img" src="${dataUrl}" alt="">`;
         }
+        const printClip = (mainView && mainView.manimClip) || step.manimClip || null;
+        let clipPrintHtml = "";
+        if (printClip) {
+          const posterSrc =
+            currentTheme === "dark"
+              ? printClip.posterDark || printClip.poster || ""
+              : printClip.poster || printClip.posterDark || "";
+          const cap = printClip.caption || "";
+          clipPrintHtml = posterSrc
+            ? `<div class="bq-manim-stage is-visible is-print"><img class="bq-manim-poster" src="${posterSrc}" alt="${cap}"></div>`
+            : `<div class="bq-manim-stage is-visible is-print"><div class="bq-manim-fallback">${cap || "Manim video segment"}</div></div>`;
+        }
 
         const copyHtml =
           typeof step.renderCopy === "function"
@@ -324,6 +336,7 @@
 
         page.innerHTML = `
           ${canvasImgHtml}
+          ${clipPrintHtml}
           ${!hideHeader ? `<header class="slide-header"><h1 class="slide-title">${step.title || ""}</h1>${step.subtitle ? `<p class="slide-subtitle">${step.subtitle}</p>` : ""}</header>` : ""}
           <section class="slide-copy${step.alignTop ? " is-top" : ""}">${copyHtml}</section>
           ${headHtml ? `<div class="map-heading">${headHtml}</div>` : ""}
@@ -342,6 +355,153 @@
     }
 
     // 3. Normal Interactive Seminar Mode
+    // Lazily mount the stepped Manim video layer right above #atlas (zero HTML boilerplate required)
+    const manimStageEl = document.createElement("div");
+    manimStageEl.id = "manimStage";
+    manimStageEl.className = "bq-manim-stage";
+    manimStageEl.setAttribute("aria-label", "Stepped Manim animation stage");
+    manimStageEl.innerHTML = `
+      <video class="bq-manim-video" muted playsinline preload="auto"></video>
+      <img class="bq-manim-poster" alt="">
+      <div class="bq-manim-hud">
+        <span class="bq-manim-caption"></span>
+        <button class="bq-manim-replay" type="button" title="Replay segment (R)">&#8634; Replay</button>
+      </div>
+    `;
+    if (canvasEl && canvasEl.parentNode) {
+      canvasEl.parentNode.insertBefore(manimStageEl, canvasEl.nextSibling);
+    } else if (presEl) {
+      presEl.appendChild(manimStageEl);
+    }
+    const manimVideoEl = manimStageEl.querySelector(".bq-manim-video");
+    const manimPosterEl = manimStageEl.querySelector(".bq-manim-poster");
+    const manimCaptionEl = manimStageEl.querySelector(".bq-manim-caption");
+    const manimReplayBtn = manimStageEl.querySelector(".bq-manim-replay");
+
+    let activeManimClip = null;
+    let activeManimSrc = "";
+
+    function resolveManimClip(step, merged) {
+      const view = merged && merged.activeView;
+      const raw = (view && view.manimClip) || (step && step.manimClip) || null;
+      if (!raw) return null;
+      const isDark = currentTheme === "dark";
+      const src = isDark ? raw.srcDark || raw.src || "" : raw.src || raw.srcDark || "";
+      const poster = isDark ? raw.posterDark || raw.poster || "" : raw.poster || raw.posterDark || "";
+      return {
+        src,
+        poster,
+        startSec: Number.isFinite(raw.startSec) ? Math.max(0, raw.startSec) : 0,
+        endSec: Number.isFinite(raw.endSec) ? Math.max(0, raw.endSec) : null,
+        loop: !!raw.loop,
+        playbackRate: Number.isFinite(raw.playbackRate) && raw.playbackRate > 0 ? raw.playbackRate : 1,
+        caption: raw.caption || "",
+      };
+    }
+
+    function playManimSegment(clip, { settledOnly = false } = {}) {
+      if (!clip || !clip.src || !manimVideoEl) return;
+      manimVideoEl.playbackRate = clip.playbackRate;
+      manimVideoEl.loop = !!(clip.loop && clip.endSec == null);
+
+      const seekAndRun = () => {
+        const dur = Number.isFinite(manimVideoEl.duration) ? manimVideoEl.duration : null;
+        const settledTarget =
+          clip.endSec != null
+            ? (dur != null ? Math.min(clip.endSec, Math.max(0, dur - 0.04)) : clip.endSec)
+            : (dur != null ? Math.max(0, dur - 0.04) : clip.startSec);
+        const startTarget = dur != null ? Math.min(clip.startSec, Math.max(0, dur - 0.04)) : clip.startSec;
+
+        try {
+          manimVideoEl.currentTime = settledOnly ? settledTarget : startTarget;
+        } catch {}
+
+        if (settledOnly) {
+          manimVideoEl.pause();
+        } else {
+          const p = manimVideoEl.play();
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        }
+      };
+
+      if (activeManimSrc !== clip.src) {
+        activeManimSrc = clip.src;
+        manimStageEl.classList.remove("is-video-error");
+        manimVideoEl.src = clip.src;
+        if (clip.poster) manimVideoEl.poster = clip.poster;
+        manimVideoEl.load();
+      }
+
+      if (manimVideoEl.readyState >= 1) {
+        seekAndRun();
+      } else {
+        manimVideoEl.addEventListener("loadedmetadata", seekAndRun, { once: true });
+      }
+    }
+
+    if (manimVideoEl) {
+      manimVideoEl.addEventListener("timeupdate", () => {
+        if (!activeManimClip || activeManimClip.endSec == null) return;
+        if (manimVideoEl.currentTime >= activeManimClip.endSec - 0.025) {
+          if (activeManimClip.loop && !motionPaused) {
+            try {
+              manimVideoEl.currentTime = activeManimClip.startSec;
+            } catch {}
+          } else {
+            manimVideoEl.pause();
+            try {
+              manimVideoEl.currentTime = activeManimClip.endSec;
+            } catch {}
+          }
+        }
+      });
+      manimVideoEl.addEventListener("error", () => {
+        manimStageEl.classList.add("is-video-error");
+      });
+    }
+
+    if (manimReplayBtn) {
+      manimReplayBtn.onclick = () => {
+        if (activeManimClip && activeManimClip.src) {
+          playManimSegment(activeManimClip, { settledOnly: false });
+        }
+      };
+    }
+
+    function syncManimClip(step, merged, { direction = 1, immediate = false, themeSwitch = false } = {}) {
+      const clip = resolveManimClip(step, merged);
+      activeManimClip = clip;
+      if (!clip) {
+        manimStageEl.classList.remove("is-visible", "is-poster-only");
+        if (manimVideoEl && !manimVideoEl.paused) manimVideoEl.pause();
+        return;
+      }
+
+      manimStageEl.classList.add("is-visible");
+      manimStageEl.classList.toggle("is-poster-only", !clip.src);
+      if (manimPosterEl) {
+        if (clip.poster) {
+          manimPosterEl.src = clip.poster;
+          manimPosterEl.alt = clip.caption || step.title || "Manim animation frame";
+          manimPosterEl.style.display = "";
+        } else {
+          manimPosterEl.removeAttribute("src");
+          manimPosterEl.style.display = "none";
+        }
+      }
+      if (manimCaptionEl) {
+        manimCaptionEl.textContent = clip.caption || "";
+      }
+      if (manimReplayBtn) {
+        manimReplayBtn.style.display = clip.src ? "" : "none";
+      }
+
+      if (clip.src) {
+        const settledOnly = motionPaused || immediate || direction < 0 || themeSwitch;
+        playManimSegment(clip, { settledOnly });
+      }
+    }
+
     let stepIndex = initialIdx;
     let lastMainStepIndex = steps[initialIdx] && !steps[initialIdx].isAppendix ? initialIdx : 0;
     const mainStepsCount = steps.filter((s) => !s.isAppendix).length || steps.length;
@@ -470,7 +630,7 @@
       } catch {}
       syncThemeButton();
       stage.setTheme(currentTheme);
-      refreshInteractiveView({ immediateCamera: true });
+      refreshInteractiveView({ immediateCamera: true, themeSwitch: true });
       presenter.send();
     }
 
@@ -515,11 +675,12 @@
       });
     }
 
-    function refreshInteractiveView({ immediateCamera = true } = {}) {
+    function refreshInteractiveView({ immediateCamera = true, themeSwitch = false } = {}) {
       const step = steps[stepIndex];
       const merged = currentMergedState(step);
       const view = merged.activeView;
       stage.setState(merged, { immediate: immediateCamera });
+      syncManimClip(step, merged, { direction: 1, immediate: false, themeSwitch });
 
       titleEl.textContent = (view && view.title) || step.title || "";
       const subText = (view && view.subtitle != null ? view.subtitle : step.subtitle) || "";
@@ -603,6 +764,8 @@
 
     function goTo(nextIdx, { immediate = false } = {}) {
       const clamped = Math.max(0, Math.min(steps.length - 1, nextIdx));
+      const prevIdx = stepIndex;
+      const direction = clamped < prevIdx ? -1 : 1;
       const prevStep = steps[stepIndex];
       if (prevStep && !prevStep.isAppendix) {
         lastMainStepIndex = stepIndex;
@@ -652,6 +815,7 @@
       }
 
       stage.setState(merged, { immediate });
+      syncManimClip(step, merged, { direction, immediate });
 
       // Authentic Beamer bare slide number (empty on title & agenda frames)
       slideNumEl.textContent = logicalNums[stepIndex] || "";
@@ -858,6 +1022,11 @@
         if (!fullscreenBtn) return;
         ev.preventDefault();
         fullscreenBtn.click();
+      } else if (ev.key === "r" || ev.key === "R") {
+        if (activeManimClip && activeManimClip.src) {
+          ev.preventDefault();
+          playManimSegment(activeManimClip, { settledOnly: false });
+        }
       } else if (ev.key === "m" || ev.key === "M") {
         if (!motionBtn) return;
         ev.preventDefault();
@@ -917,8 +1086,18 @@
     stage.start();
     goTo(initialIdx, { immediate: true });
     const initView = params.get("view");
-    if (initView) setView(initView);
+    if (initView) setView(initView, { animateCamera: false });
     window.__BQ_READY = true;
+    window.__BQ_DIAG = () => ({
+      ready: true,
+      deckId: config.id || "default",
+      stepIndex,
+      stepKey: steps[stepIndex] ? steps[stepIndex].key : "",
+      stepsCount: steps.length,
+      mainStepsCount,
+      theme: currentTheme,
+      hasActiveClip: !!activeManimClip,
+    });
   }
 
   window.addEventListener("DOMContentLoaded", init);
