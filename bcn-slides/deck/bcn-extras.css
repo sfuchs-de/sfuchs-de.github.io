@@ -1,0 +1,401 @@
+/* ==========================================================================
+   Barcelona V27 Interactive Seminar — Supplemental Dual-Theme BQ Styles
+   Matches gea-2026-slides / Beamer BQ aesthetic cleanly in Light & Dark (T).
+   ========================================================================== */
+
+/* Minimalist BQ Agenda Divider */
+.bq-stage[data-layout="agenda"] .slide-copy {
+  top: 146px;
+  left: 56px;
+  right: 56px;
+  bottom: 58px;
+}
+
+.agenda-list {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+}
+
+.agenda-item {
+  font-size: 34px;
+  line-height: 1.28;
+  font-weight: 400;
+  color: var(--bq-blue);
+  opacity: 0.24;
+  margin-bottom: 34px;
+}
+
+.agenda-item.is-active {
+  opacity: 1;
+}
+
+.agenda-sub {
+  margin-top: 10px;
+  padding-left: 30px;
+  font-size: 22px;
+  color: var(--bq-ink-soft);
+}
+
+/* Canvas-top interactive simulator layout */
+.bq-stage[data-layout="canvas-top"] .slide-copy {
+  top: 76px;
+  left: 56px;
+  right: 56px;
+  bottom: 44px;
+  pointer-events: none;
+}
+
+.bq-stage[data-layout="canvas-top"] .slide-copy .interactive-allow,
+.bq-stage[data-layout="canvas-top"] .slide-copy button,
+.bq-stage[data-layout="canvas-top"] .slide-copy input,
+.bq-stage[data-layout="canvas-top"] .slide-copy .eq-part {
+  pointer-events: auto;
+}
+
+.canvas-bottom-eq {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  transition: opacity 240ms var(--ease);
+}
+
+.canvas-bottom-eq.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Exhibit top-right flat view bar & subtle kicker */
+.bq-stage[data-layout="exhibit"] .map-heading {
+  top: 78px;
+  left: 56px;
+  right: 680px;
+}
+
+.bq-stage[data-layout="exhibit"] .map-legend {
+  top: 78px;
+  right: 56px;
+}
+
+.bq-stage[data-layout="exhibit"] #mapControls {
+  top: 76px;
+  right: 56px;
+  left: auto;
+  bottom: auto;
+  justify-content: flex-end;
+  gap: 6px 18px;
+}
+
+.bq-stage[data-layout="exhibit"] .slide-copy {
+  top: 90px;
+  left: 56px;
+  right: 56px;
+  bottom: 46px;
+}
+
+.bq-stage[data-layout="exhibit"] .exhibit-bottom {
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+/* Split layout */
+.bq-stage[data-layout="split"] .slide-copy {
+  left: 56px;
+  width: 560px;
+}
+
+.bq-stage[data-layout="split"] .map-heading {
+  top: 98px;
+  left: 648px;
+  right: 56px;
+}
+
+.bq-stage[data-layout="split"] .map-legend {
+  top: 130px;
+  right: 56px;
+}
+
+.bq-stage[data-layout="split"] #mapControls {
+  left: 648px;
+  right: 56px;
+  bottom: 46px;
+}
+
+/* Three-column methodological comparison cards (Slide 4) */
+.bcn-trio {
+  display: grid;
+  grid-template-columns: 1fr 1.18fr 1fr;
+  gap: 22px;
+  margin-top: 14px;
+}
+
+.bcn-card {
+  border: 1px solid var(--bq-hairline);
+  border-top: 3px solid var(--bq-muted);
+  border-radius: 4px;
+  padding: 20px 22px;
+  background: var(--bq-surface);
+  transition: opacity 220ms var(--ease);
+}
+
+.bcn-card.is-focus {
+  border-color: var(--bq-blue-border);
+  border-top: 3.5px solid var(--bq-blue);
+  background: var(--bq-focus-cell);
+}
+
+.bcn-card-head {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--bq-ink);
+  margin: 0 0 10px;
+}
+
+.bcn-card.is-focus .bcn-card-head {
+  color: var(--bq-blue);
+}
+
+.bcn-card p {
+  font-size: 20.5px;
+  line-height: 1.42;
+  margin: 0 0 12px;
+  color: var(--bq-ink-soft);
+}
+
+.bcn-card .bcn-card-limit {
+  font-size: 18.5px;
+  color: var(--bq-muted);
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--bq-hairline);
+}
+
+.bcn-card.is-focus .bcn-card-limit {
+  color: var(--bq-blue);
+  border-top-color: var(--bq-blue-border);
+}
+
+/* Inline slider / control strip on canvas-top simulators */
+.bcn-slider-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 7px 14px;
+  border: 1px solid var(--bq-hairline);
+  border-radius: 5px;
+  background: var(--bq-surface-elevated);
+  font-size: 16px;
+  color: var(--bq-ink-soft);
+  margin-top: 4px;
+  width: fit-content;
+}
+
+.bcn-slider-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.bcn-slider-bar input[type="range"] {
+  width: 136px;
+  accent-color: var(--bq-blue);
+  cursor: pointer;
+}
+
+.bcn-slider-val {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--bq-blue);
+  min-width: 48px;
+}
+
+.bcn-preset-btn {
+  appearance: none;
+  border: 1px solid var(--bq-btn-border);
+  background: var(--bq-bg);
+  color: var(--bq-ink-soft);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.bcn-preset-btn:hover {
+  border-color: var(--bq-blue);
+  color: var(--bq-blue);
+}
+
+.bcn-preset-btn.active {
+  background: var(--bq-blue);
+  border-color: var(--bq-blue);
+  color: var(--bq-on-accent);
+}
+
+/* Embedded crisp static PDF-to-WebP figure containers */
+.bcn-fig-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 6px 0;
+}
+
+.bcn-fig-img {
+  max-width: 100%;
+  max-height: 515px;
+  object-fit: contain;
+  border-radius: 2px;
+}
+
+.bcn-fig-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  align-items: start;
+  margin-top: 8px;
+}
+
+.bcn-fig-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.bcn-fig-panel-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--bq-ink);
+  margin: 0 0 8px;
+}
+
+.bcn-fig-panel img {
+  max-width: 100%;
+  max-height: 495px;
+  object-fit: contain;
+}
+
+/* Compact 6-author title grid (2 rows x 3 columns, matching SEA/V27) */
+.bcn-authors-6 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(220px, 1fr));
+  gap: 26px 46px;
+  margin: 44px auto 34px;
+  max-width: 1120px;
+  text-align: center;
+}
+
+.bcn-author-name {
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--bq-ink);
+  margin-bottom: 4px;
+}
+
+.bcn-author-affil {
+  font-size: 19px;
+  color: var(--bq-muted);
+}
+
+/* Compact booktabs regression / empirical tables */
+.bq-table.bcn-reg-table {
+  font-size: 18.5px;
+  margin-top: 8px;
+}
+
+.bq-table.bcn-reg-table th,
+.bq-table.bcn-reg-table td {
+  padding: 5.5px 10px;
+}
+
+.bq-table.bcn-reg-table tr.se-row td {
+  padding-top: 0;
+  padding-bottom: 7px;
+  font-size: 16px;
+  color: var(--bq-muted);
+  border-bottom: none;
+}
+
+.bq-table.bcn-reg-table tr.panel-row td {
+  font-style: italic;
+  font-weight: 600;
+  color: var(--bq-ink-soft);
+  padding-top: 9px;
+  padding-bottom: 4px;
+  background: transparent;
+}
+
+.bq-table.bcn-reg-table td.col-hi,
+.bq-table.bcn-reg-table th.col-hi {
+  background: var(--bq-focus-cell);
+}
+
+.bq-table.bcn-reg-table .col-dim {
+  opacity: 0.16;
+  transition: opacity 220ms var(--ease);
+}
+
+/* Equation spotlight readout strip */
+.bcn-eq-readout {
+  margin-top: 8px;
+  padding: 8px 14px;
+  border-left: 3px solid var(--bq-blue);
+  background: var(--bq-surface);
+  font-size: 19px;
+  line-height: 1.38;
+  color: var(--bq-ink-soft);
+  min-height: 44px;
+}
+
+/* Source footnote */
+.bcn-source {
+  font-size: 15.5px;
+  line-height: 1.35;
+  color: var(--bq-muted);
+  margin-top: 8px;
+}
+
+/* Interactive KPI pill strip for slide footers */
+.bcn-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.bcn-kpi {
+  border: 1px solid var(--bq-hairline);
+  border-radius: 4px;
+  padding: 10px 14px;
+  background: var(--bq-surface);
+}
+
+.bcn-kpi-lbl {
+  font-size: 14.5px;
+  color: var(--bq-muted);
+  margin-bottom: 2px;
+}
+
+.bcn-kpi-val {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--bq-ink);
+}
+
+/* Print adjustments */
+.print-page .bcn-slider-bar,
+.print-page .slide-links {
+  display: none !important;
+}
+
+/* Dark-mode smooth inversion for embedded white-background V27 PDF figures */
+html[data-theme="dark"] .bcn-fig-img[data-dark-invert="soft"],
+html[data-theme="dark"] .bcn-fig-panel img[data-dark-invert="soft"] {
+  filter: invert(0.91) hue-rotate(180deg) saturate(1.1) contrast(0.96);
+  mix-blend-mode: lighten;
+}
