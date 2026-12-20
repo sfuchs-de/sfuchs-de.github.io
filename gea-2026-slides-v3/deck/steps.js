@@ -144,8 +144,8 @@
           <li class="${stage < 4 ? "bq-dim" : ""}">
             <strong>Two questions</strong>
             <ol class="bq-enum">
-              <li>When does shipping dependence become vulnerability?</li>
-              <li>How large are disruption losses, and who bears them?</li>
+              <li>What are the economics of maritime disruptions?</li>
+              <li>How large are the vulnerabilities, and who bears the cost?</li>
             </ol>
           </li>
         </ul>
