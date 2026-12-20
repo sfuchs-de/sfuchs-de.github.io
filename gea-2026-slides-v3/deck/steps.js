@@ -159,7 +159,7 @@
           <li class="${stage < 2 ? "bq-dim" : ""}">
             Build a spatial GE model with <span class="c-blue">cargo routing</span> and <span class="c-red">multi-stop fleet supply</span>.
             <ul class="bq-sub">
-              <li>Captures shared fleets, empty backhauls, and trip chaining; yields a first-order decomposition (<strong>Prop.&nbsp;2</strong>).</li>
+              <li>Captures shared fleets, empty backhauls, and trip chaining; yields an exact first-order welfare decomposition.</li>
             </ul>
           </li>
           <li class="${stage < 3 ? "bq-dim" : ""}">
@@ -862,7 +862,7 @@
                 data-tone-direct="is-teal"
                 data-desc-cap="<strong class='c-red'>2. Shipping capacity &amp; port relief:</strong> local, shared-pool, and loop freight surges weighted by <span data-math='\\Xi^S_{m,e}'></span> minus port congestion relief — lifts <span data-math='R^2'></span> to <strong>~77%</strong>."
                 data-tone-cap="is-red"
-                data-desc-tot="<strong class='c-blue'>3. Producer prices (terms of trade):</strong> general-equilibrium wage and factory-gate price shifts — completes Prop.&nbsp;2 at <strong>~97%</strong> <span data-math='R^2'></span>."
+                data-desc-tot="<strong class='c-blue'>3. Producer prices (terms of trade):</strong> general-equilibrium wage and factory-gate price shifts — completes the decomposition at <strong>~97%</strong> <span data-math='R^2'></span>."
                 data-tone-tot="">
             <strong class="c-teal">Term 1 — Direct exposure:</strong> values physical detours at baseline routed traffic <span data-math="\\Xi^X_{m,e}"></span> — the fixed-freight benchmark (only <strong>6%</strong> of cross-lane gaps).
           </div>`
@@ -872,7 +872,7 @@
                 data-tone-direct="is-teal"
                 data-desc-cap="<strong class='c-red'>2. Shipping capacity &amp; port relief:</strong> local, shared-pool, and loop freight surges weighted by <span data-math='\\Xi^S_{m,e}'></span> minus port congestion relief — lifts <span data-math='R^2'></span> to <strong>~77%</strong>."
                 data-tone-cap="is-red"
-                data-desc-tot="<strong class='c-blue'>3. Producer prices (terms of trade):</strong> general-equilibrium wage and factory-gate price shifts — completes Prop.&nbsp;2 at <strong>~97%</strong> <span data-math='R^2'></span>."
+                data-desc-tot="<strong class='c-blue'>3. Producer prices (terms of trade):</strong> general-equilibrium wage and factory-gate price shifts — completes the decomposition at <strong>~97%</strong> <span data-math='R^2'></span>."
                 data-tone-tot="">
             <strong class="c-red">Term 2 — Shipping capacity &amp; port relief:</strong> local, shared-fleet, and loop repricing (<span data-math="\\Xi^S_{m,e}"></span>) multiplies losses <strong>4–6&times;</strong> and reaches zero-exposure countries (<strong>77%</strong> <span data-math="R^2"></span>).
           </div>`
@@ -882,7 +882,7 @@
                 data-tone-direct="is-teal"
                 data-desc-cap="<strong class='c-red'>2. Shipping capacity &amp; port relief:</strong> local, shared-pool, and loop freight surges weighted by <span data-math='\\Xi^S_{m,e}'></span> minus port congestion relief — lifts <span data-math='R^2'></span> to <strong>~77%</strong>."
                 data-tone-cap="is-red"
-                data-desc-tot="<strong class='c-blue'>3. Producer prices (terms of trade):</strong> general-equilibrium wage and factory-gate price shifts — completes Prop.&nbsp;2 at <strong>~97%</strong> <span data-math='R^2'></span>."
+                data-desc-tot="<strong class='c-blue'>3. Producer prices (terms of trade):</strong> general-equilibrium wage and factory-gate price shifts — completes the decomposition at <strong>~97%</strong> <span data-math='R^2'></span>."
                 data-tone-tot="">
             <span class="eq-explain-hint">Hover or click any term</span>
             <strong class="c-blue">Term 3 — Producer prices:</strong> general-equilibrium wage and terms-of-trade shifts complete the exact first-order decomposition (<strong>97%</strong> <span data-math="R^2"></span>).
@@ -895,7 +895,7 @@
       layout: "prose",
       alignTop: true,
       canvas: false,
-      title: "Mechanism (2/2): deriving the welfare decomposition (Prop. 2)",
+      title: "Mechanism (2/2): deriving the first-order welfare decomposition",
       label,
       start,
       end,
@@ -915,7 +915,7 @@
               </ul>
             </li>
             <li class="${stage < 3 ? "bq-dim" : ""}">
-              <strong>Step 3 — Tripartite welfare sufficient statistic (Proposition 2):</strong> substituting Step 2 into Step 1 yields:
+              <strong>Step 3 — Tripartite first-order welfare decomposition:</strong> substituting Step 2 into Step 1 yields:
               <div class="bq-eq-wrap"><div class="bq-eq boxed" data-display="true" data-math="-E_m\\,\\partial_g\\log W_m \\;=\\; ${p1} \\;${p2} \\;${p3}"></div></div>
               ${propExplain}
             </li>
@@ -944,7 +944,7 @@
       slideId: "diagnostic",
       layout: "exhibit",
       canvas: true,
-      title: "Proposition 2 & diagnostic: exposure vs. welfare losses",
+      title: "Welfare decomposition & diagnostic: exposure vs. welfare losses",
       label,
       start,
       end,
@@ -1858,9 +1858,9 @@
     makeV3ModelStep({ key: "12/clearing",    label: "Model · 3. Symmetric clearing",  start: 710, end: 740, print: false, stage: 3 }),
     makeV3ModelStep({ key: "12/calibration", label: "Model · 4. Exact hat algebra",   start: 740, end: 760, print: true,  stage: 4 }),
 
-    makeDiagStep({ key: "13/diag-a",     label: "Prop. 2 · 1. Direct (6%)",        start: 735, end: 758, print: false, revealed: 1 }),
-    makeDiagStep({ key: "13/diag-b",     label: "Prop. 2 · 2. +Capacity (77%)",    start: 758, end: 780, print: false, revealed: 2 }),
-    makeDiagStep({ key: "13/diagnostic", label: "Prop. 2 · 3. Full model (97%)",   start: 780, end: 805, print: true,  revealed: 3 }),
+    makeDiagStep({ key: "13/diag-a",     label: "Diagnostic · 1. Direct (6%)",        start: 735, end: 758, print: false, revealed: 1 }),
+    makeDiagStep({ key: "13/diag-b",     label: "Diagnostic · 2. +Capacity (77%)",    start: 758, end: 780, print: false, revealed: 2 }),
+    makeDiagStep({ key: "13/diagnostic", label: "Diagnostic · 3. Full model (97%)",   start: 780, end: 805, print: true,  revealed: 3 }),
 
     // =======================================================================
     // 3. RED SEA VALIDATION (Slides 14–15 · 13:25 – 15:50 · 5 clicks)
@@ -2025,7 +2025,7 @@
       { isAppendix: true, appendixNum: "A45", slideId: "app_mechanism_sd" }
     ),
     Object.assign(
-      makeMech2Step({ key: "A46/prop2_derivation", label: "Backup A46 · Prop. 2 derivation", start: 0, end: 0, print: false, stage: 5 }),
+      makeMech2Step({ key: "A46/prop2_derivation", label: "Backup A46 · Welfare decomposition", start: 0, end: 0, print: false, stage: 5 }),
       { isAppendix: true, appendixNum: "A46", slideId: "app_prop2_derivation" }
     ),
     {

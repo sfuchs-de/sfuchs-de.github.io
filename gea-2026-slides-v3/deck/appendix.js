@@ -2,7 +2,7 @@
    GEA 2026 Interactive Presentation (v3) — Technical Backup (A0–A47)
    Appends the interactive Technical Backup Index (#A0/backup), all 44 verified
    v22 backup slides (A1–A44), PLUS the 3 interactive v2 deep-dive slides
-   (A45 Mechanism S&D, A46 Prop. 2 derivation, A47 Shapley decomposition)
+   (A45 Mechanism S&D, A46 Welfare decomposition, A47 Shapley decomposition)
    so every streamlined slide remains 1 click away during Q&A.
    ========================================================================== */
 (function () {
@@ -26,8 +26,8 @@
     { num: "A13", id: "ou_tw_blockade",               file: "A13_ou_tw_blockade.webp",               title: "Selective disruption: restrict Taiwan, exempt China",                      ret: "18/taiwan-blockade",  rel: [{ label: "Selective access", key: "A12/v6_gea_selective_impl" }, { label: "8-strait spillovers", key: "A44/v6_taiwan_spillovers_v22" }] },
 
     // Section 1: Measurement & stylized facts (A14–A22)
-    { num: "A14", id: "bk_welfare_terms",             file: "A14_bk_welfare_terms.webp",             title: "Proof: expenditure envelopes and country aggregation",                     ret: "5/framework",         rel: [{ label: "Terms of trade", key: "A15/v6_terms_of_trade" }, { label: "Prop. 2 derivation", key: "A46/prop2_derivation" }] },
-    { num: "A15", id: "v6_terms_of_trade",            file: "A15_v6_terms_of_trade.webp",            title: "Terms of trade: first-order producer-price incidence",                     ret: "5/framework",         rel: [{ label: "PE welfare proof", key: "A14/bk_welfare_terms" }, { label: "Prop. 2 derivation", key: "A46/prop2_derivation" }] },
+    { num: "A14", id: "bk_welfare_terms",             file: "A14_bk_welfare_terms.webp",             title: "Proof: expenditure envelopes and country aggregation",                     ret: "5/framework",         rel: [{ label: "Terms of trade", key: "A15/v6_terms_of_trade" }, { label: "Decomposition proof", key: "A46/prop2_derivation" }] },
+    { num: "A15", id: "v6_terms_of_trade",            file: "A15_v6_terms_of_trade.webp",            title: "Terms of trade: first-order producer-price incidence",                     ret: "5/framework",         rel: [{ label: "PE welfare proof", key: "A14/bk_welfare_terms" }, { label: "Decomposition proof", key: "A46/prop2_derivation" }] },
     { num: "A16", id: "be_data_summary",              file: "A16_be_data_summary.webp",              title: "Registry and schedules: summary statistics",                               ret: "6/flows",             rel: [{ label: "Cargo imputation", key: "A17/be_traffic_imputation" }, { label: "Panjiva fit", key: "A18/be_assignment_validation" }] },
     { num: "A17", id: "be_traffic_imputation",        file: "A17_be_traffic_imputation.webp",        title: "Demand: impute cargo traffic from bilateral trade",                        ret: "6/flows",             rel: [{ label: "Panjiva fit", key: "A18/be_assignment_validation" }, { label: "Data summary", key: "A16/be_data_summary" }] },
     { num: "A18", id: "be_assignment_validation",     file: "A18_be_assignment_validation.webp",     title: "Held-out shipment routes validate the assignment",                         ret: "6/flows",             rel: [{ label: "Cargo imputation", key: "A17/be_traffic_imputation" }] },
@@ -39,13 +39,13 @@
     // Section 2: Model & mechanism (A23–A31)
     { num: "A23", id: "v6_quantitative_setup",        file: "A23_v6_quantitative_setup.webp",        title: "Quantitative model: households and firms",                                 ret: "12/demand",           rel: [{ label: "Full model map", key: "A24/cl_model_map_full" }, { label: "Equilibrium def.", key: "A7/v6_gea_equilibrium_def" }] },
     { num: "A24", id: "cl_model_map_full",            file: "A24_cl_model_map_full.webp",            title: "Spatial equilibrium plus shipping-market clearing",                        ret: "12/clearing",         rel: [{ label: "Two gravity systems", key: "A28/be_two_gravity" }] },
-    { num: "A25", id: "v6_bk_simple_spillovers",      file: "A25_v6_bk_simple_spillovers.webp",      title: "Three-channel transmission on the simple maritime network (Fig. 7)",       ret: "11/endog",            rel: [{ label: "Interactive S&D", key: "A45/mechanism_sd" }, { label: "Prop. 2 derivation", key: "A46/prop2_derivation" }] },
+    { num: "A25", id: "v6_bk_simple_spillovers",      file: "A25_v6_bk_simple_spillovers.webp",      title: "Three-channel transmission on the simple maritime network (Fig. 7)",       ret: "11/endog",            rel: [{ label: "Interactive S&D", key: "A45/mechanism_sd" }, { label: "Decomposition proof", key: "A46/prop2_derivation" }] },
     { num: "A26", id: "v6_fleet_choice_details",      file: "A26_v6_fleet_choice_details.webp",      title: "Multi-stop loop supply: within-leg Fréchet utilization algebra",           ret: "12/supply",           rel: [{ label: "Fleet envelope", key: "A27/v6_supply_envelope" }, { label: "Empty backhauls", key: "A21/be_empty_backhaul" }] },
-    { num: "A27", id: "v6_supply_envelope",           file: "A27_v6_supply_envelope.webp",           title: "The fleet has a first-order envelope too",                                 ret: "12/supply",           rel: [{ label: "Fréchet algebra", key: "A26/v6_fleet_choice_details" }, { label: "Prop. 2 derivation", key: "A46/prop2_derivation" }] },
+    { num: "A27", id: "v6_supply_envelope",           file: "A27_v6_supply_envelope.webp",           title: "The fleet has a first-order envelope too",                                 ret: "12/supply",           rel: [{ label: "Fréchet algebra", key: "A26/v6_fleet_choice_details" }, { label: "Decomposition proof", key: "A46/prop2_derivation" }] },
     { num: "A28", id: "be_two_gravity",               file: "A28_be_two_gravity.webp",               title: "Equilibrium: two symmetric gravity systems",                               ret: "12/clearing",         rel: [{ label: "Hat algebra", key: "A29/v6_hat_algebra" }, { label: "Equilibrium def.", key: "A7/v6_gea_equilibrium_def" }] },
     { num: "A29", id: "v6_hat_algebra",               file: "A29_v6_hat_algebra.webp",               title: "Counterfactual equilibrium in proportional changes",                       ret: "12/calibration",      rel: [{ label: "Computing CF", key: "A10/v6_gea_computing_cf" }, { label: "Parameter table", key: "A32/ou_quant_params" }] },
     { num: "A30", id: "v6_bk_staircase_v22",          file: "A30_v6_bk_staircase_v22.webp",          title: "Shock scope and supply elasticity staircase (v22)",                        ret: "11/endog",            rel: [{ label: "Interactive S&D", key: "A45/mechanism_sd" }, { label: "Shapley decomp", key: "A47/shapley_interactive" }] },
-    { num: "A31", id: "v6_full_welfare_decomposition",file: "A31_v6_full_welfare_decomposition.webp",title: "Proposition 2: tripartite first-order welfare decomposition (v22)",        ret: "13/diagnostic",       rel: [{ label: "Interactive Prop. 2", key: "A46/prop2_derivation" }, { label: "PE welfare proof", key: "A14/bk_welfare_terms" }] },
+    { num: "A31", id: "v6_full_welfare_decomposition",file: "A31_v6_full_welfare_decomposition.webp",title: "Tripartite first-order welfare decomposition proof (v22)",                 ret: "13/diagnostic",       rel: [{ label: "Interactive decomp.", key: "A46/prop2_derivation" }, { label: "PE welfare proof", key: "A14/bk_welfare_terms" }] },
 
     // Section 3: Quantification & Red Sea validation (A32–A37)
     { num: "A32", id: "ou_quant_params",              file: "A32_ou_quant_params.webp",              title: "Counterfactual inputs and parameterization",                               ret: "13/diagnostic",       rel: [{ label: "Calibration inputs", key: "A33/v6_calibration_inputs" }, { label: "Taking model to data", key: "A9/v6_gea_calibration" }] },
@@ -90,9 +90,9 @@
     "12/supply":            [{ label: "Flexible loading (A5)", key: "A5/v6_gea_supply_loading" }, { label: "Recursive loops (A6)", key: "A6/v6_gea_supply_assumptions" }, { label: "Fleet envelope", key: "A27/v6_supply_envelope" }],
     "12/clearing":          [{ label: "Two gravity systems", key: "A28/be_two_gravity" }, { label: "Equilibrium def.", key: "A7/v6_gea_equilibrium_def" }, { label: "Hat algebra", key: "A29/v6_hat_algebra" }],
     "12/calibration":       [{ label: "Hat algebra", key: "A29/v6_hat_algebra" }, { label: "Taking model to data", key: "A9/v6_gea_calibration" }, { label: "Parameter table", key: "A32/ou_quant_params" }],
-    "13/diag-a":            [{ label: "Prop. 2 derivation", key: "A46/prop2_derivation" }, { label: "3-channel S&D", key: "A45/mechanism_sd" }],
-    "13/diag-b":            [{ label: "Prop. 2 derivation", key: "A46/prop2_derivation" }, { label: "3-channel S&D", key: "A45/mechanism_sd" }],
-    "13/diagnostic":        [{ label: "Prop. 2 derivation", key: "A46/prop2_derivation" }, { label: "3-channel S&D", key: "A45/mechanism_sd" }, { label: "Parameter table", key: "A32/ou_quant_params" }],
+    "13/diag-a":            [{ label: "Welfare derivation", key: "A46/prop2_derivation" }, { label: "3-channel S&D", key: "A45/mechanism_sd" }],
+    "13/diag-b":            [{ label: "Welfare derivation", key: "A46/prop2_derivation" }, { label: "3-channel S&D", key: "A45/mechanism_sd" }],
+    "13/diagnostic":        [{ label: "Welfare derivation", key: "A46/prop2_derivation" }, { label: "3-channel S&D", key: "A45/mechanism_sd" }, { label: "Parameter table", key: "A32/ou_quant_params" }],
     "14/rs-obs":            [{ label: "Validation design", key: "A34/be_redsea_setup" }, { label: "Calibration inputs", key: "A33/v6_calibration_inputs" }],
     "14/redsea-vessels":    [{ label: "Validation design", key: "A34/be_redsea_setup" }, { label: "Calibration inputs", key: "A33/v6_calibration_inputs" }],
     "15/rs-sum-1":          [{ label: "ACD J-tests (Table 2)", key: "A36/v6_rs_acd_table_v22" }, { label: "Common intercept & 2024", key: "A37/v6_rs_intercept_v22" }],
@@ -147,7 +147,7 @@
         <div>
           <h3 class="backup-sec-title">0. Interactive deep dives (moved from v2)</h3>
           <ul class="backup-list">
-            ${bRow([["3-channel S&D mechanism (A45)", "A45/mechanism_sd"], ["Prop. 2 derivation (A46)", "A46/prop2_derivation"], ["Shapley decomposition (A47)", "A47/shapley_interactive"]])}
+            ${bRow([["3-channel S&D mechanism (A45)", "A45/mechanism_sd"], ["Welfare derivation (A46)", "A46/prop2_derivation"], ["Shapley decomposition (A47)", "A47/shapley_interactive"]])}
           </ul>
 
           <h3 class="backup-sec-title">1. Measurement &amp; stylized facts</h3>
@@ -163,7 +163,7 @@
             ${bRow([["Model setup (A2)", "A2/v6_gea_setting"], ["Sourcing & obstacles (A3)", "A3/v6_gea_demand_problem"], ["Recursive routing (A4)", "A4/v6_recursive_routing"]])}
             ${bRow([["Flexible loading (A5)", "A5/v6_gea_supply_loading"], ["Recursive loops (A6)", "A6/v6_gea_supply_assumptions"], ["Fréchet algebra (A26)", "A26/v6_fleet_choice_details"], ["Fleet envelope (A27)", "A27/v6_supply_envelope"]])}
             ${bRow([["Equilibrium def. (A7)", "A7/v6_gea_equilibrium_def"], ["Two gravity systems (A28)", "A28/be_two_gravity"], ["Hat algebra (A29)", "A29/v6_hat_algebra"]])}
-            ${bRow([["Freight multiplier (A8)", "A8/v6_gea_mechanism_v22"], ["Scope staircase (A30)", "A30/v6_bk_staircase_v22"], ["4-panel intuition (A25)", "A25/v6_bk_simple_spillovers"], ["Prop. 2 proof (A31)", "A31/v6_full_welfare_decomposition"]])}
+            ${bRow([["Freight multiplier (A8)", "A8/v6_gea_mechanism_v22"], ["Scope staircase (A30)", "A30/v6_bk_staircase_v22"], ["4-panel intuition (A25)", "A25/v6_bk_simple_spillovers"], ["Welfare proof (A31)", "A31/v6_full_welfare_decomposition"]])}
           </ul>
         </div>
 
@@ -235,8 +235,8 @@
 
   // 4. Append the 3 interactive deep-dive backups (A45–A47) streamlined out of the main v3 talk
   const EXTRA_RETS = {
-    "A45/mechanism_sd":        { ret: "11/endog",        rel: [{ label: "Prop. 2 derivation", key: "A46/prop2_derivation" }, { label: "Scope staircase", key: "A30/v6_bk_staircase_v22" }] },
-    "A46/prop2_derivation":    { ret: "13/diagnostic",   rel: [{ label: "3-channel S&D", key: "A45/mechanism_sd" }, { label: "Full Prop. 2 proof", key: "A31/v6_full_welfare_decomposition" }] },
+    "A45/mechanism_sd":        { ret: "11/endog",        rel: [{ label: "Welfare derivation", key: "A46/prop2_derivation" }, { label: "Scope staircase", key: "A30/v6_bk_staircase_v22" }] },
+    "A46/prop2_derivation":    { ret: "13/diagnostic",   rel: [{ label: "3-channel S&D", key: "A45/mechanism_sd" }, { label: "Full welfare proof", key: "A31/v6_full_welfare_decomposition" }] },
     "A47/shapley_interactive": { ret: "17/route-spread", rel: [{ label: "Shapley method", key: "A39/be_channel_method" }, { label: "4-rung ladder", key: "A40/be_chokepoint_ladder" }] },
   };
   (window.V3_INTERACTIVE_BACKUPS || []).forEach((bStep) => {
@@ -251,6 +251,6 @@
 
   if (window.DECK_NOTES) {
     window.DECK_NOTES["A0/backup"] =
-      "Technical backup index (47 slides: A1–A44 v22 backups + A45–A47 interactive Mechanism S&D, Prop. 2 derivation, and Shapley decomposition). Click any entry to jump straight there; press B or 'Return to talk' to come right back.";
+      "Technical backup index (47 slides: A1–A44 v22 backups + A45–A47 interactive Mechanism S&D, Welfare derivation, and Shapley decomposition). Click any entry to jump straight there; press B or 'Return to talk' to come right back.";
   }
 })();

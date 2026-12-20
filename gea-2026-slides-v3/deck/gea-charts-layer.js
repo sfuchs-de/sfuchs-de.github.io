@@ -683,7 +683,7 @@
               [px, py],
               Math.max(r + 4, 8),
               `<b>${pt[6]}</b>Exact GE gap (CN − US): <strong>${fmtSign(pt[3], 4)} pp</strong><br>` +
-                `Direct exposure: ${fmtSign(pt[0], 4)} · +Fleet: ${fmtSign(pt[1], 4)} · Full Prop. 2: <strong>${fmtSign(pt[2], 4)}</strong>`
+                `Direct exposure: ${fmtSign(pt[0], 4)} · +Fleet: ${fmtSign(pt[1], 4)} · Full 1st-order: <strong>${fmtSign(pt[2], 4)}</strong>`
             );
           }
         }
