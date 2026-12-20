@@ -918,11 +918,11 @@
         return `
           <ul class="bq-list deriv">
             <li>
-              <strong>Indivisible fleets &amp; flexible loads:</strong> fixed fleets <span data-math="K_h"></span> (home port <span data-math="n_h"></span>, daily rent <span data-math="\\rho_h"></span>) pick slot load <span data-math="u_{he}"></span> (empty slots save port time &rarr; <span data-math="q_e&gt;0"></span>) and chain closed rotations (Gumbel <span data-math="\\varphi"></span>):
+              <strong>Fixed fleets &amp; flexible loads:</strong> carriers (<span data-math="K_h"></span>, home <span data-math="n_h"></span>) pick slot loads <span data-math="u_{he}"></span> and chain closed rotations:
               <div class="bq-eq compact" data-display="true" data-math="${weightTex}"></div>
             </li>
             <li class="${stage < 2 ? "bq-dim" : ""}">
-              <strong>Recursive loop revenue:</strong> exponentiating the Bellman value yields linear vessel access (arrivals <span data-math="\\mathcal{P}^S_{h,i}"></span>, continuation <span data-math="\\mathcal{Q}^S_{h,j}"></span>) and zero-profit rent <span data-math="\\rho_h(q)"></span>:
+              <strong>Recursive loop revenue:</strong> Bellman access (<span data-math="\\mathcal{P}^S_{h,i}"></span> arrivals, <span data-math="\\mathcal{Q}^S_{h,j}"></span> continuation) pins down daily rent <span data-math="\\rho_h(q)"></span>:
               <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}^S_{h,i} = \\mathbf{1}\\{i=n_h\\} + \\sum_k W_{h,ki}\\mathcal{P}^S_{h,k}, \\quad \\mathcal{Q}^S_{h,j} = \\mathbf{1}\\{j=n_h\\} + \\sum_k W_{h,jk}\\mathcal{Q}^S_{h,k}, \\quad \\mathcal{Q}^S_{h,n_h}-1 = \\bar\\Psi_h."></div>
             </li>
             <li class="${stage < 3 ? "bq-dim" : ""}">
