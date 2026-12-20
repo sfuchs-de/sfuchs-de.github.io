@@ -1,27 +1,60 @@
 /* ==========================================================================
-   BQDeck — Reusable Academic Presentation Controller
-   Drives stepped slides, KaTeX math rendering, persistent Canvas state,
-   URL hash deep links (#5/suez-closure), keyboard shortcuts, inline notes,
-   synchronized presenter window, and ?print=1 static PDF export.
+   BQDeck — General-Purpose Dual-Theme Academic Presentation Controller
+   Drives stepped slides, adaptive Light/Dark themes (T hotkey / ?theme=),
+   offline KaTeX math with theme-aware semantic color macros, persistent
+   HTML5 Canvas, URL hash deep links, dynamic appendix navigation, inline
+   notes, synchronized presenter window, touch swipe, and ?print=1 PDF export.
    ========================================================================== */
 (function () {
   const LOGICAL_W = 1600;
   const LOGICAL_H = 900;
 
+  const KATEX_MACROS = {
+    "\\cblue": "\\htmlClass{c-blue}{#1}",
+    "\\cred": "\\htmlClass{c-red}{#1}",
+    "\\cteal": "\\htmlClass{c-teal}{#1}",
+    "\\camber": "\\htmlClass{c-amber}{#1}",
+    "\\cmuted": "\\htmlClass{c-muted}{#1}",
+    "\\cdim": "\\htmlClass{c-dim}{#1}",
+  };
+
+  // Transparently upgrade canonical Beamer BQ hex colors in TeX to theme-adaptive CSS classes
+  function normalizeTexColors(tex) {
+    return String(tex)
+      .replace(/\\textcolor\{#3333[bB]3\}/g, "\\cblue")
+      .replace(/\\textcolor\{#[bB]22[cC]2[cC]\}/g, "\\cred")
+      .replace(/\\textcolor\{#007[aA]72\}/g, "\\cteal")
+      .replace(/\\textcolor\{#[bB]45309\}/g, "\\camber");
+  }
+
   function renderMathIn(root) {
     if (!window.katex || !root) return;
     root.querySelectorAll("[data-math]").forEach((el) => {
-      const tex = el.getAttribute("data-math");
+      const rawTex = el.getAttribute("data-math");
+      const tex = normalizeTexColors(rawTex);
       const displayMode = el.getAttribute("data-display") === "true";
+      el.style.fontSize = "";
       try {
         window.katex.render(tex, el, {
           displayMode,
           throwOnError: false,
           strict: false,
           trust: true,
+          macros: { ...KATEX_MACROS },
         });
-      } catch (err) {
-        el.textContent = tex;
+        // Auto-shrink display equations ONLY if they would overflow their container
+        if (displayMode) {
+          const box = el.classList.contains("boxed") && el.parentElement ? el.parentElement : el;
+          const avail = box.clientWidth;
+          const needed = el.scrollWidth;
+          if (avail > 0 && needed > avail + 3) {
+            const curFont = parseFloat(window.getComputedStyle(el).fontSize) || 26;
+            const scaled = Math.max(16.5, curFont * (avail / needed) * 0.985);
+            el.style.fontSize = scaled.toFixed(2) + "px";
+          }
+        }
+      } catch {
+        el.textContent = rawTex;
       }
     });
   }
@@ -38,6 +71,37 @@
     return 0;
   }
 
+  function themeStorageKey(deckId) {
+    return "bq-atlas-theme::" + (deckId || "default");
+  }
+
+  function resolveInitialTheme(config, params, isPrint) {
+    const q = (params.get("theme") || "").toLowerCase();
+    if (q === "light" || q === "dark") return q;
+    if (!isPrint) {
+      try {
+        const saved = localStorage.getItem(themeStorageKey(config.id));
+        if (saved === "light" || saved === "dark") return saved;
+      } catch {}
+    }
+    const cfg = (config.theme || "light").toLowerCase();
+    if (cfg === "dark" || cfg === "light") return cfg;
+    if (cfg === "system") {
+      return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+    }
+    return "light";
+  }
+
+  function setDocumentTheme(themeName) {
+    const t = themeName === "dark" ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) meta.setAttribute("content", t);
+    return t;
+  }
+
   function init() {
     const config = window.DECK_CONFIG || {};
     const steps = window.DECK_STEPS || [];
@@ -45,7 +109,9 @@
     if (!steps.length) return;
 
     const params = new URLSearchParams(window.location.search);
+    const isPrint = params.get("print") === "1";
     const initialIdx = findStepIndex(steps, window.location.hash);
+    let currentTheme = setDocumentTheme(resolveInitialTheme(config, params, isPrint));
 
     // 1. Presenter Window Mode (?presenter=1)
     if (params.get("presenter") === "1") {
@@ -53,6 +119,8 @@
         steps,
         config,
         initialIndex: initialIdx,
+        initialTheme: currentTheme,
+        setDocumentTheme,
       });
       return;
     }
@@ -78,6 +146,8 @@
     const inlineNotesBody = document.getElementById("inlineNotesBody");
     const notesBtn = document.getElementById("notesBtn");
     const motionBtn = document.getElementById("motionBtn");
+    const themeBtn = document.getElementById("themeBtn");
+    const backupBtn = document.getElementById("backupBtn");
 
     document.title = config.title || "Academic Presentation";
     const dlgTitle = document.getElementById("dlgDeckTitle");
@@ -85,32 +155,75 @@
     if (dlgTitle) dlgTitle.textContent = config.title || "Presentation";
     if (dlgMeta) dlgMeta.textContent = config.eyebrow || "";
 
-    const stage = window.BQCanvasStage.createStage(canvasEl, tooltipEl, layer);
+    const stage = window.BQCanvasStage.createStage(canvasEl, tooltipEl, layer, {
+      theme: currentTheme,
+    });
 
-    // Shared interactive deck state (e.g. vessel speed slider, active counterfactual rung)
     const interactiveState = { ...(config.initialInteractive || {}) };
+    const activeViewByStep = {};
+    const initialViewParam = (params.get("view") || "").trim();
 
-    // 2. Static Print / PDF Export Mode (?print=1)
-    if (params.get("print") === "1") {
+    function getActiveView(step, overrideId) {
+      if (!step || !Array.isArray(step.views) || !step.views.length) return null;
+      const wanted = overrideId || activeViewByStep[step.key] || step.defaultView;
+      if (wanted) {
+        const hit = step.views.find((v) => v.id === wanted);
+        if (hit) return hit;
+      }
+      return step.views[0];
+    }
+
+    // Compute authentic Beamer logical slide numbers:
+    //   - Title / agenda / noNumber steps have no visible slide number
+    //   - Stepped reveals sharing the same slideId keep the same logical number
+    const logicalNums = new Array(steps.length).fill("");
+    let logicalCounter = 0;
+    const seenSlideIds = new Map();
+    steps.forEach((s, i) => {
+      if (s.isAppendix) {
+        logicalNums[i] = s.appendixNum || s.key.split("/")[0];
+      } else if (s.noNumber || s.layout === "title" || s.layout === "agenda") {
+        logicalNums[i] = "";
+      } else if (s.slideId && seenSlideIds.has(s.slideId)) {
+        logicalNums[i] = String(seenSlideIds.get(s.slideId));
+      } else {
+        logicalCounter += 1;
+        if (s.slideId) seenSlideIds.set(s.slideId, logicalCounter);
+        logicalNums[i] = String(logicalCounter);
+      }
+    });
+
+    // 2. Static Print / PDF Export Mode (?print=1 [&theme=dark] [&appendix=1])
+    if (isPrint) {
       document.body.classList.add("print-mode");
+      const includeAppendix = params.get("appendix") === "1";
       const printRoot = document.getElementById("printDeck");
       printRoot.innerHTML = "";
-      const printSteps = steps.filter((s) => s.print !== false);
+      const printSteps = steps.filter((s) => {
+        if (s.isAppendix && !includeAppendix) return false;
+        return s.print !== false;
+      });
       printSteps.forEach((step, idx) => {
         const page = document.createElement("section");
         page.className = "print-page bq-stage";
         page.dataset.layout = step.layout || "prose";
         page.dataset.canvas = step.canvas ? "visible" : "hidden";
 
+        const mainView = getActiveView(step);
         const mergedState = {
           ...interactiveState,
           ...(step.resetInteractive || {}),
           ...(step.state || {}),
+          ...(mainView && mainView.state ? mainView.state : {}),
+          activeViewId: mainView ? mainView.id : null,
+          activeView: mainView,
           stepKey: step.key,
+          theme: currentTheme,
+          isDark: currentTheme === "dark",
         };
         let canvasImgHtml = "";
         if (step.canvas) {
-          const dataUrl = stage.snapshotForState(mergedState);
+          const dataUrl = stage.snapshotForState(mergedState, { theme: currentTheme });
           canvasImgHtml = `<img class="print-canvas-img" src="${dataUrl}" alt="">`;
         }
 
@@ -119,24 +232,29 @@
             ? step.renderCopy(mergedState, { isPrint: true })
             : step.copy || "";
         const headHtml =
-          typeof step.renderMapHeading === "function"
+          (mainView && mainView.mapHeading) ||
+          (typeof step.renderMapHeading === "function"
             ? step.renderMapHeading(mergedState)
-            : step.mapHeading || "";
+            : step.mapHeading || "");
         const legendHtml =
-          typeof step.renderLegend === "function"
+          (mainView && mainView.legend) ||
+          (typeof step.renderLegend === "function"
             ? step.renderLegend(mergedState)
-            : step.legend || "";
+            : step.legend || "");
+
+        const hideHeader = step.layout === "title" || step.layout === "appendix";
+        const origIdx = steps.indexOf(step);
+        const numText = logicalNums[origIdx] || "";
 
         page.innerHTML = `
           ${canvasImgHtml}
-          ${step.layout !== "title" ? `<header class="slide-header"><h1 class="slide-title">${step.title || ""}</h1>${step.subtitle ? `<p class="slide-subtitle">${step.subtitle}</p>` : ""}</header>` : ""}
-          <section class="slide-copy">${copyHtml}</section>
+          ${!hideHeader ? `<header class="slide-header"><h1 class="slide-title">${step.title || ""}</h1>${step.subtitle ? `<p class="slide-subtitle">${step.subtitle}</p>` : ""}</header>` : ""}
+          <section class="slide-copy${step.alignTop ? " is-top" : ""}">${copyHtml}</section>
           ${headHtml ? `<div class="map-heading">${headHtml}</div>` : ""}
           ${legendHtml ? `<div class="map-legend">${legendHtml}</div>` : ""}
           <footer class="bq-footer">
             <div class="bq-footer-left">
-              <span class="print-slide-num">${idx + 1} / ${printSteps.length}</span>
-              ${step.label ? `<span class="bq-step-label">${step.label}</span>` : ""}
+              ${numText ? `<span class="print-slide-num">${numText}</span>` : ""}
             </div>
           </footer>
         `;
@@ -151,12 +269,43 @@
     let stepIndex = initialIdx;
     let lastMainStepIndex = steps[initialIdx] && !steps[initialIdx].isAppendix ? initialIdx : 0;
     const mainStepsCount = steps.filter((s) => !s.isAppendix).length || steps.length;
-    let motionPaused = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const appendixSteps = steps.filter((s) => s.isAppendix);
+    const firstAppendixIdx = steps.findIndex((s) => s.isAppendix);
+    const hasAppendix = firstAppendixIdx >= 0;
+    const appendixRangeLabel = hasAppendix
+      ? (() => {
+          const firstTag = appendixSteps[0].appendixNum || appendixSteps[0].key.split("/")[0];
+          const lastTag =
+            appendixSteps[appendixSteps.length - 1].appendixNum ||
+            appendixSteps[appendixSteps.length - 1].key.split("/")[0];
+          return firstTag === lastTag
+            ? `Technical Backup (${firstTag})`
+            : `Technical Backup (${firstTag}–${lastTag})`;
+        })()
+      : "";
+
+    if (backupBtn && !hasAppendix) {
+      backupBtn.hidden = true;
+    }
+
+    let motionPaused =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let elapsedSec = 0;
     let clockRunning = false;
     let clockTimer = null;
 
-    // Fit 1600x900 stage crisply into any screen/projector
+    function syncMotionButton() {
+      if (!motionBtn) return;
+      motionBtn.textContent = motionPaused ? "Resume motion" : "Pause motion";
+      motionBtn.classList.toggle("active", motionPaused);
+    }
+
+    function syncThemeButton() {
+      if (!themeBtn) return;
+      themeBtn.textContent = currentTheme === "dark" ? "Light" : "Dark";
+      themeBtn.title = `Switch to ${currentTheme === "dark" ? "light" : "dark"} theme (T)`;
+    }
+
     function fitStage() {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
@@ -169,7 +318,6 @@
     document.addEventListener("fullscreenchange", fitStage);
     fitStage();
 
-    // Build Contents / Outline Dialog (with clean Appendix section divider)
     function renderContents() {
       if (!contentsList) return;
       let sawAppendix = false;
@@ -178,11 +326,11 @@
           let divider = "";
           if (s.isAppendix && !sawAppendix) {
             sawAppendix = true;
-            divider = `<div class="toc-divider">Technical Backup (Appendix A0–A44)</div>`;
+            divider = `<div class="toc-divider">${appendixRangeLabel}</div>`;
           }
           const timing =
             !s.isAppendix && s.start != null ? window.BQPresenter.formatTime(s.start) : "";
-          const badge = s.isAppendix ? (s.appendixNum || s.key.split("/")[0]) : i + 1;
+          const badge = s.isAppendix ? s.appendixNum || s.key.split("/")[0] : i + 1;
           const label = s.label ? `${s.title} — ${s.label}` : s.title || s.key;
           return `${divider}<button class="toc-item ${i === stepIndex ? "current" : ""}" data-jump="${i}">
             <span class="toc-num">${badge}</span>
@@ -199,10 +347,15 @@
       });
     }
 
-    // Presenter sync host
     const presenter = window.BQPresenter.connectHost({
       deckId: config.id || "default",
-      getState: () => ({ stepIndex, elapsedSec, running: clockRunning }),
+      getState: () => ({
+        stepIndex,
+        elapsedSec,
+        running: clockRunning,
+        theme: currentTheme,
+        mainStepsCount,
+      }),
       onCommand: (cmd) => {
         if (cmd === "next") goTo(stepIndex + 1);
         else if (cmd === "prev") goTo(stepIndex - 1);
@@ -210,6 +363,7 @@
         else if (cmd === "last") goTo(steps.length - 1);
         else if (cmd === "clock") toggleClock();
         else if (cmd === "resetClock") resetClock();
+        else if (cmd === "theme") toggleTheme();
       },
     });
 
@@ -232,37 +386,122 @@
       presenter.send();
     }
 
+    function toggleTheme(explicit) {
+      const next = explicit || (currentTheme === "dark" ? "light" : "dark");
+      currentTheme = setDocumentTheme(next);
+      try {
+        localStorage.setItem(themeStorageKey(config.id), currentTheme);
+      } catch {}
+      syncThemeButton();
+      stage.setTheme(currentTheme);
+      refreshInteractiveView({ immediateCamera: true });
+      presenter.send();
+    }
+
     function currentMergedState(step) {
-      return { ...interactiveState, ...(step.state || {}), stepKey: step.key };
+      const view = getActiveView(step);
+      return {
+        ...interactiveState,
+        ...(step.state || {}),
+        ...(view && view.state ? view.state : {}),
+        activeViewId: view ? view.id : null,
+        activeView: view,
+        stepKey: step.key,
+        theme: currentTheme,
+        isDark: currentTheme === "dark",
+      };
+    }
+
+    function renderViewsHtml(step, merged) {
+      if (!step.views || step.views.length < 2) return "";
+      const activeId = merged.activeViewId;
+      const label = step.viewsLabel || "Views:";
+      const btns = step.views
+        .map((v, i) => {
+          const isAct = v.id === activeId;
+          const accent = v.accent ? ` is-${v.accent}` : "";
+          const bCls = v.backup ? " is-backup" : "";
+          return `<button class="ctrl-btn${bCls}${isAct ? " active" + accent : ""}" data-bq-view="${v.id}" title="Press ${i + 1}">${v.label}</button>`;
+        })
+        .join("");
+      return `
+        <div class="ctrl-card ctrl-views">
+          <span class="ctrl-label">${label}</span>
+          <span class="ctrl-group">${btns}</span>
+        </div>
+      `;
+    }
+
+    function bindViewsControls(root) {
+      if (!root) return;
+      root.querySelectorAll("[data-bq-view]").forEach((btn) => {
+        btn.onclick = () => setView(btn.dataset.bqView);
+      });
     }
 
     function refreshInteractiveView({ immediateCamera = true } = {}) {
       const step = steps[stepIndex];
       const merged = currentMergedState(step);
+      const view = merged.activeView;
       stage.setState(merged, { immediate: immediateCamera });
 
+      titleEl.textContent = (view && view.title) || step.title || "";
+      const subText = (view && view.subtitle != null ? view.subtitle : step.subtitle) || "";
+      subtitleEl.textContent = subText;
+      subtitleEl.style.display = subText ? "block" : "none";
+
       if (typeof step.renderCopy === "function") {
-        copyEl.innerHTML = step.renderCopy(merged, {
-          updateInteractive,
-          goToKey,
-        });
+        copyEl.innerHTML = step.renderCopy(merged, { updateInteractive, goToKey, setView });
         renderMathIn(copyEl);
         if (typeof step.bindCopy === "function") {
-          step.bindCopy(copyEl, merged, { updateInteractive, goToKey });
+          step.bindCopy(copyEl, merged, { updateInteractive, goToKey, setView });
         }
       }
-      if (typeof step.renderMapHeading === "function") {
-        mapHeadEl.innerHTML = step.renderMapHeading(merged);
+      if (mapHeadEl) {
+        if (view && typeof view.renderMapHeading === "function") {
+          mapHeadEl.innerHTML = view.renderMapHeading(merged);
+        } else if (view && view.mapHeading != null) {
+          mapHeadEl.innerHTML = view.mapHeading;
+        } else if (typeof step.renderMapHeading === "function") {
+          mapHeadEl.innerHTML = step.renderMapHeading(merged);
+        } else {
+          mapHeadEl.innerHTML = step.mapHeading || "";
+        }
       }
-      if (typeof step.renderLegend === "function") {
-        mapLegendEl.innerHTML = step.renderLegend(merged);
+      if (mapLegendEl) {
+        if (view && typeof view.renderLegend === "function") {
+          mapLegendEl.innerHTML = view.renderLegend(merged);
+        } else if (view && view.legend != null) {
+          mapLegendEl.innerHTML = view.legend;
+        } else if (typeof step.renderLegend === "function") {
+          mapLegendEl.innerHTML = step.renderLegend(merged);
+        } else {
+          mapLegendEl.innerHTML = step.legend || "";
+        }
       }
-      if (typeof step.renderControls === "function") {
-        mapCtrlEl.innerHTML = step.renderControls(merged);
+      if (mapCtrlEl) {
+        const customCtrl =
+          typeof step.renderControls === "function"
+            ? step.renderControls(merged)
+            : step.controls || "";
+        mapCtrlEl.innerHTML = renderViewsHtml(step, merged) + customCtrl;
+        bindViewsControls(mapCtrlEl);
         if (typeof step.bindControls === "function") {
-          step.bindControls(mapCtrlEl, merged, { updateInteractive, goToKey });
+          step.bindControls(mapCtrlEl, merged, { updateInteractive, goToKey, setView });
         }
       }
+    }
+
+    function setView(viewId, { animateCamera = true } = {}) {
+      const step = steps[stepIndex];
+      if (!step || !Array.isArray(step.views) || !step.views.length) return;
+      const target =
+        !viewId || viewId === "main"
+          ? step.views[0]
+          : step.views.find((v) => v.id === viewId);
+      if (!target) return;
+      activeViewByStep[step.key] = target.id;
+      refreshInteractiveView({ immediateCamera: !animateCamera });
     }
 
     function updateInteractive(patch, opts = {}) {
@@ -273,6 +512,17 @@
     function goToKey(key) {
       const idx = findStepIndex(steps, key);
       goTo(idx);
+    }
+
+    stage.setActions({ setView, updateInteractive, goToKey });
+
+    function toggleBackup() {
+      if (!hasAppendix) return;
+      if (steps[stepIndex] && steps[stepIndex].isAppendix) {
+        goTo(lastMainStepIndex);
+      } else {
+        goTo(firstAppendixIdx);
+      }
     }
 
     function goTo(nextIdx, { immediate = false } = {}) {
@@ -287,23 +537,32 @@
         lastMainStepIndex = stepIndex;
       }
 
-      // Allow step-level reset of interactive defaults if specified
       if (step.resetInteractive) {
         Object.assign(interactiveState, step.resetInteractive);
       }
+      if (step.views && step.views.length) {
+        if (immediate && initialViewParam && step.views.some((v) => v.id === initialViewParam)) {
+          activeViewByStep[step.key] = initialViewParam;
+        } else if (!step.preserveView) {
+          activeViewByStep[step.key] = step.defaultView || step.views[0].id;
+        }
+      }
 
       const merged = currentMergedState(step);
+      const view = merged.activeView;
       if (immediate) presEl.classList.add("no-transition");
       presEl.dataset.layout = step.layout || "prose";
       presEl.dataset.canvas = step.canvas ? "visible" : "hidden";
+      copyEl.classList.toggle("is-top", !!step.alignTop);
       if (immediate) {
         void presEl.offsetWidth;
         presEl.classList.remove("no-transition");
       }
 
-      titleEl.textContent = step.title || "";
-      subtitleEl.textContent = step.subtitle || "";
-      subtitleEl.style.display = step.subtitle ? "block" : "none";
+      titleEl.textContent = (view && view.title) || step.title || "";
+      const subText = (view && view.subtitle != null ? view.subtitle : step.subtitle) || "";
+      subtitleEl.textContent = subText;
+      subtitleEl.style.display = subText ? "block" : "none";
 
       const sameGroup = prevStep && prevStep.slideId && prevStep.slideId === step.slideId;
       if (!sameGroup && !immediate && !motionPaused) {
@@ -318,26 +577,24 @@
 
       stage.setState(merged, { immediate });
 
-      // Update footer & progress (main talk counts 1..N; appendix shows A0..A44)
+      // Authentic Beamer bare slide number (empty on title & agenda frames)
+      slideNumEl.textContent = logicalNums[stepIndex] || "";
       if (step.isAppendix) {
-        slideNumEl.textContent = `Appendix · ${step.appendixNum || step.key.split("/")[0]}`;
         progressEl.style.width = "100%";
       } else {
-        slideNumEl.textContent = `${stepIndex + 1} / ${mainStepsCount}`;
         progressEl.style.width = `${((stepIndex + 1) / mainStepsCount) * 100}%`;
       }
       stepLabelEl.textContent = step.label || "";
-      prevBtn.disabled = stepIndex === 0;
-      nextBtn.disabled = stepIndex === steps.length - 1;
-      const bBtn = document.getElementById("backupBtn");
-      if (bBtn) bBtn.classList.toggle("active", !!step.isAppendix);
+      if (prevBtn) prevBtn.disabled = stepIndex === 0;
+      if (nextBtn) nextBtn.disabled = stepIndex === steps.length - 1;
+      if (backupBtn) backupBtn.classList.toggle("active", !!step.isAppendix);
 
-      // Update inline notes drawer
-      inlineNotesBody.innerHTML = window.BQNotes.renderHtml(
-        window.BQNotes.getNote(config.id || "default", step)
-      );
+      if (inlineNotesBody) {
+        inlineNotesBody.innerHTML = window.BQNotes.renderHtml(
+          window.BQNotes.getNote(config.id || "default", step)
+        );
+      }
 
-      // Update URL hash cleanly
       try {
         if (window.location.hash !== "#" + step.key) {
           history.replaceState(null, "", "#" + step.key);
@@ -349,35 +606,55 @@
     }
 
     function applyCopyAndWidgets(step, merged) {
+      const view = merged.activeView;
       copyEl.innerHTML =
         typeof step.renderCopy === "function"
-          ? step.renderCopy(merged, { updateInteractive, goToKey })
+          ? step.renderCopy(merged, { updateInteractive, goToKey, setView })
           : step.copy || "";
       renderMathIn(copyEl);
       if (typeof step.bindCopy === "function") {
-        step.bindCopy(copyEl, merged, { updateInteractive, goToKey });
+        step.bindCopy(copyEl, merged, { updateInteractive, goToKey, setView });
       }
 
-      mapHeadEl.innerHTML =
-        typeof step.renderMapHeading === "function"
-          ? step.renderMapHeading(merged)
-          : step.mapHeading || "";
+      if (mapHeadEl) {
+        if (view && typeof view.renderMapHeading === "function") {
+          mapHeadEl.innerHTML = view.renderMapHeading(merged);
+        } else if (view && view.mapHeading != null) {
+          mapHeadEl.innerHTML = view.mapHeading;
+        } else if (typeof step.renderMapHeading === "function") {
+          mapHeadEl.innerHTML = step.renderMapHeading(merged);
+        } else {
+          mapHeadEl.innerHTML = step.mapHeading || "";
+        }
+      }
 
-      mapLegendEl.innerHTML =
-        typeof step.renderLegend === "function"
-          ? step.renderLegend(merged)
-          : step.legend || "";
+      if (mapLegendEl) {
+        if (view && typeof view.renderLegend === "function") {
+          mapLegendEl.innerHTML = view.renderLegend(merged);
+        } else if (view && view.legend != null) {
+          mapLegendEl.innerHTML = view.legend;
+        } else if (typeof step.renderLegend === "function") {
+          mapLegendEl.innerHTML = step.renderLegend(merged);
+        } else {
+          mapLegendEl.innerHTML = step.legend || "";
+        }
+      }
 
-      mapCtrlEl.innerHTML =
-        typeof step.renderControls === "function"
-          ? step.renderControls(merged)
-          : step.controls || "";
-      if (typeof step.bindControls === "function") {
-        step.bindControls(mapCtrlEl, merged, { updateInteractive, goToKey });
+      if (mapCtrlEl) {
+        const customCtrl =
+          typeof step.renderControls === "function"
+            ? step.renderControls(merged)
+            : step.controls || "";
+        mapCtrlEl.innerHTML = renderViewsHtml(step, merged) + customCtrl;
+        bindViewsControls(mapCtrlEl);
+        if (typeof step.bindControls === "function") {
+          step.bindControls(mapCtrlEl, merged, { updateInteractive, goToKey, setView });
+        }
       }
 
       if (slideLinksEl) {
-        const links = typeof step.renderLinks === "function" ? step.renderLinks(merged) : step.links || [];
+        const links =
+          typeof step.renderLinks === "function" ? step.renderLinks(merged) : step.links || [];
         if (links && links.length) {
           slideLinksEl.innerHTML = links
             .map((lk) => {
@@ -393,7 +670,11 @@
           slideLinksEl.querySelectorAll("[data-return-talk]").forEach((btn) => {
             btn.onclick = () => {
               const fb = btn.dataset.fallback;
-              if (lastMainStepIndex >= 0 && steps[lastMainStepIndex] && !steps[lastMainStepIndex].isAppendix) {
+              if (
+                lastMainStepIndex >= 0 &&
+                steps[lastMainStepIndex] &&
+                !steps[lastMainStepIndex].isAppendix
+              ) {
                 goTo(lastMainStepIndex);
               } else if (fb) {
                 goToKey(fb);
@@ -409,42 +690,50 @@
     }
 
     // Wire UI buttons
-    prevBtn.onclick = () => goTo(stepIndex - 1);
-    nextBtn.onclick = () => goTo(stepIndex + 1);
-    document.getElementById("contentsBtn").onclick = () => {
-      renderContents();
-      contentsDlg.showModal();
-    };
-    const backupBtn = document.getElementById("backupBtn");
-    if (backupBtn) {
-      backupBtn.onclick = () => {
-        if (steps[stepIndex] && steps[stepIndex].isAppendix) {
-          goTo(lastMainStepIndex);
-        } else {
-          goToKey("A0/backup");
-        }
+    if (prevBtn) prevBtn.onclick = () => goTo(stepIndex - 1);
+    if (nextBtn) nextBtn.onclick = () => goTo(stepIndex + 1);
+    const contentsBtn = document.getElementById("contentsBtn");
+    if (contentsBtn && contentsDlg) {
+      contentsBtn.onclick = () => {
+        renderContents();
+        contentsDlg.showModal();
       };
     }
-    document.getElementById("closeContentsBtn").onclick = () => contentsDlg.close();
-    notesBtn.onclick = () => {
-      notesDrawer.classList.toggle("open");
-      notesBtn.classList.toggle("active", notesDrawer.classList.contains("open"));
-    };
-    document.getElementById("closeNotesBtn").onclick = () => {
-      notesDrawer.classList.remove("open");
-      notesBtn.classList.remove("active", false);
-    };
-    document.getElementById("presenterBtn").onclick = () => presenter.open();
-    document.getElementById("fullscreenBtn").onclick = () => {
-      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
-      else document.exitFullscreen().catch(() => {});
-    };
-    motionBtn.onclick = () => {
-      motionPaused = !motionPaused;
-      stage.setMotionPaused(motionPaused);
-      motionBtn.textContent = motionPaused ? "Resume motion" : "Pause motion";
-      motionBtn.classList.toggle("active", motionPaused);
-    };
+    const closeContentsBtn = document.getElementById("closeContentsBtn");
+    if (closeContentsBtn && contentsDlg) {
+      closeContentsBtn.onclick = () => contentsDlg.close();
+    }
+    if (backupBtn) backupBtn.onclick = toggleBackup;
+    if (themeBtn) themeBtn.onclick = () => toggleTheme();
+    if (notesBtn && notesDrawer) {
+      notesBtn.onclick = () => {
+        notesDrawer.classList.toggle("open");
+        notesBtn.classList.toggle("active", notesDrawer.classList.contains("open"));
+      };
+    }
+    const closeNotesBtn = document.getElementById("closeNotesBtn");
+    if (closeNotesBtn && notesDrawer && notesBtn) {
+      closeNotesBtn.onclick = () => {
+        notesDrawer.classList.remove("open");
+        notesBtn.classList.remove("active");
+      };
+    }
+    const presenterBtn = document.getElementById("presenterBtn");
+    if (presenterBtn) presenterBtn.onclick = () => presenter.open();
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
+    if (fullscreenBtn) {
+      fullscreenBtn.onclick = () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+        else document.exitFullscreen().catch(() => {});
+      };
+    }
+    if (motionBtn) {
+      motionBtn.onclick = () => {
+        motionPaused = !motionPaused;
+        stage.setMotionPaused(motionPaused);
+        syncMotionButton();
+      };
+    }
 
     // Keyboard controls
     window.addEventListener("keydown", (ev) => {
@@ -453,11 +742,11 @@
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
 
       if (ev.key === "ArrowRight" || ev.key === "PageDown" || ev.key === " ") {
-        if (contentsDlg.open) return;
+        if (contentsDlg && contentsDlg.open) return;
         ev.preventDefault();
         goTo(stepIndex + 1);
       } else if (ev.key === "ArrowLeft" || ev.key === "PageUp") {
-        if (contentsDlg.open) return;
+        if (contentsDlg && contentsDlg.open) return;
         ev.preventDefault();
         goTo(stepIndex - 1);
       } else if (ev.key === "Home") {
@@ -467,6 +756,7 @@
         ev.preventDefault();
         goTo(steps.length - 1);
       } else if (ev.key === "o" || ev.key === "O") {
+        if (!contentsDlg) return;
         ev.preventDefault();
         if (contentsDlg.open) contentsDlg.close();
         else {
@@ -474,32 +764,83 @@
           contentsDlg.showModal();
         }
       } else if (ev.key === "b" || ev.key === "B") {
+        if (!hasAppendix) return;
         ev.preventDefault();
-        if (steps[stepIndex] && steps[stepIndex].isAppendix) goTo(lastMainStepIndex);
-        else goToKey("A0/backup");
+        toggleBackup();
+      } else if (ev.key === "t" || ev.key === "T") {
+        ev.preventDefault();
+        toggleTheme();
       } else if (ev.key === "n" || ev.key === "N") {
+        if (!notesBtn) return;
         ev.preventDefault();
         notesBtn.click();
       } else if (ev.key === "p" || ev.key === "P") {
         ev.preventDefault();
         presenter.open();
       } else if (ev.key === "f" || ev.key === "F") {
+        if (!fullscreenBtn) return;
         ev.preventDefault();
-        document.getElementById("fullscreenBtn").click();
+        fullscreenBtn.click();
       } else if (ev.key === "m" || ev.key === "M") {
+        if (!motionBtn) return;
         ev.preventDefault();
         motionBtn.click();
+      } else if (ev.key >= "1" && ev.key <= "9") {
+        const curStep = steps[stepIndex];
+        const vIdx = parseInt(ev.key, 10) - 1;
+        if (curStep && curStep.views && curStep.views[vIdx]) {
+          ev.preventDefault();
+          setView(curStep.views[vIdx].id);
+        }
+      } else if (ev.key === "0" || ev.key === "Escape") {
+        const curStep = steps[stepIndex];
+        if (curStep && curStep.views && curStep.views.length > 1 && !(contentsDlg && contentsDlg.open)) {
+          setView(curStep.views[0].id);
+        }
       }
     });
+
+    // Touch swipe support (ignores range sliders / interactive inputs)
+    let touchStartX = null;
+    let touchStartY = null;
+    presEl.addEventListener(
+      "touchstart",
+      (ev) => {
+        if (ev.touches.length !== 1) return;
+        const tag = ev.target && ev.target.tagName;
+        if (tag === "INPUT" || tag === "BUTTON" || tag === "SELECT") return;
+        touchStartX = ev.touches[0].clientX;
+        touchStartY = ev.touches[0].clientY;
+      },
+      { passive: true }
+    );
+    presEl.addEventListener(
+      "touchend",
+      (ev) => {
+        if (touchStartX === null || ev.changedTouches.length !== 1) return;
+        const dx = ev.changedTouches[0].clientX - touchStartX;
+        const dy = ev.changedTouches[0].clientY - touchStartY;
+        touchStartX = null;
+        touchStartY = null;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          goTo(stepIndex + (dx < 0 ? 1 : -1));
+        }
+      },
+      { passive: true }
+    );
 
     window.addEventListener("hashchange", () => {
       const idx = findStepIndex(steps, window.location.hash);
       if (idx !== stepIndex) goTo(idx);
     });
 
+    syncMotionButton();
+    syncThemeButton();
     stage.setMotionPaused(motionPaused);
     stage.start();
     goTo(initialIdx, { immediate: true });
+    const initView = params.get("view");
+    if (initView) setView(initView);
     window.__BQ_READY = true;
   }
 

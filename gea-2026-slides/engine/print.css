@@ -1,5 +1,6 @@
 /* ==========================================================================
    Static 16:9 Conference PDF Export (@media print & ?print=1 mode)
+   Respects active theme (light or dark via ?print=1&theme=dark).
    ========================================================================== */
 
 @page {
@@ -8,7 +9,7 @@
 }
 
 body.print-mode {
-  background: #ffffff !important;
+  background: var(--bq-bg) !important;
   overflow: visible !important;
   height: auto !important;
 }
@@ -29,7 +30,8 @@ body.print-mode #printDeck {
   position: relative;
   width: 1600px;
   height: 900px;
-  background: #ffffff;
+  background: var(--bq-bg);
+  color: var(--bq-ink);
   box-shadow: none !important;
   overflow: hidden;
   page-break-after: always;
@@ -54,7 +56,9 @@ body.print-mode #printDeck {
 .print-page .bq-progress-rail,
 .print-page #notesDrawer,
 .print-page #tooltip,
-.print-page #mapControls {
+.print-page #mapControls,
+.print-page .view-tabs,
+.print-page .slide-links {
   display: none !important;
 }
 
@@ -64,7 +68,7 @@ body.print-mode #printDeck {
     height: 9in;
     margin: 0;
     padding: 0;
-    background: #ffffff !important;
+    background: var(--bq-bg) !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }

@@ -66,6 +66,9 @@
 
   // 1. Attach subtle BQ backup jump links onto relevant main talk slides
   const MAIN_LINKS = {
+    "4/quadrant":           [{ label: "Detailed literature", key: "4/literature" }, { label: "Model overview", key: "12/stage1" }],
+    "5/framework-setup":    [{ label: "PE welfare proof", key: "A14/bk_welfare_terms" }, { label: "Terms of trade", key: "A15/v6_terms_of_trade" }],
+    "5/framework-endog":    [{ label: "PE welfare proof", key: "A14/bk_welfare_terms" }, { label: "Terms of trade", key: "A15/v6_terms_of_trade" }],
     "5/framework":          [{ label: "PE welfare proof", key: "A14/bk_welfare_terms" }, { label: "Terms of trade", key: "A15/v6_terms_of_trade" }],
     "6/rotations":          [{ label: "Data summary", key: "A16/be_data_summary" }, { label: "Cargo imputation", key: "A17/be_traffic_imputation" }],
     "6/flows":              [{ label: "Cargo imputation", key: "A17/be_traffic_imputation" }, { label: "Panjiva fit", key: "A18/be_assignment_validation" }],
@@ -74,13 +77,32 @@
     "8/eez-world":          [{ label: "UN ideal points", key: "A20/be_un_ideal_points" }, { label: "EEZ construction", key: "A19/be_eez_construction" }],
     "9/detours":            [{ label: "Malacca → Sunda detour", key: "A1/ou_cf_geo_demo" }],
     "10/loops":             [{ label: "Empty backhauls", key: "A21/be_empty_backhaul" }, { label: "Supply-gravity PPML", key: "A22/be_supply_gravity" }],
+    "11/endog-shift":       [{ label: "4-panel intuition (Fig. 7)", key: "A25/v6_bk_simple_spillovers" }],
     "11/endog":             [{ label: "4-panel intuition (Fig. 7)", key: "A25/v6_bk_simple_spillovers" }],
     "12/stage1":            [{ label: "Model setup", key: "A2/v6_gea_setting" }, { label: "Households & firms", key: "A23/v6_quantitative_setup" }],
-    "13/demand":            [{ label: "Sourcing & obstacles", key: "A3/v6_gea_demand_problem" }, { label: "Recursive routing", key: "A4/v6_recursive_routing" }],
+    "13a/demand-problem":   [{ label: "Households & firms", key: "A23/v6_quantitative_setup" }, { label: "Model setup", key: "A2/v6_gea_setting" }],
+    "13a/demand-obstacles": [{ label: "Households & firms", key: "A23/v6_quantitative_setup" }, { label: "Recursive routing", key: "A4/v6_recursive_routing" }],
+    "13a/demand-bellman":   [{ label: "Recursive routing", key: "A4/v6_recursive_routing" }, { label: "Sourcing & obstacles", key: "A3/v6_gea_demand_problem" }],
+    "13b/demand-shephard":  [{ label: "Recursive routing", key: "A4/v6_recursive_routing" }, { label: "Two gravity systems", key: "A28/be_two_gravity" }],
+    "13b/demand-access":    [{ label: "Recursive routing", key: "A4/v6_recursive_routing" }, { label: "Two gravity systems", key: "A28/be_two_gravity" }],
+    "13/demand":            [{ label: "Sourcing & obstacles", key: "A3/v6_gea_demand_problem" }, { label: "Two gravity systems", key: "A28/be_two_gravity" }],
+    "14/stage2":            [{ label: "Loop supply algebra", key: "A26/v6_fleet_choice_details" }, { label: "Full equilibrium", key: "A24/cl_model_map_full" }],
+    "15/supply-problem":    [{ label: "Flexible loading", key: "A5/v6_gea_supply_loading" }, { label: "Empty backhauls", key: "A21/be_empty_backhaul" }],
+    "15/supply-breaks":     [{ label: "Flexible loading", key: "A5/v6_gea_supply_loading" }, { label: "Empty backhauls", key: "A21/be_empty_backhaul" }],
     "15/supply-hard":       [{ label: "Flexible loading", key: "A5/v6_gea_supply_loading" }, { label: "Empty backhauls", key: "A21/be_empty_backhaul" }],
-    "16/supply-gravity":    [{ label: "Recursive loops", key: "A6/v6_gea_supply_assumptions" }, { label: "Fréchet algebra", key: "A26/v6_fleet_choice_details" }, { label: "Fleet envelope", key: "A27/v6_supply_envelope" }],
+    "15b/supply-loading":   [{ label: "Fréchet algebra", key: "A26/v6_fleet_choice_details" }, { label: "Empty backhauls", key: "A21/be_empty_backhaul" }],
+    "15b/supply-bellman":   [{ label: "Recursive loops", key: "A6/v6_gea_supply_assumptions" }, { label: "Fréchet algebra", key: "A26/v6_fleet_choice_details" }],
+    "15b/supply-access":    [{ label: "Recursive loops", key: "A6/v6_gea_supply_assumptions" }, { label: "Fleet envelope", key: "A27/v6_supply_envelope" }],
+    "16/supply-hotelling":  [{ label: "Fleet envelope", key: "A27/v6_supply_envelope" }, { label: "Fréchet algebra", key: "A26/v6_fleet_choice_details" }],
+    "16/supply-props":      [{ label: "Fleet envelope", key: "A27/v6_supply_envelope" }, { label: "Recursive loops", key: "A6/v6_gea_supply_assumptions" }],
+    "16/supply-gravity":    [{ label: "Fréchet algebra", key: "A26/v6_fleet_choice_details" }, { label: "Fleet envelope", key: "A27/v6_supply_envelope" }, { label: "Hat algebra", key: "A29/v6_hat_algebra" }],
+    "17/stage3-arch":       [{ label: "Equilibrium def.", key: "A7/v6_gea_equilibrium_def" }, { label: "Two gravity systems", key: "A28/be_two_gravity" }, { label: "Hat algebra", key: "A29/v6_hat_algebra" }],
     "17/stage3":            [{ label: "Equilibrium def.", key: "A7/v6_gea_equilibrium_def" }, { label: "Two gravity systems", key: "A28/be_two_gravity" }, { label: "Hat algebra", key: "A29/v6_hat_algebra" }],
+    "18/mech-1":            [{ label: "Freight multiplier", key: "A8/v6_gea_mechanism_v22" }, { label: "Scope staircase", key: "A30/v6_bk_staircase_v22" }],
+    "18/mech-2":            [{ label: "Freight multiplier", key: "A8/v6_gea_mechanism_v22" }, { label: "Scope staircase", key: "A30/v6_bk_staircase_v22" }],
     "18/mechanism-sd":      [{ label: "Freight multiplier", key: "A8/v6_gea_mechanism_v22" }, { label: "Scope staircase", key: "A30/v6_bk_staircase_v22" }],
+    "19/mech2-envelope":    [{ label: "PE welfare proof", key: "A14/bk_welfare_terms" }, { label: "Prop. 2 proof", key: "A31/v6_full_welfare_decomposition" }],
+    "19/mech2-clearing":    [{ label: "Prop. 2 proof", key: "A31/v6_full_welfare_decomposition" }, { label: "Fleet envelope", key: "A27/v6_supply_envelope" }],
     "19/mechanism-welfare": [{ label: "Prop. 2 proof", key: "A31/v6_full_welfare_decomposition" }, { label: "4-panel intuition", key: "A25/v6_bk_simple_spillovers" }],
     "20/diagnostic":        [{ label: "Taking model to data", key: "A9/v6_gea_calibration" }, { label: "Parameter table", key: "A32/ou_quant_params" }, { label: "Computing CF", key: "A10/v6_gea_computing_cf" }],
     "21/redsea-vessels":    [{ label: "Validation design", key: "A34/be_redsea_setup" }, { label: "Calibration inputs", key: "A33/v6_calibration_inputs" }],
@@ -89,6 +111,9 @@
     "24/global-closures":   [{ label: "U.S.–China closure map", key: "A11/be_geography" }, { label: "Absolute U.S. vs. China", key: "A38/be_geography_levels" }],
     "24/closure-map":       [{ label: "4-rung ladder table", key: "A40/be_chokepoint_ladder" }, { label: "Global channels", key: "A41/be_chokepoint_channels_global" }],
     "25/chokepoint-ladder": [{ label: "4-rung ladder table", key: "A40/be_chokepoint_ladder" }, { label: "Global channels", key: "A41/be_chokepoint_channels_global" }],
+    "25b/spread-local":     [{ label: "4-rung ladder table", key: "A40/be_chokepoint_ladder" }, { label: "Freight multiplier", key: "A8/v6_gea_mechanism_v22" }],
+    "25b/spread-shared":    [{ label: "4-rung ladder table", key: "A40/be_chokepoint_ladder" }, { label: "Scope staircase", key: "A30/v6_bk_staircase_v22" }],
+    "25b/route-spread":     [{ label: "4-rung ladder table", key: "A40/be_chokepoint_ladder" }, { label: "Global channels", key: "A41/be_chokepoint_channels_global" }],
     "26/decomposition":     [{ label: "Shapley method", key: "A39/be_channel_method" }, { label: "Global channels", key: "A41/be_chokepoint_channels_global" }],
     "27/taiwan-blockade":   [{ label: "Selective access", key: "A12/v6_gea_selective_impl" }, { label: "Class equilibrium", key: "A42/ou_tw_implementation" }],
     "27/counterblockade":   [{ label: "Unconditional Taiwan", key: "A43/be_taiwan_unconditional_v22" }, { label: "8-strait spillovers", key: "A44/v6_taiwan_spillovers_v22" }],
@@ -98,6 +123,10 @@
   window.DECK_STEPS.forEach((step) => {
     if (MAIN_LINKS[step.key]) {
       step.links = MAIN_LINKS[step.key];
+    }
+    if (window.DECK_TIMINGS && window.DECK_TIMINGS[step.key]) {
+      step.start = window.DECK_TIMINGS[step.key][0];
+      step.end = window.DECK_TIMINGS[step.key][1];
     }
   });
 
@@ -209,7 +238,7 @@
       label: `Backup ${b.num}`,
       links: dedup,
       copy: `
-        <img class="appendix-slide-img" loading="lazy" src="assets/appendix/${b.file}" alt="${b.title.replace(/"/g, "&quot;")}">
+        <img class="appendix-slide-img" data-dark-invert="soft" loading="lazy" src="assets/appendix/${b.file}" alt="${b.title.replace(/"/g, "&quot;")}">
       `,
     });
   });

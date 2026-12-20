@@ -1,7 +1,7 @@
 /* ==========================================================================
    BQPresenter — Synchronized Dual-Window Speaker View (P key)
-   Works offline (file:// via window.opener.postMessage) and online
-   (BroadcastChannel + postMessage).
+   Syncs slide state, elapsed timer, and Light/Dark theme across offline
+   file:// (window.opener.postMessage) and online (BroadcastChannel).
    ========================================================================== */
 (function () {
   const MSG_READY = "bq-atlas-ready";
@@ -50,6 +50,7 @@
       const url = new URL(window.location.href);
       url.searchParams.set("presenter", "1");
       const st = getState();
+      if (st.theme) url.searchParams.set("theme", st.theme);
       const step = (window.DECK_STEPS || [])[st.stepIndex];
       if (step) url.hash = step.key;
       popup = window.open(
@@ -58,7 +59,9 @@
         "popup=yes,width=1140,height=820,resizable=yes,scrollbars=yes"
       );
       if (!popup) {
-        alert("Pop-up was blocked by the browser. Allow pop-ups for this file/page to open the Presenter Window (or press N for inline notes).");
+        alert(
+          "Pop-up was blocked by the browser. Allow pop-ups for this file/page to open the Presenter Window (or press N for inline notes)."
+        );
       }
     }
 
@@ -80,7 +83,8 @@
     return { open, send };
   }
 
-  function mountPresenterView({ steps, config, initialIndex }) {
+  function mountPresenterView({ steps, config, initialIndex, initialTheme, setDocumentTheme }) {
+    if (setDocumentTheme && initialTheme) setDocumentTheme(initialTheme);
     document.body.className = "speaker-view";
     document.body.innerHTML = `
       <div class="presenter-shell">
@@ -93,13 +97,14 @@
             <span id="presenterClock">00:00</span>
             <button class="ctrl-btn" data-cmd="clock" id="presenterClockBtn">Start clock</button>
             <button class="ctrl-btn" data-cmd="resetClock">Reset</button>
+            <button class="ctrl-btn" data-cmd="theme" id="presenterThemeBtn" title="Toggle theme (T)">Theme</button>
           </div>
         </header>
         <section class="presenter-main">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <span style="font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#64748b">Speaker Notes</span>
+          <div class="presenter-bar">
+            <span class="presenter-kicker">Speaker Notes</span>
             <div style="display:flex;gap:8px;align-items:center">
-              <span id="presenterStatus" style="font-size:13px;color:#64748b"></span>
+              <span id="presenterStatus" class="presenter-status"></span>
               <button class="ctrl-btn" id="editNotesBtn">Edit notes</button>
               <button class="ctrl-btn active" id="saveNotesBtn" style="display:none">Save notes</button>
             </div>
@@ -109,8 +114,8 @@
         </section>
         <footer class="presenter-bottom">
           <div style="display:flex;gap:8px">
-            <button class="ctrl-btn" data-cmd="prev" id="pPrev">← Previous</button>
-            <button class="ctrl-btn active" data-cmd="next" id="pNext">Next →</button>
+            <button class="ctrl-btn" data-cmd="prev" id="pPrev">&larr; Previous</button>
+            <button class="ctrl-btn active" data-cmd="next" id="pNext">Next &rarr;</button>
           </div>
           <div id="presenterNext"></div>
         </footer>
@@ -121,6 +126,7 @@
     const cueEl = document.getElementById("presenterCue");
     const clockEl = document.getElementById("presenterClock");
     const clockBtn = document.getElementById("presenterClockBtn");
+    const themeBtn = document.getElementById("presenterThemeBtn");
     const textEl = document.getElementById("presenterText");
     const editorEl = document.getElementById("presenterEditor");
     const editBtn = document.getElementById("editNotesBtn");
@@ -131,13 +137,22 @@
     const nextBtn = document.getElementById("pNext");
 
     const deckId = (config && config.id) || "default";
+    const mainCount = steps.filter((s) => !s.isAppendix).length || steps.length;
     const channel =
       typeof BroadcastChannel !== "undefined"
         ? new BroadcastChannel("bq-atlas-" + deckId)
         : null;
 
     let currentIdx = initialIndex || 0;
+    let currentTheme = initialTheme || "light";
     let editing = false;
+
+    function syncTheme(t) {
+      if (!t) return;
+      currentTheme = t === "dark" ? "dark" : "light";
+      if (setDocumentTheme) setDocumentTheme(currentTheme);
+      if (themeBtn) themeBtn.textContent = currentTheme === "dark" ? "Light" : "Dark";
+    }
 
     function sendCmd(command) {
       const msg = { type: MSG_CMD, command };
@@ -146,6 +161,9 @@
         try {
           channel.postMessage(msg);
         } catch {}
+      }
+      if (command === "theme" && !window.opener) {
+        syncTheme(currentTheme === "dark" ? "light" : "dark");
       }
     }
 
@@ -159,24 +177,24 @@
       }
     }
 
-    function showStep(idx, elapsedSec, running) {
+    function showStep(idx, elapsedSec, running, theme) {
       const step = steps[idx];
       if (!step) return;
       currentIdx = idx;
+      if (theme) syncTheme(theme);
       clockEl.textContent = formatTime(elapsedSec);
       clockBtn.textContent = running ? "Pause clock" : "Start clock";
 
       const upcoming = steps[idx + 1];
       titleEl.textContent = step.title || (config && config.title) || "Presentation";
       const timing =
-        step.start != null && step.end != null
+        !step.isAppendix && step.start != null && step.end != null
           ? `${formatTime(step.start)}–${formatTime(step.end)}`
           : "";
-      cueEl.textContent = [
-        `Step ${idx + 1} / ${steps.length}`,
-        step.label || step.chapter || "",
-        timing,
-      ]
+      const posLabel = step.isAppendix
+        ? `Appendix ${step.appendixNum || step.key.split("/")[0]}`
+        : `Step ${idx + 1} / ${mainCount}`;
+      cueEl.textContent = [posLabel, step.label || step.chapter || "", timing]
         .filter(Boolean)
         .join("   ·   ");
 
@@ -190,7 +208,7 @@
         const noteText = window.BQNotes.getNote(deckId, step);
         textEl.innerHTML = window.BQNotes.renderHtml(noteText);
       }
-      document.title = `Presenter · ${idx + 1}/${steps.length} · ${titleEl.textContent}`;
+      document.title = `Presenter · ${posLabel} · ${titleEl.textContent}`;
     }
 
     editBtn.onclick = () => {
@@ -239,6 +257,8 @@
         PageUp: "prev",
         Home: "first",
         End: "last",
+        t: "theme",
+        T: "theme",
       };
       if (map[ev.key]) {
         ev.preventDefault();
@@ -249,13 +269,14 @@
     function onState(data) {
       if (!data || data.type !== MSG_STATE) return;
       statusEl.textContent = "Connected";
-      showStep(data.stepIndex, data.elapsedSec, data.running);
+      showStep(data.stepIndex, data.elapsedSec, data.running, data.theme);
     }
 
     window.addEventListener("message", (ev) => onState(ev.data));
     if (channel) channel.addEventListener("message", (ev) => onState(ev.data));
 
-    showStep(currentIdx, 0, false);
+    syncTheme(currentTheme);
+    showStep(currentIdx, 0, false, currentTheme);
     requestSync();
     setInterval(requestSync, 2500);
   }

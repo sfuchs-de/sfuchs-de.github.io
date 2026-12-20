@@ -1,22 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <meta name="robots" content="noindex, nofollow">
   <title>Maritime Vulnerabilities and Geopolitical Disruptions in Global Shipping · GEA 2026</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%233333b3'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="vendor/katex/katex.min.css">
-  <link rel="stylesheet" href="engine/bq-light.css">
+  <link rel="stylesheet" href="engine/bq-theme.css">
   <link rel="stylesheet" href="deck/gea-extras.css">
   <link rel="stylesheet" href="engine/print.css">
   <script defer src="vendor/katex/katex.min.js"></script>
+  <script defer src="engine/helpers.js"></script>
   <script defer src="deck/data/world-land.js"></script>
   <script defer src="deck/data/shipping-data.js"></script>
   <script defer src="deck/data/real-network.js"></script>
+  <script defer src="deck/data/route-spread-data.js"></script>
+  <script defer src="deck/data/charts-data.js"></script>
   <script defer src="deck/config.js"></script>
   <script defer src="deck/notes.js"></script>
+  <script defer src="deck/gea-charts-layer.js"></script>
   <script defer src="deck/gea-canvas-layer.js"></script>
   <script defer src="deck/steps.js"></script>
   <script defer src="deck/appendix.js"></script>
@@ -60,6 +64,7 @@
           <button class="bq-nav-arrow" id="nextBtn" title="Next (&rarr;)" aria-label="Next">&rarr;</button>
           <button class="bq-tool-btn" id="contentsBtn" title="Outline (O)">Contents</button>
           <button class="bq-tool-btn" id="backupBtn" title="Technical backup index (B)">Backup</button>
+          <button class="bq-tool-btn" id="themeBtn" title="Switch light / dark theme (T)">Dark</button>
           <button class="bq-tool-btn" id="notesBtn" title="Inline notes (N)">Notes</button>
           <button class="bq-tool-btn" id="presenterBtn" title="Presenter window (P)">Presenter</button>
           <button class="bq-tool-btn" id="motionBtn" title="Pause motion (M)">Pause motion</button>
@@ -87,7 +92,9 @@
     <div class="dlg-footer">
       <strong>&rarr;</strong> / <strong>Space</strong>: next &nbsp;&middot;&nbsp;
       <strong>&larr;</strong>: back &nbsp;&middot;&nbsp;
-      <strong>P</strong>: presenter window &nbsp;&middot;&nbsp;
+      <strong>1–9</strong>: backup map views &nbsp;&middot;&nbsp;
+      <strong>T</strong>: light/dark &nbsp;&middot;&nbsp;
+      <strong>P</strong>: presenter &nbsp;&middot;&nbsp;
       <strong>N</strong>: notes &nbsp;&middot;&nbsp;
       <strong>O</strong>: contents &nbsp;&middot;&nbsp;
       <strong>B</strong>: backup &nbsp;&middot;&nbsp;

@@ -1,15 +1,16 @@
 /* ==========================================================================
-   GEA 2026 Interactive Deck — Supplemental Light BQ Components
-   (Agenda dividers, 2x2 literature matrix, Joint Equilibrium SVG architecture,
-    retina figure grids, inline view toggles, and interactive mechanism controls)
+   GEA 2026 Interactive Deck — Supplemental Dual-Theme BQ Components
+   (Agenda dividers, 2x2 literature matrix, Joint Equilibrium architecture,
+    3-channel mechanism diagram, canvas-top prose, and Backup Index styling)
+   All colors derive from bq-theme.css variables so Light & Dark (T) match TeX.
    ========================================================================== */
 
 /* Minimalist BQ Agenda Divider */
 .bq-stage[data-layout="agenda"] .slide-copy {
-  top: 152px;
-  left: 68px;
-  right: 72px;
-  bottom: 72px;
+  top: 146px;
+  left: 36px;
+  right: 48px;
+  bottom: 58px;
 }
 
 .agenda-list {
@@ -22,12 +23,13 @@
   font-size: 36px;
   line-height: 1.3;
   font-weight: 400;
-  color: rgba(51, 51, 179, 0.22);
-  margin-bottom: 42px;
+  color: var(--bq-blue);
+  opacity: 0.24;
+  margin-bottom: 40px;
 }
 
 .agenda-item.is-active {
-  color: var(--bq-blue);
+  opacity: 1;
   font-weight: 400;
 }
 
@@ -35,110 +37,32 @@
   margin-top: 12px;
   padding-left: 32px;
   font-size: 24px;
-  color: #242480;
-}
-
-/* Crisp 2x2 Literature Quadrant Matrix */
-.lit-matrix {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 4px 0 18px;
-  font-size: 18px;
-  line-height: 1.42;
-}
-
-.lit-matrix th {
-  font-weight: 600;
-  font-size: 19px;
-  padding: 8px 14px 10px;
-  text-align: center;
-  color: var(--bq-ink);
-}
-
-.lit-matrix th.is-blue {
-  color: var(--bq-blue);
-}
-
-.lit-matrix td.row-head {
-  width: 170px;
-  font-weight: 600;
-  font-size: 19px;
-  text-align: center;
-  vertical-align: middle;
-  padding: 12px 10px;
-  border: none;
-}
-
-.lit-matrix td.cell {
-  width: 44%;
-  vertical-align: top;
-  padding: 14px 18px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
   color: var(--bq-ink-soft);
 }
 
-.lit-matrix td.cell.is-focus {
-  background: #f4f5fc;
+/* Literature matrix, Joint Equilibrium SVG, and Mechanism cards inherit
+   directly from engine/bq-theme.css (single source of truth for Light & Dark). */
+
+/* Exhibit bottom prose band (Canvas occupies unified y:124..632, clean BQ bullets sit at bottom) */
+.bq-stage[data-layout="canvas-top"] .slide-copy {
+  top: 76px;
+  left: 56px;
+  right: 56px;
+  bottom: 44px;
+  pointer-events: none;
 }
 
-.lit-matrix .q-sub {
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px dashed #d8dee9;
-}
-
-.lit-matrix .q-dim {
-  opacity: 0.14;
-  transition: opacity 280ms var(--ease);
-}
-
-/* Retina Figure Containers (clean white academic layout) */
-.fig-stage {
-  margin: 10px 0 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
-.fig-pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-  align-items: start;
-  width: 100%;
-  margin: 8px 0 14px;
-}
-
-.fig-triple {
-  display: grid;
-  grid-template-columns: 1.15fr 1fr 1fr;
-  gap: 16px;
-  align-items: start;
-  width: 100%;
-  margin: 4px 0 6px;
-}
-
-.fig-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  transition: opacity 260ms var(--ease), transform 260ms var(--ease);
-}
-
-.fig-card.is-dim {
-  opacity: 0.14;
-  filter: grayscale(40%);
-}
-
-.mech-card.is-dim {
-  opacity: 0.15;
-  filter: grayscale(40%);
+.bq-stage[data-layout="canvas-top"] .slide-copy .interactive-allow,
+.bq-stage[data-layout="canvas-top"] .slide-copy button {
+  pointer-events: auto;
 }
 
 .canvas-bottom-eq {
-  transition: opacity 280ms var(--ease);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  transition: opacity 260ms var(--ease);
 }
 
 .canvas-bottom-eq.is-hidden {
@@ -146,34 +70,7 @@
   pointer-events: none;
 }
 
-.fig-title {
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--bq-blue);
-  margin: 0 0 6px;
-  text-align: center;
-  width: 100%;
-}
-
-.fig-title.split {
-  font-size: 18px;
-}
-
-.fig-img {
-  display: block;
-  max-width: 100%;
-  object-fit: contain;
-  background: #ffffff;
-}
-
-.fig-caption {
-  margin-top: 4px;
-  font-size: 18px;
-  color: var(--bq-ink-soft);
-  text-align: center;
-}
-
-/* Inline View Toggle Bar (subtle BQ academic tabs on top-right of slide) */
+/* Inline View Toggle Bar (for non-canvas prose views if ever used) */
 .view-bar {
   display: flex;
   align-items: center;
@@ -187,8 +84,8 @@
   gap: 4px;
   background: var(--bq-surface);
   border: 1px solid var(--bq-hairline);
-  border-radius: 6px;
-  padding: 3px;
+  border-radius: 5px;
+  padding: 2px;
 }
 
 .view-tab {
@@ -197,16 +94,11 @@
   background: transparent;
   color: var(--bq-ink-soft);
   font-family: var(--font-sans);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 500;
-  padding: 6px 13px;
-  border-radius: 4px;
+  padding: 5px 12px;
+  border-radius: 3px;
   cursor: pointer;
-  transition: all 140ms ease;
-}
-
-.view-tab:hover {
-  color: var(--bq-blue);
 }
 
 .view-tab.active {
@@ -214,361 +106,64 @@
   color: #ffffff;
 }
 
-/* 3-Stage Joint Equilibrium Architecture Diagram */
-.eq-arch {
-  margin: 26px auto 10px;
-  width: 100%;
-  max-width: 1380px;
+/* Exhibit top-right flat view bar & subtle kicker (aligned to unified 56px..1544px rail!) */
+.bq-stage[data-layout="exhibit"] .map-heading {
+  top: 78px;
+  left: 56px;
+  right: 520px;
 }
 
-.eq-grid {
-  display: grid;
-  grid-template-columns: 1fr 112px 1fr;
-  gap: 12px;
-  align-items: stretch;
+.bq-stage[data-layout="exhibit"] .map-legend {
+  top: 78px;
+  right: 56px;
 }
 
-.eq-box {
-  border: 1.5px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 24px 28px;
-  background: #ffffff;
-  transition: opacity 280ms var(--ease), border-color 280ms var(--ease), background 280ms var(--ease);
+.bq-stage[data-layout="exhibit"] #mapControls {
+  top: 77px;
+  right: 56px;
+  left: auto;
+  bottom: auto;
+  justify-content: flex-end;
+  gap: 6px 18px;
 }
 
-.eq-box.is-blue { border-color: var(--bq-blue); background: #f8f9fe; }
-.eq-box.is-red  { border-color: var(--bq-red);  background: #fdf8f8; }
-.eq-box.is-dim  { opacity: 0.22; }
-
-.eq-box-head {
-  font-size: 24px;
-  font-weight: 600;
-  margin: 0 0 14px;
+.bq-stage[data-layout="exhibit"] .slide-copy {
+  top: 90px;
+  left: 56px;
+  right: 56px;
+  bottom: 46px;
 }
 
-.eq-box ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.bq-stage[data-layout="exhibit"] .exhibit-bottom {
+  margin-top: auto;
+  padding-top: 6px;
 }
 
-.eq-box li {
-  position: relative;
-  padding-left: 20px;
-  margin-bottom: 10px;
-  font-size: 20px;
-  line-height: 1.38;
-  color: var(--bq-ink);
+/* Split layout: unified 56px left & right rails + generous right map canvas */
+.bq-stage[data-layout="split"] .slide-copy {
+  left: 56px;
+  width: 560px;
 }
 
-.eq-box li::before {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 0.56em;
-  width: 6.5px;
-  height: 6.5px;
-  border-radius: 50%;
-  background: currentColor;
-  transform: translateY(-50%);
+.bq-stage[data-layout="split"] .map-heading {
+  top: 102px;
+  left: 648px;
+  right: 56px;
 }
 
-.eq-mid {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--bq-red);
-  text-align: center;
-  transition: opacity 280ms var(--ease);
+.bq-stage[data-layout="split"] .map-legend {
+  top: 134px;
+  right: 56px;
 }
 
-.eq-mid.is-dim { opacity: 0.2; }
-
-.eq-connectors {
-  margin: 4px 0 -4px;
-  transition: opacity 280ms var(--ease);
+.bq-stage[data-layout="split"] #mapControls {
+  left: 648px;
+  right: 56px;
+  bottom: 46px;
 }
 
-.eq-connectors.is-dim {
-  opacity: 0.16;
-}
-
-.eq-clearing-bar {
-  margin-top: 4px;
-  border: 1.5px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 18px 28px;
-  background: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  transition: opacity 280ms var(--ease), border-color 280ms var(--ease);
-}
-
-.eq-clearing-bar.is-active {
-  border-color: var(--bq-teal);
-  background: #f5fbfa;
-}
-
-.eq-clearing-bar.is-dim {
-  opacity: 0.2;
-}
-
-/* 3-Channel Mechanism Diagram (Mechanism 1/2) */
-.mech-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 22px;
-  margin: 16px 0 18px;
-}
-
-.mech-card {
-  border: 1.5px solid #e2e8f0;
-  border-top-width: 4px;
-  border-radius: 6px;
-  padding: 18px 20px;
-  background: #ffffff;
-  cursor: pointer;
-  transition: all 180ms ease;
-}
-
-.mech-card.c1 { border-top-color: var(--bq-teal); }
-.mech-card.c2 { border-top-color: var(--bq-blue); }
-.mech-card.c3 { border-top-color: var(--bq-red); }
-
-.mech-card.is-active {
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
-  background: #fbfcfe;
-}
-
-.mech-card-title {
-  font-size: 20px;
-  font-weight: 600;
-  margin: 0 0 8px;
-}
-
-.mech-card-body {
-  font-size: 18px;
-  line-height: 1.4;
-  color: var(--bq-ink-soft);
-  margin: 0;
-}
-
-.mech-svg {
-  width: 100%;
-  height: 168px;
-  display: block;
-  margin: 10px 0 6px;
-}
-
-/* Compact figure/caption prose tier (harmonized with split-scale: 23.5px / 20.5px) */
-.bq-list.tight > li {
-  margin-bottom: 12px;
-  font-size: 23.5px;
-  line-height: 1.36;
-}
-
-.bq-list.tight .bq-sub > li {
-  margin-bottom: 7px;
-  font-size: 20.5px;
-  line-height: 1.36;
-}
-
-/* Full-canvas layout for Intuition simple network & SD simulator */
-.bq-stage[data-layout="canvas-top"] .slide-copy {
-  top: 118px;
-  left: 68px;
-  right: 68px;
-  bottom: 74px;
-  pointer-events: none;
-}
-
-.bq-stage[data-layout="canvas-top"] .slide-copy .interactive-allow {
-  pointer-events: auto;
-}
-
-.canvas-bottom-eq {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 4px;
-}
-
-/* Print adjustments for extra components */
+/* Print adjustments */
 .print-page .view-tabs,
 .print-page .slide-links {
   display: none !important;
-}
-
-/* ==========================================================================
-   Technical Backup / Appendix Jump Strip & Full-Slide Layout (BQ Style)
-   ========================================================================== */
-.slide-links {
-  position: absolute;
-  right: 68px;
-  bottom: 54px;
-  z-index: 6;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  pointer-events: auto;
-}
-
-.slide-links:empty {
-  display: none;
-}
-
-.bq-stage[data-layout="split"] .slide-links {
-  left: 68px;
-  right: auto;
-  bottom: 58px;
-}
-
-.bq-jump-link {
-  appearance: none;
-  border: none;
-  background: rgba(255, 255, 255, 0.92);
-  padding: 2px 4px;
-  font-family: var(--font-sans);
-  font-size: 14.5px;
-  font-weight: 500;
-  color: var(--bq-blue);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: rgba(51, 51, 179, 0.45);
-  cursor: pointer;
-  border-radius: 3px;
-  transition: color 140ms ease, background 140ms ease;
-}
-
-.bq-jump-link:hover {
-  color: #1e1f85;
-  background: rgba(51, 51, 179, 0.08);
-  text-decoration-color: #1e1f85;
-}
-
-.bq-jump-link.is-return {
-  color: #0f766e;
-  text-decoration-color: rgba(15, 118, 110, 0.45);
-  font-weight: 600;
-}
-
-/* Full-bleed crisp lossless WebP appendix slides */
-.bq-stage[data-layout="appendix"] .slide-header {
-  display: none;
-}
-
-.bq-stage[data-layout="appendix"] .slide-copy {
-  top: 6px;
-  left: 0;
-  right: 0;
-  bottom: 72px;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  background: #ffffff;
-}
-
-.appendix-slide-img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center top;
-  display: block;
-}
-
-.appendix-badge {
-  position: absolute;
-  left: 68px;
-  bottom: 56px;
-  z-index: 6;
-  font-size: 14px;
-  font-weight: 600;
-  color: #64748b;
-  letter-spacing: 0.02em;
-}
-
-/* Interactive Technical Backup Index (A0) */
-.backup-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 28px 44px;
-  margin-top: 6px;
-}
-
-.backup-sec-title {
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--bq-blue);
-  margin: 0 0 10px;
-  padding-bottom: 5px;
-  border-bottom: 1.5px solid #e2e8f0;
-}
-
-.backup-list {
-  list-style: none;
-  margin: 0 0 16px;
-  padding: 0;
-}
-
-.backup-list li {
-  position: relative;
-  padding-left: 16px;
-  margin-bottom: 8px;
-  font-size: 17px;
-  line-height: 1.45;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-}
-
-.backup-list li::before {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 0.62em;
-  width: 5.5px;
-  height: 5.5px;
-  border-radius: 50%;
-  background: var(--bq-blue);
-  opacity: 0.72;
-}
-
-.backup-pill {
-  appearance: none;
-  border: none;
-  background: transparent;
-  padding: 1px 2px;
-  font-family: var(--font-sans);
-  font-size: 16.5px;
-  font-weight: 400;
-  color: #1e293b;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: rgba(51, 51, 179, 0.38);
-  cursor: pointer;
-  transition: color 140ms ease, background 140ms ease;
-}
-
-.backup-pill:hover {
-  color: var(--bq-blue);
-  background: rgba(51, 51, 179, 0.07);
-  border-radius: 3px;
-}
-
-/* Section divider inside Contents (O) modal */
-.toc-divider {
-  margin: 14px 0 8px;
-  padding: 8px 12px 4px;
-  font-size: 12.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--bq-blue);
-  border-top: 1px solid var(--bq-hairline);
 }
