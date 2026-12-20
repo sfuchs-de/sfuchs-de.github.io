@@ -282,26 +282,33 @@
     if (btn) btn.onclick = () => setView("main");
   }
 
-  // Stepped Framework (4 clicks: setup -> exposure × detour eq -> + endog. supply -> + producer prices)
-  function makeFrameworkStep({ key, label, start, end, print = false, stage = 4 }) {
+  // Stepped Framework (6 clicks: setup -> exposure -> × exog detour -> + endog freight -> + producer prices -> data roadmap)
+  function makeFrameworkStep({ key, label, start, end, print = false, stage = 6 }) {
     const expTerm =
       stage === 2
         ? `\\hiblue{\\underbrace{\\textcolor{#3333b3}{\\Xi^X_{m,e}}}_{\\text{exposure}}}`
         : `\\eqpart{exp}{\\underbrace{\\textcolor{#3333b3}{\\Xi^X_{m,e}}}_{\\text{exposure}}}`;
     const exogLine =
-      stage === 2
-        ? `\\hiteal{\\textcolor{#007a72}{\\text{exogenous detour}}}`
-        : `\\textcolor{#007a72}{\\text{exogenous detour}}`;
-    const endogLine =
       stage === 3
-        ? `\\hired{+\\,\\textcolor{#b22c2c}{\\text{endog. freight \\& ports}}}`
+        ? `\\hiteal{\\textcolor{#007a72}{\\text{exogenous detour}}}`
         : stage > 3
+        ? `\\textcolor{#007a72}{\\text{exogenous detour}}`
+        : `\\cdim{\\text{exogenous detour}}`;
+    const endogLine =
+      stage === 4
+        ? `\\hired{+\\,\\textcolor{#b22c2c}{\\text{endog. freight \\& ports}}}`
+        : stage > 4
         ? `+\\,\\textcolor{#b22c2c}{\\text{endog. freight \\& ports}}`
         : `\\cdim{+\\,\\textcolor{#b22c2c}{\\text{endog. freight \\& ports}}}`;
-    const costTerm = `\\eqpart{cost}{\\underbrace{\\frac{\\partial\\log\\kappa_e}{\\partial\\delta}}_{\\substack{${exogLine}\\\\[2pt] ${endogLine}}}}`;
+    const costTerm =
+      stage < 3
+        ? `\\;\\cdim{\\times\\; \\underbrace{\\frac{\\partial\\log\\kappa_e}{\\partial\\delta}}_{\\substack{\\text{exogenous detour}\\\\[2pt] +\\,\\text{endog. freight \\& ports}}}}`
+        : `\\;\\times\\; \\eqpart{cost}{\\underbrace{\\frac{\\partial\\log\\kappa_e}{\\partial\\delta}}_{\\substack{${exogLine}\\\\[2pt] ${endogLine}}}}`;
     const prodPart =
-      stage === 4
+      stage === 5
         ? `\\;+\\; \\hiblue{\\eqpart{tot}{\\text{producer prices}}}`
+        : stage > 5
+        ? `\\;+\\; \\eqpart{tot}{\\text{producer prices}}`
         : `\\;\\cdim{+\\; \\text{producer prices}}`;
     return {
       key,
@@ -362,13 +369,13 @@
               </li>
               <li class="${stage < 2 ? "bq-dim" : ""}">
                 Building on <strong>Allen &amp; Arkolakis (2022)</strong> and <strong>Allen, Fuchs &amp; Wong (2025)</strong>, country <span data-math="m"></span>'s first-order welfare loss is:
-                <div class="bq-eq" data-display="true" data-math="\\sum_{e\\in\\mathcal{E}} ${expTerm} \\;\\times\\; ${costTerm} ${prodPart}"></div>
+                <div class="bq-eq" data-display="true" data-math="\\sum_{e\\in\\mathcal{E}} ${expTerm} ${costTerm} ${prodPart}"></div>
                 <ul class="bq-sub">
                   <li data-eq-target="exp"><span class="c-blue" data-math="\\Xi^X_{m,e}"></span>: value of country <span data-math="m"></span>'s purchases routed via lane <span data-math="e"></span>.</li>
-                  <li data-eq-target="cost" class="${stage < 3 ? "bq-dim" : ""}"><strong>Chokepoints:</strong> fleet <strong>indivisibility</strong> &amp; rotation <strong>complementarity</strong> turn local detours into global freight multipliers.</li>
+                  <li data-eq-target="cost" class="${stage < 4 ? "bq-dim" : ""}"><strong>Chokepoints:</strong> fleet <strong>indivisibility</strong> &amp; rotation <strong>complementarity</strong> turn local detours into global freight multipliers.</li>
                 </ul>
               </li>
-              <li data-eq-target="tot" class="${stage < 4 ? "bq-dim" : ""}"><strong>Data roadmap:</strong> measure <span class="c-blue">exposure</span>, <span class="c-teal">geography</span>, and <span class="c-red">shipping supply</span>.</li>
+              <li data-eq-target="tot" class="${stage < 6 ? "bq-dim" : ""}"><strong>Data roadmap:</strong> measure <span class="c-blue">exposure</span>, <span class="c-teal">geography</span>, and <span class="c-red">shipping supply</span>.</li>
             </ul>
           </div>
         `;
@@ -1707,10 +1714,12 @@
       copy: agendaHtml(1),
     },
 
-    makeFrameworkStep({ key: "5/framework-setup", label: "Framework · 1. Exogenous start",   start: 225, end: 239, print: false, stage: 1 }),
-    makeFrameworkStep({ key: "5/framework-eq",    label: "Framework · 2. Exposure × detour", start: 239, end: 255, print: false, stage: 2 }),
-    makeFrameworkStep({ key: "5/framework-endog", label: "Framework · 3. Endog. supply",     start: 255, end: 273, print: false, stage: 3 }),
-    makeFrameworkStep({ key: "5/framework",       label: "Framework · 4. Producer prices",   start: 273, end: 290, print: true,  stage: 4 }),
+    makeFrameworkStep({ key: "5/framework-setup", label: "Framework · 1. Exogenous start",   start: 225, end: 235, print: false, stage: 1 }),
+    makeFrameworkStep({ key: "5/framework-exp",   label: "Framework · 2. Routed exposure",   start: 235, end: 246, print: false, stage: 2 }),
+    makeFrameworkStep({ key: "5/framework-eq",    label: "Framework · 3. Exogenous detour",  start: 246, end: 257, print: false, stage: 3 }),
+    makeFrameworkStep({ key: "5/framework-endog", label: "Framework · 4. Endog. freight",    start: 257, end: 270, print: false, stage: 4 }),
+    makeFrameworkStep({ key: "5/framework-tot",   label: "Framework · 5. Producer prices",   start: 270, end: 280, print: false, stage: 5 }),
+    makeFrameworkStep({ key: "5/framework",       label: "Framework · 6. Data roadmap",      start: 280, end: 290, print: true,  stage: 6 }),
 
     {
       key: "6/rotations",
