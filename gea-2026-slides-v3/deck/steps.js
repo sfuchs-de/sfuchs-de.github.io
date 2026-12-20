@@ -643,48 +643,103 @@
     };
   }
 
-  // Compact 4-click unified Model slide for v3 (merges Cargo Demand + Multi-Stop Vessel Supply + Clearing)
-  function makeV3ModelStep({ key, label, start, end, print = false, stage = 4 }) {
-    const demPart =
-      stage < 3
-        ? `\\cdim{\\underbrace{\\frac{\\kappa_e^{-\\theta}}{v_e}\\,\\mathcal{P}_{i(e)}\\,\\mathcal{Q}_{j(e)}}_{\\text{cargo demand }(S_e^D)}}`
-        : stage === 3
-        ? `\\hiblue{\\eqpart{demand}{\\underbrace{\\frac{\\kappa_e^{-\\theta}}{v_e}\\,\\textcolor{#3333b3}{\\mathcal{P}_{i(e)}\\,\\mathcal{Q}_{j(e)}}}_{\\text{cargo demand }(S_e^D)}}}`
-        : `\\eqpart{demand}{\\underbrace{\\frac{\\kappa_e^{-\\theta}}{v_e}\\,\\textcolor{#3333b3}{\\mathcal{P}_{i(e)}\\,\\mathcal{Q}_{j(e)}}}_{\\text{cargo demand }(S_e^D)}}`;
-    const supPart =
-      stage < 3
-        ? `\\cdim{\\underbrace{\\sum_{h\\in\\mathcal{H}}\\widetilde\\Lambda_h\\,W_{he}\\,\\mathcal{P}^S_{h,i(e)}\\,\\mathcal{Q}^S_{h,j(e)}\\,u_{he}^{1-1/\\zeta}}_{\\text{multi-stop vessel supply }(S_e^S)}}`
-        : stage === 3
-        ? `\\hired{\\eqpart{supply}{\\underbrace{\\sum_{h\\in\\mathcal{H}}\\widetilde\\Lambda_h\\,W_{he}\\,\\textcolor{#b22c2c}{\\mathcal{P}^S_{h,i(e)}\\,\\mathcal{Q}^S_{h,j(e)}}\\,\\textcolor{#007a72}{u_{he}^{1-1/\\zeta}}}_{\\text{multi-stop vessel supply }(S_e^S)}}}`
-        : `\\eqpart{supply}{\\underbrace{\\sum_{h\\in\\mathcal{H}}\\widetilde\\Lambda_h\\,W_{he}\\,\\textcolor{#b22c2c}{\\mathcal{P}^S_{h,i(e)}\\,\\mathcal{Q}^S_{h,j(e)}}\\,\\textcolor{#007a72}{u_{he}^{1-1/\\zeta}}}_{\\text{multi-stop vessel supply }(S_e^S)}}`;
-
-    const explainHtml =
-      stage === 3
-        ? `<div class="eq-explain is-red" data-eq-readout
-                data-desc-demand="<strong class='c-blue'>Recursive cargo demand:</strong> CES sourcing + sequential Fr&eacute;chet routing (<span data-math='\\theta_R=\\theta'></span>) feed endogenous freight <span data-math='q_e/v_e'></span> and port congestion <span data-math='D_i D_j'></span> back into trade."
-                data-tone-demand=""
-                data-desc-supply="<strong class='c-red'>Multi-stop vessel supply:</strong> Bellman loop-revenue recursion (<span data-math='\\mathcal{P}^S,\\mathcal{Q}^S'></span>) + flexible loads <span data-math='u_{he}=(q_e/R_{he})^\\zeta'></span> couple sibling legs and pool ships via rent <span data-math='\\rho_h'></span>."
-                data-tone-supply="is-red">
-            <strong class="c-red">Symmetric global clearing:</strong> every directed leg clears <span data-math="S_e^D = S_e^S"></span> &mdash; shared charter rents <span data-math="\\rho_h"></span> and multi-stop loops (<span data-math="\\mathcal{P}^S\\mathcal{Q}^S"></span>) transmit local shocks across oceans.
-          </div>`
-        : stage >= 4
-        ? `<div class="eq-explain is-teal" data-eq-readout
-                data-desc-demand="<strong class='c-blue'>Recursive cargo demand:</strong> CES sourcing + sequential Fr&eacute;chet routing (<span data-math='\\theta_R=\\theta'></span>) feed endogenous freight <span data-math='q_e/v_e'></span> and port congestion <span data-math='D_i D_j'></span> back into trade."
-                data-tone-demand=""
-                data-desc-supply="<strong class='c-red'>Multi-stop vessel supply:</strong> Bellman loop-revenue recursion (<span data-math='\\mathcal{P}^S,\\mathcal{Q}^S'></span>) + flexible loads <span data-math='u_{he}=(q_e/R_{he})^\\zeta'></span> couple sibling legs and pool ships via rent <span data-math='\\rho_h'></span>."
-                data-tone-supply="is-red">
-            <span class="eq-explain-hint">Hover or click either side</span>
-            <strong class="c-teal">Exact hat algebra (no rate data needed):</strong> observed loads <span data-math="u_e^0"></span> solve counterfactuals from schedules <span data-math="(d_e^0,u_e^0)"></span> alone.
-          </div>`
-        : "";
-
+  // Split Model (1/3): Recursive Cargo Demand (2 clicks)
+  function makeV3DemandStep({ key, label, start, end, print = false, stage = 2 }) {
+    const kappaTex =
+      stage === 1
+        ? `\\kappa_e \\;=\\; \\underbrace{\\bar\\kappa_e}_{\\text{sailing}} \\cdot \\underbrace{D_i D_j}_{\\text{port delay}} \\cdot \\Bigl(1 + \\hired{\\underbrace{\\tfrac{\\textcolor{#b22c2c}{q_e}}{v_e}}_{\\text{freight}}}\\Bigr)`
+        : `\\kappa_e \\;=\\; \\underbrace{\\bar\\kappa_e}_{\\text{sailing}} \\cdot \\underbrace{D_i D_j}_{\\text{port delay}} \\cdot \\Bigl(1 + \\underbrace{\\tfrac{\\textcolor{#b22c2c}{q_e}}{v_e}}_{\\text{freight}}\\Bigr)`;
+    const demBoxTex =
+      stage < 2
+        ? `\\cdim{S_e^D \\;=\\; \\frac{\\kappa_e^{-\\theta}}{v_e}\\,\\mathcal{P}_{i(e)}\\,\\mathcal{Q}_{j(e)}}`
+        : `\\textcolor{#3333b3}{S_e^D} \\;=\\; \\underbrace{\\frac{\\kappa_e^{-\\theta}}{v_e}}_{\\text{leg cost}} \\cdot \\hiblue{\\underbrace{\\textcolor{#3333b3}{\\mathcal{P}_{i(e)}\\,\\mathcal{Q}_{j(e)}}}_{\\text{upstream }\\times\\text{ downstream access}}}`;
     return {
       key,
-      slideId: "model",
+      slideId: "model-demand",
       layout: "prose",
       alignTop: true,
       canvas: false,
-      title: "Model: recursive cargo demand & multi-stop vessel supply",
+      title: "Model (1/3): Recursive cargo demand",
+      label,
+      start,
+      end,
+      print,
+      copy: `
+        <ul class="bq-list deriv">
+          <li>
+            <strong>Sourcing &amp; leg costs:</strong> buyers source globally (CES) and route port-by-port with Fr&eacute;chet(<span data-math="\\theta"></span>) shocks (Fuchs&ndash;Wong, 2026):
+            <div class="bq-eq compact" data-display="true" data-math="${kappaTex}"></div>
+          </li>
+          <li class="${stage < 2 ? "bq-dim" : ""}">
+            <strong>Recursive port access:</strong> sequential routing collapses all multi-stop paths into upstream goods (<span data-math="\\mathcal{P}_i"></span>) and downstream demand (<span data-math="\\mathcal{Q}_j"></span>):
+            <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}_i = \\frac{y_i}{\\mathcal{Q}_i} + \\sum_k \\kappa_{ki}^{-\\theta}\\mathcal{P}_k, \\qquad \\mathcal{Q}_j = \\frac{E_j}{\\mathcal{P}_j} + \\sum_k \\kappa_{jk}^{-\\theta}\\mathcal{Q}_k."></div>
+          </li>
+          <li class="${stage < 2 ? "bq-dim" : ""}">
+            <strong class="c-blue">Link cargo demand:</strong>
+            <div class="bq-eq-wrap"><div class="bq-eq boxed compact" data-display="true" data-math="${demBoxTex}"></div></div>
+          </li>
+        </ul>
+      `,
+    };
+  }
+
+  // Split Model (2/3): Multi-Stop Vessel Supply (3 clicks)
+  function makeV3SupplyStep({ key, label, start, end, print = false, stage = 3 }) {
+    const weightTex =
+      stage === 1
+        ? `W_{he} \\;=\\; a_{he}\\,\\exp\\!\\Bigl(\\varphi\\Bigl[\\hired{\\underbrace{\\tfrac{R_{he}}{\\rho_h}}_{\\text{rev./rent}}} - \\underbrace{d_e}_{\\text{days}}\\Bigr]\\Bigr)`
+        : `W_{he} \\;=\\; a_{he}\\,\\exp\\!\\Bigl(\\varphi\\Bigl[\\underbrace{\\tfrac{R_{he}}{\\rho_h}}_{\\text{rev./rent}} - \\underbrace{d_e}_{\\text{days}}\\Bigr]\\Bigr)`;
+    const supBoxTex =
+      stage < 3
+        ? `\\cdim{S^S_{he} \\;=\\; K_h\\frac{\\partial\\rho_h}{\\partial q_e} \\;=\\; \\widetilde\\Lambda_h\\,W_{he}\\,\\mathcal{P}^S_{h,i(e)}\\,\\mathcal{Q}^S_{h,j(e)}\\,u_{he}^{1-1/\\zeta}}`
+        : `\\textcolor{#b22c2c}{S^S_{he}} \\;=\\; K_h\\frac{\\partial\\rho_h}{\\partial q_e} \\;=\\; \\widetilde\\Lambda_h\\,W_{he}\\,\\hired{\\textcolor{#b22c2c}{\\mathcal{P}^S_{h,i(e)}\\,\\mathcal{Q}^S_{h,j(e)}}}\\,\\textcolor{#007a72}{u_{he}^{1-1/\\zeta}}`;
+    return {
+      key,
+      slideId: "model-supply",
+      layout: "prose",
+      alignTop: true,
+      canvas: false,
+      title: "Model (2/3): Multi-stop vessel supply",
+      label,
+      start,
+      end,
+      print,
+      copy: `
+        <ul class="bq-list deriv">
+          <li>
+            <strong>Flexible loads &amp; leg surplus:</strong> fixed fleets <span data-math="K_h"></span> (home port <span data-math="n_h"></span>, daily rent <span data-math="\\rho_h"></span>) pick slot load <span data-math="u_{he}"></span> (empty slots save port time &rarr; <span data-math="q_e&gt;0"></span>) and chain loops (Gumbel <span data-math="\\varphi"></span>):
+            <div class="bq-eq compact" data-display="true" data-math="${weightTex}"></div>
+          </li>
+          <li class="${stage < 2 ? "bq-dim" : ""}">
+            <strong>Recursive loop revenue:</strong> exponentiating the Bellman value yields linear vessel access (arrivals <span data-math="\\mathcal{P}^S_{h,i}"></span>, continuation <span data-math="\\mathcal{Q}^S_{h,j}"></span>) and zero-profit rent <span data-math="\\rho_h(q)"></span>:
+            <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}^S_{h,i} = \\mathbf{1}\\{i=n_h\\} + \\sum_k W_{h,ki}\\mathcal{P}^S_{h,k}, \\quad \\mathcal{Q}^S_{h,j} = \\mathbf{1}\\{j=n_h\\} + \\sum_k W_{h,jk}\\mathcal{Q}^S_{h,k}, \\quad \\mathcal{Q}^S_{h,n_h}-1 = \\bar\\Psi_h."></div>
+          </li>
+          <li class="${stage < 3 ? "bq-dim" : ""}">
+            <strong class="c-red">Rotational supply gravity</strong> (Hotelling&rsquo;s lemma):
+            <div class="bq-eq-wrap"><div class="bq-eq boxed compact" data-display="true" data-math="${supBoxTex}"></div></div>
+          </li>
+        </ul>
+      `,
+    };
+  }
+
+  // Split Model (3/3): Equilibrium Clearing & Exact Hat Algebra (2 clicks)
+  function makeV3ClearingStep({ key, label, start, end, print = false, stage = 2 }) {
+    const demPart =
+      stage === 1
+        ? `\\hiblue{\\eqpart{demand}{\\underbrace{\\frac{\\kappa_e^{-\\theta}}{v_e}\\,\\textcolor{#3333b3}{\\mathcal{P}_{i(e)}\\,\\mathcal{Q}_{j(e)}}}_{\\text{cargo demand }(S_e^D)}}}`
+        : `\\eqpart{demand}{\\underbrace{\\frac{\\kappa_e^{-\\theta}}{v_e}\\,\\textcolor{#3333b3}{\\mathcal{P}_{i(e)}\\,\\mathcal{Q}_{j(e)}}}_{\\text{cargo demand }(S_e^D)}}`;
+    const supPart =
+      stage === 1
+        ? `\\hired{\\eqpart{supply}{\\underbrace{\\sum_{h\\in\\mathcal{H}}\\widetilde\\Lambda_h\\,W_{he}\\,\\textcolor{#b22c2c}{\\mathcal{P}^S_{h,i(e)}\\,\\mathcal{Q}^S_{h,j(e)}}\\,\\textcolor{#007a72}{u_{he}^{1-1/\\zeta}}}_{\\text{multi-stop vessel supply }(S_e^S)}}}`
+        : `\\eqpart{supply}{\\underbrace{\\sum_{h\\in\\mathcal{H}}\\widetilde\\Lambda_h\\,W_{he}\\,\\textcolor{#b22c2c}{\\mathcal{P}^S_{h,i(e)}\\,\\mathcal{Q}^S_{h,j(e)}}\\,\\textcolor{#007a72}{u_{he}^{1-1/\\zeta}}}_{\\text{multi-stop vessel supply }(S_e^S)}}`;
+    return {
+      key,
+      slideId: "model-clearing",
+      layout: "prose",
+      alignTop: true,
+      canvas: false,
+      title: "Model (3/3): Clearing & exact hat algebra",
       label,
       start,
       end,
@@ -693,19 +748,25 @@
         <div data-eq-scope="v3model">
           <ul class="bq-list deriv">
             <li>
-              <strong class="c-blue">Cargo demand (<span data-math="S_e^D"></span>):</strong> CES + Fr&eacute;chet(<span data-math="\\theta"></span>) routing &rarr; access <span data-math="(\\mathcal{P}_i,\\mathcal{Q}_j)"></span>, <span data-math="\\kappa_e=\\bar\\kappa_e D_i D_j(1+\\textcolor{#b22c2c}{q_e}/v_e)"></span>:
-              <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}_i = \\frac{y_i}{\\mathcal{Q}_i} + \\sum_k \\kappa_{ki}^{-\\theta}\\mathcal{P}_k, \\qquad \\mathcal{Q}_j = \\frac{E_j}{\\mathcal{P}_j} + \\sum_k \\kappa_{jk}^{-\\theta}\\mathcal{Q}_k."></div>
+              <strong>Symmetric link clearing (<span data-math="S_e^D = S_e^S"></span>):</strong> every directed ocean leg equates recursive cargo demand to multi-stop vessel supply:
+              <div class="bq-eq-wrap"><div class="bq-eq boxed" data-display="true" data-math="${demPart} \\;=\\; ${supPart}"></div></div>
             </li>
-            <li class="${stage < 2 ? "bq-dim" : ""}">
-              <strong class="c-red">Vessel supply (<span data-math="S_e^S"></span>):</strong> fleets <span data-math="K_h"></span> chain legs (load <span data-math="u_{he}"></span>, <span data-math="W_{he}=a_{he}e^{\\varphi(R_{he}/\\rho_h-d_e)}"></span>) &rarr; recursive loop revenue:
-              <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}^S_{h,i} = \\mathbf{1}\\{i=n_h\\} + \\sum_k W_{h,ki}\\mathcal{P}^S_{h,k}, \\quad \\mathcal{Q}^S_{h,j} = \\mathbf{1}\\{j=n_h\\} + \\sum_k W_{h,jk}\\mathcal{Q}^S_{h,k}, \\quad \\mathcal{Q}^S_{h,n_h}-1 = \\bar\\Psi_h."></div>
-            </li>
-            <li class="${stage < 3 ? "bq-dim" : ""}">
-              <strong>Symmetric link clearing (<span data-math="S_e^D = S_e^S"></span>):</strong>
-              <div class="bq-eq-wrap"><div class="bq-eq boxed compact" data-display="true" data-math="${demPart} \\;=\\; ${supPart}"></div></div>
-              ${explainHtml}
+            <li>
+              <strong>Two propagation channels</strong> operate inside vessel supply:
+              <ul class="bq-sub">
+                <li><strong class="c-amber">Shared fleets (<span data-math="\\rho_h"></span>):</strong> longer detours tie up ship days and bid up charter rents across oceans.</li>
+                <li><strong class="c-red">Multi-stop loops (<span data-math="\\mathcal{P}^S\\mathcal{Q}^S"></span>):</strong> disrupting one leg shrinks revenue on sibling legs along the same rotation.</li>
+              </ul>
             </li>
           </ul>
+          <div class="eq-explain is-teal ${stage < 2 ? "bq-dim" : ""}" data-eq-readout
+               data-desc-demand="<strong class='c-blue'>Recursive cargo demand:</strong> CES sourcing + sequential Fr&eacute;chet routing (<span data-math='\\theta_R=\\theta'></span>) feed endogenous freight <span data-math='q_e/v_e'></span> and port congestion <span data-math='D_i D_j'></span> back into trade."
+               data-tone-demand=""
+               data-desc-supply="<strong class='c-red'>Multi-stop vessel supply:</strong> Bellman loop-revenue recursion (<span data-math='\\mathcal{P}^S,\\mathcal{Q}^S'></span>) + flexible loads <span data-math='u_{he}=(q_e/R_{he})^\\zeta'></span> couple sibling legs and pool ships via rent <span data-math='\\rho_h'></span>."
+               data-tone-supply="is-red">
+            <span class="eq-explain-hint">Hover or click equation</span>
+            <strong class="c-teal">Exact hat algebra (no rate data needed):</strong> observed slot loads <span data-math="u_e^0"></span> pin down baseline revenue shares &mdash; counterfactuals solve from schedules <span data-math="(d_e^0,u_e^0)"></span> alone.
+          </div>
         </div>
       `,
     };
@@ -1990,10 +2051,15 @@
     makeV3SetupStep({ key: "12/setup-3",     label: "Setup · 3. Welfare & mobility",  start: 657, end: 664, print: false, stage: 3 }),
     makeV3SetupStep({ key: "12/setup",       label: "Setup · 4. Shipping link",       start: 664, end: 670, print: true,  stage: 4 }),
 
-    makeV3ModelStep({ key: "12/demand",      label: "Model · 1. Cargo demand",        start: 645, end: 675, print: false, stage: 1 }),
-    makeV3ModelStep({ key: "12/supply",      label: "Model · 2. Multi-stop supply",   start: 675, end: 710, print: false, stage: 2 }),
-    makeV3ModelStep({ key: "12/clearing",    label: "Model · 3. Symmetric clearing",  start: 710, end: 740, print: false, stage: 3 }),
-    makeV3ModelStep({ key: "12/calibration", label: "Model · 4. Exact hat algebra",   start: 740, end: 760, print: true,  stage: 4 }),
+    makeV3DemandStep({   key: "12/demand-cost",    label: "Demand · 1. Leg costs",           start: 680, end: 695, print: false, stage: 1 }),
+    makeV3DemandStep({   key: "12/demand",         label: "Demand · 2. Recursive access",    start: 695, end: 710, print: true,  stage: 2 }),
+
+    makeV3SupplyStep({   key: "12/supply-load",    label: "Supply · 1. Loads & leg surplus", start: 710, end: 725, print: false, stage: 1 }),
+    makeV3SupplyStep({   key: "12/supply",         label: "Supply · 2. Loop revenue & rent", start: 725, end: 740, print: false, stage: 2 }),
+    makeV3SupplyStep({   key: "12/supply-gravity", label: "Supply · 3. Supply gravity",      start: 740, end: 755, print: true,  stage: 3 }),
+
+    makeV3ClearingStep({ key: "12/clearing",       label: "Clearing · 1. Sᴰ = Sˢ & channels", start: 755, end: 777, print: false, stage: 1 }),
+    makeV3ClearingStep({ key: "12/calibration",    label: "Clearing · 2. Exact hat algebra",  start: 777, end: 795, print: true,  stage: 2 }),
 
     // =======================================================================
     // 3. QUANTIFICATION, DIAGNOSTIC & VALIDATION (Agenda + Slides 13–15)
