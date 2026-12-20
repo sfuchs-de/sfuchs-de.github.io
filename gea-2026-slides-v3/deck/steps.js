@@ -1009,7 +1009,7 @@
       views: [
         { id: "s1", label: "1. Data",                 state: { mode: "redsea_horserace", stage: 1 }, mapHeading: `<span class="map-kicker">Micro DiD (Panjiva &amp; Census; hover bars for SE &amp; ACD J-test)</span>` },
         { id: "s2", label: "2. + Full model",         accent: "red",   state: { mode: "redsea_horserace", stage: 2 }, mapHeading: `<span class="map-kicker">Full multi-stop model matches Panjiva rerouting, Census freight &amp; cargo</span>` },
-        { id: "s3", label: "3. + Elastic & Fixed qₑ", accent: "teal",  state: { mode: "redsea_horserace", stage: 3 }, mapHeading: `<span class="map-kicker">Full GE vs. Elastic vs. Fixed freight (ACD J-tests)</span>` },
+        { id: "s3", label: "3. + A&A (fixed qₑ)", accent: "teal", state: { mode: "redsea_horserace", stage: 3 }, mapHeading: `<span class="map-kicker">Full multi-stop GE vs. Fixed link freight (ACD J-tests)</span>` },
         { id: "ev_main", label: "Events: Suez & Freight", accent: "amber", backup: true, state: { mode: "redsea_events", revealed: 2, evPair: "main" }, mapHeading: `<span class="map-kicker">Monthly event studies by pre-crisis Suez exposure (hover any month for 95% CI)</span>` },
         { id: "ev_cape", label: "Events: Cape & TEU",     accent: "teal",  backup: true, state: { mode: "redsea_events", revealed: 2, evPair: "backup" }, mapHeading: `<span class="map-kicker">Monthly event studies: Cape of Good Hope share &amp; matched Panjiva TEU</span>` },
       ],
@@ -1030,7 +1030,7 @@
             <div class="bq-eq compact" data-display="true" data-math="y_{ct}^{s,k} = \\gamma_c^{s,k} + \\Lambda_{ct}^{s,k} + \\textcolor{#3333b3}{\\pi_k^s}\\,Z_c^0\\,\\operatorname{Post}_t + u_{ct}^{s,k}"></div>
             <ul class="bq-list tight">
               <li class="${step < 2 ? "bq-dim" : ""}"><strong>Full multi-stop model:</strong> matches rerouting, freight &amp; cargo (<strong>passes ACD <em>J</em>-tests</strong>) + off-Suez spillovers (<strong>~5%+</strong>, <code>A37</code>).</li>
-              <li class="${step < 3 ? "bq-dim" : ""}"><strong>Fixed freight &amp; elastic supply:</strong> predict <strong>~0</strong> spillover &amp; miss rerouting &mdash; <strong>fixed freight is rejected</strong>.</li>
+              <li class="${step < 3 ? "bq-dim" : ""}"><strong>Fixed link freight (A&amp;A):</strong> predicts <strong>0</strong> freight response &amp; half the rerouting &mdash; <strong>formally rejected</strong>.</li>
             </ul>
           </div>
         `;
@@ -2066,7 +2066,7 @@
 
     makeV2RedSeaSummaryStep({ key: "15/rs-sum-1",       label: "Red Sea · 1. Data",             start: 865, end: 890, print: false, stepVal: 1 }),
     makeV2RedSeaSummaryStep({ key: "15/rs-sum-2",       label: "Red Sea · 2. + Full model",     start: 890, end: 918, print: false, stepVal: 2 }),
-    makeV2RedSeaSummaryStep({ key: "15/redsea-summary", label: "Red Sea · 3. + Elastic & A&A",  start: 918, end: 950, print: true,  stepVal: 3 }),
+    makeV2RedSeaSummaryStep({ key: "15/redsea-summary", label: "Red Sea · 3. + A&A (fixed qₑ)", start: 918, end: 950, print: true,  stepVal: 3 }),
 
     // =======================================================================
     // 4. QUANTITATIVE APPLICATIONS & CONCLUSION (Agenda + Slides 16–21)

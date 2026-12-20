@@ -1042,10 +1042,9 @@
     const prog = easeOut(meta.progress);
 
     const seriesDefs = [
-      { key: "data",    label: "Data (±1 SE)",            color: T.isDark ? "#cbd5e1" : "#334155", minStage: 1 },
-      { key: "full",    label: "Full model (ε̄ˢ = 3)",     color: T.red,                            minStage: 2 },
-      { key: "elastic", label: "Elastic supply (ε̄ˢ = 19)",color: T.amber,                          minStage: 3 },
-      { key: "fixed",   label: "A&A (fixed qₑ)",          color: T.teal,                           minStage: 3 },
+      { key: "data",  label: "Data (±1 SE)",        color: T.isDark ? "#cbd5e1" : "#334155", minStage: 1 },
+      { key: "full",  label: "Full model (ε̄ˢ = 3)", color: T.red,                            minStage: 2 },
+      { key: "fixed", label: "A&A (fixed qₑ)",      color: T.teal,                           minStage: 3 },
     ];
 
     function drawSub(rect, rows, cfg) {
@@ -1091,13 +1090,13 @@
       ctx.fillText(cfg.xLabel, plotX + plotW / 2, plotY + plotH + 30);
 
       const groupH = plotH / rows.length;
-      const barH = 26;
-      const barGap = 5;
+      const barH = 32;
+      const barGap = 7;
       const zeroX = toX(0);
 
       rows.forEach((row, rIdx) => {
         const cy = plotY + (rIdx + 0.5) * groupH;
-        const startY = cy - (4 * barH + 3 * barGap) / 2;
+        const startY = cy - (seriesDefs.length * barH + (seriesDefs.length - 1) * barGap) / 2;
 
         ctx.fillStyle = T.ink;
         ctx.font = `500 ${ROW_SIZE}px ${FONT}`;
