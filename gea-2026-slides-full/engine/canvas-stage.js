@@ -28,11 +28,11 @@
   };
 
   const FIG_TYPE = {
-    TITLE: 18,
-    AXIS:  14.5,
-    TICK:  13.5,
-    LABEL: 13.5,
-    LEGEND: 14,
+    TITLE: 20.5,
+    AXIS:  16.5,
+    TICK:  15,
+    LABEL: 15,
+    LEGEND: 15.5,
   };
 
   const THEMES = {
@@ -67,6 +67,7 @@
       shadeRed: "rgba(178, 44, 44, 0.13)",
       shadeBlue: "rgba(51, 51, 178, 0.11)",
       shadeTeal: "rgba(0, 122, 114, 0.12)",
+      shadeAmber: "rgba(180, 83, 9, 0.14)",
       rampNeg: "#d5f0ed",
       rampPos: ["#f0f1f4", "#fee2e2", "#fca5a5", "#ef4444", "#b91c1c", "#7f1d1d"],
     },
@@ -101,6 +102,7 @@
       shadeRed: "rgba(248, 113, 113, 0.17)",
       shadeBlue: "rgba(142, 162, 255, 0.15)",
       shadeTeal: "rgba(45, 212, 191, 0.15)",
+      shadeAmber: "rgba(251, 191, 36, 0.18)",
       rampNeg: "#134e4a",
       rampPos: ["#1f293b", "#4c1d24", "#7f1d28", "#b91c1c", "#ef4444", "#fca5a5"],
     },

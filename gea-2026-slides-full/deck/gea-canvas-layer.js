@@ -17,8 +17,8 @@
 (function () {
   // Canonical exhibit geometry grid (exact pixel lock with gea-charts-layer.js & BQCanvasStage.GRID)
   const MAP_RECT        = [648, 174, 896, 598];
-  const HYBRID_LEFT     = [56, 124, 650, 508];
-  const HYBRID_RIGHT    = [734, 158, 810, 474];
+  const HYBRID_LEFT     = [56, 128, 650, 562];
+  const HYBRID_RIGHT    = [734, 162, 810, 528];
   const DUAL_MAP_LEFT   = [56, 158, 726, 474];
   const DUAL_MAP_RIGHT  = [818, 158, 726, 474];
   const FULL_MAP_RECT   = [56, 158, 1488, 474];
@@ -169,6 +169,23 @@
       const p = api.worldProject([Tcoords[2 * i], Tcoords[2 * i + 1]]);
       W[2 * i] = p[0];
       W[2 * i + 1] = p[1];
+    }
+
+    // Pre-project water-consistent multi-point waypoints for coastal & canal edges
+    const EW_raw = rm.EW || {};
+    const EW = {};
+    const ewKeys = Object.keys(EW_raw);
+    for (let k = 0; k < ewKeys.length; k++) {
+      const key = ewKeys[k];
+      const arr = EW_raw[key];
+      if (!arr || arr.length < 4) continue;
+      const proj = new Float32Array(arr.length);
+      for (let j = 0; j < arr.length; j += 2) {
+        const p = api.worldProject([arr[j], arr[j + 1]]);
+        proj[j] = p[0];
+        proj[j + 1] = p[1];
+      }
+      EW[key] = proj;
     }
 
     const E = rm.E;
@@ -351,6 +368,7 @@
 
     netCache = {
       W,
+      EW,
       E,
       slotBuckets,
       valBuckets,
@@ -846,6 +864,7 @@
   function strokeEdgeBucketWithCam(ctx, dpr, cam, cache, indices, color, pxWidth, alpha, dashPx = null) {
     if (!indices || !indices.length) return;
     const W = cache.W;
+    const EW = cache.EW;
     const E = cache.E;
     ctx.save();
     ctx.setTransform(cam.k * dpr, 0, 0, cam.k * dpr, cam.x * dpr, cam.y * dpr);
@@ -859,11 +878,20 @@
     }
     ctx.beginPath();
     for (let i = 0; i < indices.length; i++) {
-      const e = E[indices[i]];
-      const u2 = e[0] * 2;
-      const v2 = e[1] * 2;
-      ctx.moveTo(W[u2], W[u2 + 1]);
-      ctx.lineTo(W[v2], W[v2 + 1]);
+      const edgeIdx = indices[i];
+      const wp = EW && EW[edgeIdx];
+      if (wp && wp.length >= 4) {
+        ctx.moveTo(wp[0], wp[1]);
+        for (let j = 2; j < wp.length; j += 2) {
+          ctx.lineTo(wp[j], wp[j + 1]);
+        }
+      } else {
+        const e = E[edgeIdx];
+        const u2 = e[0] * 2;
+        const v2 = e[1] * 2;
+        ctx.moveTo(W[u2], W[u2 + 1]);
+        ctx.lineTo(W[v2], W[v2 + 1]);
+      }
     }
     ctx.stroke();
     ctx.restore();
@@ -896,19 +924,16 @@
 
   function drawSegmentedPolyline(api, segs, opts) {
     if (!segs || !segs.length) return;
-    const useGentle = opts && opts.gentleSmooth;
+    // Preserve every water-aligned vertex (never skip coastal waypoints via stride subsampling)
     segs.forEach((pts) => {
-      const p = useGentle ? gentleSmoothPts(pts, opts.stride || 2) : pts;
-      api.drawPolyline(p, opts);
+      api.drawPolyline(pts, opts);
     });
   }
 
   function drawSegmentedPulses(api, segs, opts) {
     if (!segs || !segs.length) return;
-    const useGentle = opts && opts.gentleSmooth;
     segs.forEach((pts) => {
-      const p = useGentle ? gentleSmoothPts(pts, opts.stride || 2) : pts;
-      api.drawFlowPulses(p, opts);
+      api.drawFlowPulses(pts, opts);
     });
   }
 
@@ -1029,45 +1054,40 @@
       if (f === "hex_25344") return api.fitBounds([-24, -44, 62, 56], rect);
     }
     if (mode === "suez_cape_live") return api.fitBounds([-22, -46, 126, 56], rect);
-    if (mode === "taiwan_blockade" || mode === "taiwan_blockade_hybrid") return api.fitBounds([102, 2, 144, 42], rect);
+    if (mode === "taiwan_blockade" || mode === "taiwan_blockade_hybrid") {
+      const twView = state.twView || ((state.twStage != null ? Number(state.twStage) : 2) < 2 ? "zones" : "reroute");
+      return twView === "zones"
+        ? api.fitBounds([106, 6.5, 134, 30.5], rect)
+        : api.fitBounds([94, -8, 144, 36], rect);
+    }
     if (mode === "taiwan_counterblockade" || mode === "taiwan_counter_hybrid") return api.fitBounds([76, -16, 138, 36], rect);
     return api.fitBounds([-168, -50, 176, 66], rect);
   }
 
   /* ==========================================================================
-     THEORY INTUITION 1/2 & 2/2: SIMPLE NETWORK + S&D (FULLY DUAL-THEME)
+     THEORY INTUITION: 2-LINK NETWORK (c, b + R) & PAIRED S&D MARKETS (DUAL-THEME)
+     Panel (a): Two-link network O -> {c, b} -> D (+ return leg R when fixed K)
+     Panel (b): Chokepoint c freight market (S_c^D vs. S_c^S)
+     Panel (c): Bypass b freight market (S_b^D vs. S_b^S)
      ========================================================================== */
   function drawSimpleNetworkScene(api, state, { progress }) {
     const { ctx, theme: T } = api;
     const isEndog = state.mode === "simple_endog";
     const stage = state.stage != null ? Number(state.stage) : 3;
     const shock = state.shockSize != null ? state.shockSize : 1.0;
+    const hasShock = isEndog ? stage >= 2 : stage >= 3;
+    const p = Math.max(0, Math.min(1, progress));
 
     ctx.save();
     api.resetScreen();
 
-    const lx = 56, ly = 152, lw = 726;
-    ctx.font = `600 ${PANEL_TITLE_SZ}px ${FONT}`;
-    ctx.fillStyle = isEndog ? T.red : T.blue;
-    ctx.textAlign = "center";
-    ctx.fillText(
-      isEndog ? "(a) Closed-loop fleet K (round-trip constraint)" : "(a) Maritime network (one-way cargo)",
-      lx + lw / 2,
-      ly + 24
-    );
-
-    const O = [lx + 158, ly + 206];
-    const D = [lx + 572, ly + 206];
-    const B1 = [lx + 365, ly + 102];
-    const C = [lx + 365, ly + 206];
-    const B2 = [lx + 365, ly + 302];
-
-    function arrow(a, b, color, width, dash = []) {
+    // Helper: clean directional arrow between two node centers (with node radius inset)
+    function arrow(a, b, color, width, dash = [], rA = 23, rB = 25) {
       const dx = b[0] - a[0], dy = b[1] - a[1];
-      const len = Math.hypot(dx, dy);
+      const len = Math.hypot(dx, dy) || 1;
       const ux = dx / len, uy = dy / len;
-      const sx = a[0] + ux * 26, sy = a[1] + uy * 26;
-      const ex = b[0] - ux * 28, ey = b[1] - uy * 28;
+      const sx = a[0] + ux * rA, sy = a[1] + uy * rA;
+      const ex = b[0] - ux * rB, ey = b[1] - uy * rB;
       ctx.save();
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
@@ -1081,77 +1101,163 @@
       const ang = Math.atan2(ey - sy, ex - sx);
       ctx.beginPath();
       ctx.moveTo(ex, ey);
-      ctx.lineTo(ex - 11 * Math.cos(ang - 0.38), ey - 11 * Math.sin(ang - 0.38));
-      ctx.lineTo(ex - 11 * Math.cos(ang + 0.38), ey - 11 * Math.sin(ang + 0.38));
+      ctx.lineTo(ex - 9.5 * Math.cos(ang - 0.38), ey - 9.5 * Math.sin(ang - 0.38));
+      ctx.lineTo(ex - 9.5 * Math.cos(ang + 0.38), ey - 9.5 * Math.sin(ang + 0.38));
       ctx.closePath();
       ctx.fill();
       ctx.restore();
     }
 
-    const bypassW = isEndog && stage >= 3 ? 2.2 + shock * 0.9 : 2.0;
-    arrow(O, B1, T.teal, bypassW);
-    arrow(B1, D, T.teal, bypassW);
-    arrow(O, B2, T.teal, bypassW);
-    arrow(B2, D, T.teal, bypassW);
-    arrow(O, C, T.blue, 3.8);
-    arrow(C, D, T.blue, 3.8);
+    function shiftArrow(x1, y1, x2, y2, color) {
+      if (Math.hypot(x2 - x1, y2 - y1) < 12) return;
+      arrow([x1, y1], [x2, y2], color, 2.0, [], 2, 2);
+    }
 
+    // -------------------------------------------------------------------------
+    // PANEL (a): COMPACT 2-LINK NETWORK (O -> {c, b} -> D, + return R)
+    // -------------------------------------------------------------------------
+    const lx = 56, ly = 178, lw = 440;
+    ctx.font = `600 18.5px ${FONT}`;
+    ctx.fillStyle = isEndog ? T.red : T.blue;
+    ctx.textAlign = "center";
+    ctx.fillText(
+      isEndog ? "(a) Fixed closed-loop fleet K" : "(a) Two-link maritime network",
+      lx + lw / 2,
+      ly + 24
+    );
+
+    const O = [lx + 84,  ly + 206];
+    const D = [lx + 368, ly + 206];
+    const C = [lx + 226, ly + 132];
+    const B = [lx + 226, ly + 278];
+
+    // Bypass route O -> b -> D
+    const bypassCol = isEndog && hasShock ? T.amber : T.teal;
+    const bypassW = hasShock ? (isEndog ? 2.4 + shock * 0.8 : 2.9) : 2.1;
+    arrow(O, B, bypassCol, bypassW);
+    arrow(B, D, bypassCol, bypassW);
+
+    // Chokepoint route O -> c -> D (with curved detour arc when shocked)
+    if (hasShock) {
+      const dxOC = C[0] - O[0], dyOC = C[1] - O[1];
+      const lenOC = Math.hypot(dxOC, dyOC) || 1;
+      const ux = dxOC / lenOC, uy = dyOC / lenOC;
+      const sx = O[0] + ux * 23, sy = O[1] + uy * 23;
+      const ex = C[0] - ux * 25, ey = C[1] - uy * 25;
+      const mx = (sx + ex) / 2, my = (sy + ey) / 2;
+      // Normal pointing up-left (away from chord O->C)
+      const nx = uy, ny = -ux;
+      const bow = (34 + 16 * shock) * Math.max(0.25, p);
+      const cx = mx + nx * bow, cy = my + ny * bow;
+      const detourCol = isEndog ? T.red : T.blue;
+
+      ctx.save();
+      ctx.strokeStyle = T.muted;
+      ctx.globalAlpha = 0.42;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Disruption hazard dot on original chord
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = detourCol;
+      ctx.beginPath();
+      ctx.arc(mx, my, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.92;
+      ctx.beginPath();
+      ctx.arc(mx, my, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Active longer detour arc bowing around the disruption
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = detourCol;
+      ctx.fillStyle = detourCol;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(cx, cy, ex, ey);
+      ctx.stroke();
+
+      const ang = Math.atan2(ey - cy, ex - cx);
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - 9.5 * Math.cos(ang - 0.38), ey - 9.5 * Math.sin(ang - 0.38));
+      ctx.lineTo(ex - 9.5 * Math.cos(ang + 0.38), ey - 9.5 * Math.sin(ang + 0.38));
+      ctx.closePath();
+      ctx.fill();
+
+      const detourLbl = isEndog && Math.abs(shock - 1.0) > 0.02
+        ? `+${shock.toFixed(1)}× Δd`
+        : "detour (+Δd)";
+      ctx.font = `600 12.5px ${FONT}`;
+      const tw = ctx.measureText(detourLbl).width + 12;
+      const pillX = cx - 16, pillY = cy - 15;
+      ctx.fillStyle = T.bg;
+      ctx.globalAlpha = 0.92;
+      ctx.beginPath();
+      ctx.roundRect(pillX - tw / 2, pillY - 10, tw, 20, 4);
+      ctx.fill();
+      ctx.strokeStyle = detourCol;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = detourCol;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(detourLbl, pillX, pillY);
+      ctx.restore();
+    } else {
+      arrow(O, C, T.blue, 3.6);
+    }
+    arrow(C, D, T.blue, 3.4);
+
+    // Closed-loop return leg R (D -> O) on endogenous clicks
     if (isEndog) {
       ctx.save();
       ctx.strokeStyle = T.red;
-      ctx.lineWidth = 2.7;
-      ctx.setLineDash([8, 6]);
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([7, 5]);
       ctx.beginPath();
-      ctx.moveTo(D[0], D[1] + 26);
-      ctx.bezierCurveTo(D[0] - 80, ly + 388, O[0] + 80, ly + 388, O[0] + 6, O[1] + 28);
+      ctx.moveTo(D[0], D[1] + 24);
+      ctx.bezierCurveTo(D[0] - 42, ly + 416, O[0] + 42, ly + 416, O[0] + 4, O[1] + 26);
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = T.red;
       ctx.beginPath();
-      ctx.moveTo(O[0] + 4, O[1] + 25);
-      ctx.lineTo(O[0] + 15, O[1] + 34);
-      ctx.lineTo(O[0] + 2, O[1] + 38);
+      ctx.moveTo(O[0] + 3, O[1] + 23);
+      ctx.lineTo(O[0] + 14, O[1] + 32);
+      ctx.lineTo(O[0] + 1, O[1] + 36);
       ctx.closePath();
       ctx.fill();
 
-      ctx.font = `500 15.5px ${FONT}`;
+      ctx.font = `500 14px ${FONT}`;
       if (stage >= 3) {
         ctx.textAlign = "right";
-        ctx.fillText("Return leg R: slower turnaround  ⇒", lx + 474, ly + 388);
-        drawMathSym(ctx, lx + 482, ly + 388, "q", { sub: "R", size: 16.5, color: T.red, bold: true });
+        ctx.fillText("Return leg R: turnaround ⇒", lx + 306, ly + 410);
+        drawMathSym(ctx, lx + 314, ly + 410, "q", { sub: "R", size: 15, color: T.red, bold: true });
         ctx.textAlign = "left";
-        ctx.fillText("↑", lx + 504, ly + 388);
+        ctx.fillText("↑", lx + 334, ly + 410);
       } else {
         ctx.textAlign = "center";
-        ctx.fillText("Return leg R (vessels must return home)", lx + lw / 2, ly + 388);
+        ctx.fillText("Return leg R (vessels return home)", lx + lw / 2, ly + 410);
       }
       ctx.restore();
-
-      if (stage >= 2) {
-        const mx = (O[0] + C[0]) / 2, my = O[1];
-        ctx.beginPath();
-        ctx.arc(mx, my, 10, 0, Math.PI * 2);
-        ctx.fillStyle = T.bg;
-        ctx.fill();
-        ctx.strokeStyle = T.red;
-        ctx.lineWidth = 1.8;
-        ctx.stroke();
-        ctx.font = `700 14px ${FONT}`;
-        ctx.fillStyle = T.red;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("×", mx, my);
-      }
     }
 
-    function node(pt, base, sub, { fill = T.bg, stroke = T.ink, text = T.ink, r = 22, dbl = false } = {}) {
+    function node(pt, base, sub, { fill = T.bg, stroke = T.ink, text = T.ink, r = 21, dbl = false } = {}) {
       ctx.save();
       ctx.beginPath();
       ctx.arc(pt[0], pt[1], r, 0, Math.PI * 2);
       ctx.fillStyle = fill;
       ctx.fill();
       ctx.strokeStyle = stroke;
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.1;
       ctx.stroke();
       if (dbl) {
         ctx.beginPath();
@@ -1159,304 +1265,347 @@
         ctx.lineWidth = 1.2;
         ctx.stroke();
       }
-      drawMathSym(ctx, pt[0], pt[1], base, { sub, size: 18, color: text, align: "center", bold: true });
+      drawMathSym(ctx, pt[0], pt[1], base, { sub, size: 17.5, color: text, align: "center", bold: true });
       ctx.restore();
     }
 
     node(O, "O", "", { dbl: isEndog });
     node(D, "D", "");
-    node(C, "c", "", { fill: T.shadeBlue, stroke: T.blue, text: T.blue, r: 24 });
-    node(B1, "b", "1", { stroke: T.teal, text: T.teal, r: 20 });
-    node(B2, "b", "2", { stroke: T.teal, text: T.teal, r: 20 });
+    node(C, "c", "", { fill: T.shadeBlue, stroke: T.blue, text: T.blue, r: 22 });
+    node(B, "b", "", { fill: isEndog && hasShock ? T.shadeAmber : T.bg, stroke: bypassCol, text: bypassCol, r: 20 });
 
-    ctx.font = `500 15.5px ${FONT}`;
+    ctx.font = `500 14px ${FONT}`;
     ctx.fillStyle = T.muted;
     ctx.textAlign = "right";
-    ctx.fillText(isEndog ? "home hub" : "origin", O[0] - 30, O[1] - (isEndog ? 10 : 0));
+    ctx.fillText(isEndog ? "home hub" : "origin", O[0] - 26, O[1] - (isEndog ? 9 : 0));
     if (isEndog) {
-      ctx.font = `italic 500 15.5px ${FONT}`;
-      ctx.fillText("(K, ρ)", O[0] - 30, O[1] + 13);
+      ctx.font = `italic 500 14px ${FONT}`;
+      ctx.fillText("(K, ρ)", O[0] - 26, O[1] + 11);
     }
-    ctx.font = `500 16px ${FONT}`;
+    ctx.font = `500 14.5px ${FONT}`;
     ctx.textAlign = "left";
-    ctx.fillText("dest.", D[0] + 30, D[1]);
+    ctx.fillText("dest.", D[0] + 26, D[1]);
 
+    // Corridor labels above c and below b
     ctx.textAlign = "center";
-    ctx.fillStyle = T.teal;
-    ctx.fillText(isEndog && stage >= 3 ? "diverted cargo" : "bypass", B1[0], B1[1] - 32);
-    if (!isEndog || stage < 3) ctx.fillText("bypass", B2[0], B2[1] + 32);
-
-    if (isEndog && stage >= 2) {
-      ctx.fillStyle = T.blue;
-      ctx.font = `600 15.5px ${FONT}`;
-      ctx.textAlign = "right";
-      ctx.fillText("d", C[0] - 24, C[1] - 38);
-      drawMathSym(ctx, C[0] - 14, C[1] - 38, "d", { sub: "c", size: 16, color: T.blue, bold: true, align: "center" });
-      ctx.fillStyle = T.blue;
-      ctx.font = `600 15px ${FONT}`;
-      ctx.textAlign = "left";
-      ctx.fillText("> 0", C[0] + 2, C[1] - 38);
+    if (hasShock) {
+      const sCol = isEndog ? T.red : T.blue;
+      ctx.fillStyle = sCol;
+      ctx.font = `600 14px ${FONT}`;
+      ctx.fillText(isEndog ? "chokepoint c (d↑, q↑)" : "chokepoint c (d↑, q̄ flat)", C[0] + 34, C[1] - 32);
     } else {
       ctx.fillStyle = T.blue;
-      ctx.font = `600 15px ${FONT}`;
-      ctx.textAlign = "right";
-      ctx.fillText("preferred (high", C[0] + 28, C[1] - 38);
-      drawMathSym(ctx, C[0] + 33, C[1] - 38, "π", { sub: "c", size: 15.5, color: T.blue, bold: true });
-      ctx.textAlign = "left";
-      ctx.fillText(")", C[0] + 51, C[1] - 38);
+      ctx.font = `600 14px ${FONT}`;
+      ctx.fillText("chokepoint c (preferred)", C[0], C[1] - 32);
     }
 
-    const rx = 818, ry = 152, rw = 726;
-    const ax0 = rx + 106, ay0 = ry + 350, axW = 540, ayH = 290;
+    ctx.fillStyle = bypassCol;
+    ctx.font = `600 14px ${FONT}`;
+    if (isEndog && hasShock) {
+      ctx.fillText("bypass b (diverted + ρ↑)", B[0], B[1] + 32);
+    } else if (!isEndog && hasShock) {
+      ctx.fillText("bypass b (diverted, q̄ flat)", B[0], B[1] + 32);
+    } else {
+      ctx.fillText("longer bypass b", B[0], B[1] + 32);
+    }
 
-    ctx.font = `600 ${PANEL_TITLE_SZ}px ${FONT}`;
-    ctx.fillStyle = isEndog ? T.red : T.blue;
-    ctx.textAlign = "center";
-    ctx.fillText(
-      isEndog
-        ? (stage === 1 ? "(b) Baseline clearing with fixed fleet K" : "(b) Supply contracts faster than demand")
-        : (stage === 1 ? "(b) Freight market on chokepoint c" : "(b) Market clearing on chokepoint c"),
-      rx + rw / 2,
-      ry + 24
-    );
+    // -------------------------------------------------------------------------
+    // REUSABLE ANALYTIC S&D PANEL RENDERER (EXACT INTERSECTIONS FOR c AND b!)
+    // -------------------------------------------------------------------------
+    function drawMarketPanel({ px, py, pw, title, subtitle, titleCol, subCol, linkSub, s0, q0, mD, mS, dDemand, dSupply, shockColor }) {
+      const ax0 = px + 68, ay0 = py + 374, axW = pw - 96, ayH = 290;
+      const sx = (s) => ax0 + s * axW;
+      const qy = (q) => ay0 - q * ayH;
 
-    ctx.strokeStyle = T.axis;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(ax0, ay0 - ayH);
-    ctx.lineTo(ax0, ay0);
-    ctx.lineTo(ax0 + axW, ay0);
-    ctx.stroke();
-
-    ctx.font = `600 14.5px ${FONT}`;
-    ctx.fillStyle = T.inkSoft;
-    ctx.textAlign = "right";
-    ctx.fillText("Shipping volume", ax0 + axW / 2 + 48, ay0 + 44);
-    drawMathSym(ctx, ax0 + axW / 2 + 54, ay0 + 44, "S", { sub: "c", size: 15, color: T.inkSoft });
-
-    ctx.save();
-    ctx.translate(ax0 - 58, ay0 - ayH / 2 + 10);
-    ctx.rotate(-Math.PI / 2);
-    ctx.textAlign = "right";
-    ctx.fillText("Freight rate", 36, 0);
-    drawMathSym(ctx, 43, 0, "q", { sub: "c", size: 15, color: T.inkSoft });
-    ctx.restore();
-
-    const dShift = 92 * shock * progress;
-    const d0Top = [ax0 + 338, ay0 - 255], d0Bot = [ax0 + 408, ay0 - 18];
-    const d1Top = [d0Top[0] - dShift, d0Top[1]], d1Bot = [d0Bot[0] - dShift, d0Bot[1]];
-    const q0Y = ay0 - 94;
-    const s0X = ax0 + 385;
-
-    if (!isEndog) {
-      if (stage === 1) {
-        ctx.fillStyle = T.faint;
-        ctx.font = `500 15px ${FONT}`;
-        ctx.textAlign = "center";
-        ctx.fillText("Press → to add flat freight supply & cargo demand", ax0 + axW / 2, ay0 - ayH / 2);
-        ctx.restore();
-        return;
+      // Panel title + uncluttered mechanism subtitle above the axes
+      ctx.font = `600 18.5px ${FONT}`;
+      ctx.fillStyle = titleCol;
+      ctx.textAlign = "center";
+      ctx.fillText(title, px + pw / 2, py + 22);
+      if (subtitle) {
+        ctx.font = `500 13.5px ${FONT}`;
+        ctx.fillStyle = subCol || T.muted;
+        ctx.fillText(subtitle, px + pw / 2, py + 45);
       }
 
-      ctx.strokeStyle = T.red;
-      ctx.lineWidth = 3.0;
+      // Axes
+      ctx.strokeStyle = T.axis;
+      ctx.lineWidth = 1.45;
       ctx.beginPath();
-      ctx.moveTo(ax0, q0Y);
-      ctx.lineTo(ax0 + 476, q0Y);
+      ctx.moveTo(ax0, ay0 - ayH);
+      ctx.lineTo(ax0, ay0);
+      ctx.lineTo(ax0 + axW, ay0);
       ctx.stroke();
-      ctx.fillStyle = T.red;
-      ctx.textAlign = "left";
-      ctx.font = `500 15px ${FONT}`;
-      ctx.fillText("Exogenous supply (fixed freight)", ax0 + 16, q0Y - 14);
 
-      ctx.strokeStyle = T.faint;
-      ctx.lineWidth = 1.1;
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath();
-      ctx.moveTo(s0X, q0Y); ctx.lineTo(s0X, ay0);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.strokeStyle = T.blue;
-      ctx.lineWidth = 2.8;
-      ctx.beginPath(); ctx.moveTo(...d0Top); ctx.lineTo(...d0Bot); ctx.stroke();
-
-      ctx.fillStyle = T.ink;
-      ctx.beginPath(); ctx.arc(s0X, q0Y, 5.5, 0, Math.PI * 2); ctx.fill();
-      drawMathSym(ctx, s0X + 18, q0Y + 18, "E", { sub: "0", size: 15, color: T.ink, align: "left", bold: true });
-
-      drawMathSym(ctx, ax0 - 10, q0Y, "q̄", { sub: "c", size: 16, color: T.ink, align: "right" });
-      drawMathSym(ctx, s0X, ay0 + 20, "S", { sub: "c", sup: "0", size: 15.5, color: T.ink, align: "center" });
-      drawMathSym(ctx, d0Top[0], d0Top[1] - 14, "S", { sub: "c", sup: "D,0", size: 15, color: T.blue, align: "center" });
-
-      ctx.textAlign = "left";
+      // Axis labels
+      ctx.font = `600 13.5px ${FONT}`;
       ctx.fillStyle = T.inkSoft;
-      ctx.font = `500 15.5px ${FONT}`;
-      ctx.fillText("Steep demand", ax0 + 18, ay0 - 246);
-      ctx.font = `italic 500 15px ${FONT}`;
-      ctx.fillText("(ε_D = θξ ≪ 1)".replace("_D", "ᴅ"), ax0 + 18, ay0 - 225);
+      ctx.textAlign = "right";
+      ctx.fillText("Volume", ax0 + axW / 2 + 24, ay0 + 42);
+      drawMathSym(ctx, ax0 + axW / 2 + 30, ay0 + 42, "S", { sub: linkSub, size: 14, color: T.inkSoft });
 
-      if (stage >= 3) {
-        const s1X = s0X - dShift;
-        ctx.strokeStyle = T.faint;
-        ctx.lineWidth = 1.1;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.moveTo(s1X, q0Y); ctx.lineTo(s1X, ay0);
-        ctx.stroke();
-        ctx.setLineDash([]);
+      ctx.save();
+      ctx.translate(ax0 - 48, ay0 - ayH / 2 + 8);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = "right";
+      ctx.fillText("Freight", 26, 0);
+      drawMathSym(ctx, 32, 0, "q", { sub: linkSub, size: 14, color: T.inkSoft });
+      ctx.restore();
 
-        ctx.strokeStyle = T.blue;
-        ctx.lineWidth = 2.8;
-        ctx.setLineDash([7, 5]);
-        ctx.beginPath(); ctx.moveTo(...d1Top); ctx.lineTo(...d1Bot); ctx.stroke();
-        ctx.setLineDash([]);
-
-        if (dShift > 18) {
-          arrow([s0X - 18, ay0 - 185], [s1X - 18, ay0 - 185], T.blue, 2.0);
-          const mx = (s0X + s1X) / 2 - 42;
-          ctx.save();
-          ctx.fillStyle = T.bg;
-          ctx.globalAlpha = 0.88;
-          ctx.fillRect(mx - 6, ay0 - 216, 62, 22);
-          ctx.restore();
-          drawMathSym(ctx, mx, ay0 - 204, "Δ", { sub: "D", size: 15, color: T.blue, italic: false, bold: true });
-          ctx.fillStyle = T.blue;
-          ctx.font = `600 14.5px ${FONT}`;
-          ctx.textAlign = "left";
-          ctx.fillText("< 0", mx + 24, ay0 - 204);
-        }
-
-        ctx.fillStyle = T.blue;
-        ctx.beginPath(); ctx.arc(s1X, q0Y, 5.8, 0, Math.PI * 2); ctx.fill();
-        drawMathSym(ctx, s1X - 18, q0Y + 18, "E", { sub: "1", sup: "PE", size: 14.5, color: T.blue, align: "right", bold: true });
-        drawMathSym(ctx, s1X, ay0 + 20, "S", { sub: "c", sup: "PE", size: 15.5, color: T.blue, align: "center" });
-        drawMathSym(ctx, d1Top[0], d1Top[1] - 14, "S", { sub: "c", sup: "D,1", size: 15, color: T.blue, align: "center" });
-      }
-    } else {
-      const sShift = 215 * shock * progress;
-      const qJump = 104 * shock * progress;
-      const q1Y = q0Y - qJump;
-      const s1X = s0X - dShift - 30 * shock * progress;
-      const s1BaseX = Math.max(ax0 + 54, s0X - sShift);
-
-      if (stage >= 2) {
-        ctx.save();
-        ctx.fillStyle = T.shadeRed;
-        ctx.beginPath();
-        ctx.moveTo(s1BaseX, q0Y);
-        ctx.quadraticCurveTo((s1BaseX + s1X) / 2, (q0Y + q1Y) / 2 + 10, s1X, q1Y);
-        ctx.lineTo(s1X + 26, q0Y);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-
-      ctx.strokeStyle = T.red;
-      ctx.lineWidth = 3.0;
-      ctx.beginPath();
-      ctx.moveTo(ax0 + 135, ay0 - 26);
-      ctx.quadraticCurveTo(ax0 + 300, ay0 - 68, ax0 + 474, ay0 - 126);
-      ctx.stroke();
-
-      ctx.strokeStyle = T.blue;
-      ctx.lineWidth = 2.8;
-      ctx.beginPath(); ctx.moveTo(...d0Top); ctx.lineTo(...d0Bot); ctx.stroke();
-
-      ctx.strokeStyle = T.faint;
-      ctx.lineWidth = 1.1;
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath();
-      ctx.moveTo(ax0, q0Y); ctx.lineTo(s0X, q0Y); ctx.lineTo(s0X, ay0);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = T.ink;
-      ctx.beginPath(); ctx.arc(s0X, q0Y, 5.5, 0, Math.PI * 2); ctx.fill();
-      drawMathSym(ctx, s0X + 18, q0Y + 20, "E", { sub: "0", size: 15, color: T.ink, align: "left", bold: true });
-
-      drawMathSym(ctx, ax0 - 10, q0Y, "q", { sub: "c", sup: "0", size: 15.5, color: T.ink, align: "right" });
-      drawMathSym(ctx, s0X, ay0 + 20, "S", { sub: "c", sup: "0", size: 15.5, color: T.ink, align: "center" });
-      drawMathSym(ctx, d0Top[0], d0Top[1] - 14, "S", { sub: "c", sup: "D,0", size: 15, color: T.blue, align: "center" });
-      drawMathSym(ctx, ax0 + 478, ay0 - 134, "S", { sub: "c", sup: "S,0", size: 15, color: T.red, align: "right" });
-
-      if (stage === 1) {
-        ctx.textAlign = "left";
-        ctx.fillStyle = T.red;
-        ctx.font = `500 15px ${FONT}`;
-        ctx.fillText("Upward-sloping supply", ax0 + 16, ay0 - 238);
-        ctx.fillText("(fixed fleet K)", ax0 + 16, ay0 - 218);
-      }
-
-      if (stage >= 2) {
-        ctx.strokeStyle = T.red;
-        ctx.lineWidth = 3.0;
-        ctx.setLineDash([7, 5]);
-        ctx.beginPath();
-        ctx.moveTo(Math.max(ax0 + 14, ax0 + 135 - sShift * 0.55), ay0 - 60);
-        ctx.quadraticCurveTo(s1X - 42, q1Y + 46, Math.min(ax0 + 448, s1X + 95), Math.max(ay0 - 260, q1Y - 62));
-        ctx.stroke();
-        drawMathSym(ctx, Math.max(ax0 + 36, s1X - 118), q1Y + 54, "S", { sub: "c", sup: "S,1", size: 15, color: T.red, align: "center" });
-
-        ctx.strokeStyle = T.blue;
-        ctx.lineWidth = 2.8;
-        ctx.beginPath(); ctx.moveTo(...d1Top); ctx.lineTo(...d1Bot); ctx.stroke();
-        ctx.setLineDash([]);
-
-        if (sShift > 30) {
-          arrow([s0X - 10, q0Y], [s1BaseX, q0Y], T.red, 2.2);
-          const lxWedge = (s0X + s1BaseX) / 2 - 4;
-          const lyWedge = q0Y - 16;
-          // Crisp background pill so Δ_S < Δ_D < 0 never clashes with dashed S_c^{D,1}
-          ctx.save();
-          ctx.fillStyle = T.bg;
-          ctx.globalAlpha = 0.88;
-          ctx.fillRect(lxWedge - 52, lyWedge - 12, 104, 22);
-          ctx.restore();
-          let cxW = lxWedge - 46;
-          cxW += drawMathSym(ctx, cxW, lyWedge, "Δ", { sub: "S", size: 15, color: T.red, italic: false, bold: true }) + 4;
-          ctx.font = `700 14.5px ${FONT}`;
-          ctx.fillStyle = T.red;
-          ctx.textAlign = "left";
-          ctx.textBaseline = "middle";
-          ctx.fillText("<", cxW, lyWedge);
-          cxW += 13;
-          cxW += drawMathSym(ctx, cxW, lyWedge, "Δ", { sub: "D", size: 15, color: T.red, italic: false, bold: true }) + 4;
-          ctx.font = `700 14.5px ${FONT}`;
-          ctx.fillStyle = T.red;
-          ctx.fillText("< 0", cxW, lyWedge);
-        }
-        drawMathSym(ctx, d1Top[0], d1Top[1] - 14, "S", { sub: "c", sup: "D,1", size: 15, color: T.blue, align: "center" });
-      }
-
-      if (stage >= 3) {
-        ctx.strokeStyle = T.red;
-        ctx.globalAlpha = 0.55;
-        ctx.lineWidth = 1.1;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.moveTo(ax0, q1Y); ctx.lineTo(s1X, q1Y); ctx.lineTo(s1X, ay0);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.globalAlpha = 1;
-
-        ctx.fillStyle = T.red;
-        ctx.beginPath(); ctx.arc(s1X, q1Y, 6.2, 0, Math.PI * 2); ctx.fill();
-
-        drawMathSym(ctx, ax0 - 10, q1Y, "q", { sub: "c", sup: "1", size: 15.5, color: T.red, align: "right", bold: true });
-        drawMathSym(ctx, s1X, ay0 + 20, "S", { sub: "c", sup: "1", size: 15.5, color: T.red, align: "center", bold: true });
-
-        api.drawScreenLabel("E₁ (q↑)", [s1X, q1Y], {
-          dx: -14, dy: -14, align: "right", size: 13.5, weight: "700", color: T.red,
+      // Helper: clip a line q = a + slope * s to [0.04..0.96] x [0.05..0.88]
+      function drawClippedLine(a, slope, color, width, dash = []) {
+        const pts = [];
+        [0.04, 0.96].forEach((x) => {
+          const y = a + slope * x;
+          if (y >= 0.05 && y <= 0.88) pts.push([x, y]);
         });
+        if (Math.abs(slope) > 1e-6) {
+          [0.05, 0.88].forEach((y) => {
+            const x = (y - a) / slope;
+            if (x > 0.04 && x < 0.96) pts.push([x, y]);
+          });
+        }
+        if (pts.length < 2) return null;
+        pts.sort((u, v) => u[0] - v[0]);
+        const pA = pts[0], pB = pts[pts.length - 1];
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        ctx.moveTo(sx(pA[0]), qy(pA[1]));
+        ctx.lineTo(sx(pB[0]), qy(pB[1]));
+        ctx.stroke();
+        ctx.restore();
+        return { pA, pB };
+      }
 
-        ctx.font = `500 14.5px ${FONT}`;
-        ctx.fillStyle = T.red;
-        ctx.textAlign = "left";
-        ctx.fillText("Excess demand", ax0 + 412, q1Y + 4);
-        ctx.fillText("bids up freight", ax0 + 412, q1Y + 23);
+      // Baseline demand line: q = (q0 + mD * s0) - mD * s
+      const aD0 = q0 + mD * s0;
+      const d0Seg = drawClippedLine(aD0, -mD, T.blue, 2.6);
+
+      if (!isEndog) {
+        // Exogenous flat supply at q0
+        ctx.strokeStyle = T.red;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(sx(0), qy(q0));
+        ctx.lineTo(sx(0.95), qy(q0));
+        ctx.stroke();
+
+        // Baseline guide + E0 dot
+        ctx.strokeStyle = T.faint;
+        ctx.lineWidth = 1.05;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(sx(s0), qy(q0));
+        ctx.lineTo(sx(s0), ay0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = T.ink;
+        ctx.beginPath();
+        ctx.arc(sx(s0), qy(q0), 5.0, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawMathSym(ctx, ax0 - 8, qy(q0), "q̄", { sub: linkSub, size: 14.5, color: T.ink, align: "right" });
+        drawMathSym(ctx, sx(0.95), qy(q0) - 13, "S", { sub: linkSub, sup: "S", size: 13.5, color: T.red, align: "right" });
+        if (d0Seg) {
+          drawMathSym(ctx, sx(d0Seg.pA[0]), qy(d0Seg.pA[1]) - 13, "S", { sub: linkSub, sup: "D,0", size: 13.5, color: T.blue, align: "center" });
+        }
+
+        if (!hasShock) {
+          drawMathSym(ctx, sx(s0), ay0 + 18, "S", { sub: linkSub, sup: "0", size: 14, color: T.ink, align: "center" });
+        } else {
+          // Demand shifts by dDemand (<0 on c, >0 on b)
+          const s1 = s0 + dDemand;
+          const aD1 = q0 + mD * s1;
+          const d1Seg = drawClippedLine(aD1, -mD, T.blue, 2.6, [6, 4]);
+
+          ctx.strokeStyle = T.faint;
+          ctx.lineWidth = 1.05;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(sx(s1), qy(q0));
+          ctx.lineTo(sx(s1), ay0);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Shift arrow
+          const arrQ = 0.62;
+          const xStart = (aD0 - arrQ) / mD;
+          const xEnd = (aD1 - arrQ) / mD;
+          shiftArrow(sx(xStart), qy(arrQ), sx(xEnd), qy(arrQ), T.blue);
+
+          ctx.fillStyle = T.blue;
+          ctx.beginPath();
+          ctx.arc(sx(s1), qy(q0), 5.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Non-colliding x-axis labels
+          let x0Lbl = sx(s0), x1Lbl = sx(s1);
+          if (Math.abs(x1Lbl - x0Lbl) < 28) {
+            const dir = x1Lbl >= x0Lbl ? 1 : -1;
+            const mid = (x0Lbl + x1Lbl) / 2;
+            x0Lbl = mid - dir * 15;
+            x1Lbl = mid + dir * 15;
+          }
+          drawMathSym(ctx, x0Lbl, ay0 + 18, "S", { sub: linkSub, sup: "0", size: 14, color: T.ink, align: "center" });
+          drawMathSym(ctx, x1Lbl, ay0 + 18, "S", { sub: linkSub, sup: "PE", size: 14, color: T.blue, align: "center" });
+          if (d1Seg) {
+            drawMathSym(ctx, sx(d1Seg.pA[0]), qy(d1Seg.pA[1]) - 13, "S", { sub: linkSub, sup: "D,1", size: 13.5, color: T.blue, align: "center" });
+          }
+        }
+      } else {
+        // Endogenous upward-sloping supply: q = (q0 - mS * s0) + mS * s
+        const aS0 = q0 - mS * s0;
+        const s0Seg = drawClippedLine(aS0, mS, T.red, 2.7);
+
+        // Baseline guides + E0 dot
+        ctx.strokeStyle = T.faint;
+        ctx.lineWidth = 1.05;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(ax0, qy(q0));
+        ctx.lineTo(sx(s0), qy(q0));
+        ctx.lineTo(sx(s0), ay0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = T.ink;
+        ctx.beginPath();
+        ctx.arc(sx(s0), qy(q0), 5.0, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawMathSym(ctx, ax0 - 8, qy(q0), "q", { sub: linkSub, sup: "0", size: 14, color: T.ink, align: "right" });
+        if (d0Seg) {
+          drawMathSym(ctx, sx(d0Seg.pA[0]), qy(d0Seg.pA[1]) - 13, "S", { sub: linkSub, sup: "D,0", size: 13.5, color: T.blue, align: "center" });
+        }
+        if (s0Seg) {
+          drawMathSym(ctx, sx(s0Seg.pB[0]) - 2, qy(s0Seg.pB[1]) - 12, "S", { sub: linkSub, sup: "S,0", size: 13.5, color: T.red, align: "right" });
+        }
+
+        if (!hasShock) {
+          drawMathSym(ctx, sx(s0), ay0 + 18, "S", { sub: linkSub, sup: "0", size: 14, color: T.ink, align: "center" });
+        } else {
+          // Exact analytic post-shock intersection
+          const aD1 = q0 + mD * (s0 + dDemand);
+          const aS1 = q0 - mS * (s0 + dSupply);
+          const s1 = (aD1 - aS1) / (mD + mS);
+          const q1 = aS1 + mS * s1;
+
+          // Subtle excess-demand wedge at q0
+          const sDAtQ0 = s0 + dDemand;
+          const sSAtQ0 = s0 + dSupply;
+          ctx.save();
+          ctx.fillStyle = shockColor === T.amber ? T.shadeAmber : T.shadeRed;
+          ctx.beginPath();
+          ctx.moveTo(sx(sSAtQ0), qy(q0));
+          ctx.lineTo(sx(s1), qy(q1));
+          ctx.lineTo(sx(sDAtQ0), qy(q0));
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          // Shifted demand & supply lines
+          const d1Seg = drawClippedLine(aD1, -mD, T.blue, 2.5, [6, 4]);
+          const s1Seg = drawClippedLine(aS1, mS, shockColor, 2.7, [6, 4]);
+
+          // Horizontal shift arrows
+          const arrQD = 0.72;
+          shiftArrow(sx((aD0 - arrQD) / mD), qy(arrQD), sx((aD1 - arrQD) / mD), qy(arrQD), T.blue);
+          const arrQS = Math.min(0.45, q0 + 0.12);
+          shiftArrow(sx((arrQS - aS0) / mS), qy(arrQS), sx((arrQS - aS1) / mS), qy(arrQS), shockColor);
+
+          // Guides to new equilibrium (s1, q1)
+          ctx.save();
+          ctx.strokeStyle = shockColor;
+          ctx.globalAlpha = 0.55;
+          ctx.lineWidth = 1.05;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(ax0, qy(q1));
+          ctx.lineTo(sx(s1), qy(q1));
+          ctx.lineTo(sx(s1), ay0);
+          ctx.stroke();
+          ctx.restore();
+
+          // Vertical price jump arrow on y-axis
+          if (q1 - q0 > 0.06) {
+            shiftArrow(ax0 + 10, qy(q0) - 2, ax0 + 10, qy(q1) + 4, shockColor);
+          }
+
+          // New equilibrium dot E1
+          ctx.fillStyle = shockColor;
+          ctx.beginPath();
+          ctx.arc(sx(s1), qy(q1), 5.8, 0, Math.PI * 2);
+          ctx.fill();
+
+          drawMathSym(ctx, ax0 - 8, qy(q1), "q", { sub: linkSub, sup: "1", size: 14.5, color: shockColor, align: "right", bold: true });
+
+          // Non-colliding x-axis labels S^0 and S^1
+          let x0Lbl = sx(s0), x1Lbl = sx(s1);
+          if (Math.abs(x1Lbl - x0Lbl) < 28) {
+            const dir = x1Lbl >= x0Lbl ? 1 : -1;
+            const mid = (x0Lbl + x1Lbl) / 2;
+            x0Lbl = mid - dir * 15;
+            x1Lbl = mid + dir * 15;
+          }
+          drawMathSym(ctx, x0Lbl, ay0 + 18, "S", { sub: linkSub, sup: "0", size: 14, color: T.ink, align: "center" });
+          drawMathSym(ctx, x1Lbl, ay0 + 18, "S", { sub: linkSub, sup: "1", size: 14, color: shockColor, align: "center", bold: true });
+
+          if (d1Seg) {
+            drawMathSym(ctx, sx(d1Seg.pA[0]), qy(d1Seg.pA[1]) - 13, "S", { sub: linkSub, sup: "D,1", size: 13.5, color: T.blue, align: "center" });
+          }
+          if (s1Seg) {
+            drawMathSym(ctx, sx(s1Seg.pB[0]) - 2, qy(s1Seg.pB[1]) - 12, "S", { sub: linkSub, sup: "S,1", size: 13.5, color: shockColor, align: "right" });
+          }
+        }
       }
     }
+
+    // -------------------------------------------------------------------------
+    // PANEL (b): CHOKEPOINT c  &  PANEL (c): BYPASS b
+    // -------------------------------------------------------------------------
+    drawMarketPanel({
+      px: 526,
+      py: 178,
+      pw: 492,
+      title: isEndog && hasShock ? "(b) Chokepoint c: supply squeeze" : "(b) Chokepoint c freight market",
+      subtitle: !isEndog
+        ? (hasShock ? "Detour shifts demand left; freight stays flat" : "Flat exogenous supply (dq = 0)")
+        : (hasShock ? "Supply contracts faster than demand ⇒ q↑" : "Upward-sloping supply (shared fixed fleet K)"),
+      titleCol: isEndog ? T.red : T.blue,
+      subCol: isEndog ? T.red : (hasShock ? T.blue : T.muted),
+      linkSub: "c",
+      s0: 0.70,
+      q0: 0.28,
+      mD: 3.1,
+      mS: 1.35,
+      dDemand: -0.14 * shock * p,
+      dSupply: -0.38 * shock * p,
+      shockColor: T.red,
+    });
+
+    drawMarketPanel({
+      px: 1052,
+      py: 178,
+      pw: 492,
+      title: isEndog && hasShock ? "(c) Bypass b: diversion + shared rent" : "(c) Bypass b freight market",
+      subtitle: !isEndog
+        ? (hasShock ? "Diverted cargo shifts demand right; freight flat" : "Flat exogenous supply (dq = 0)")
+        : (hasShock ? "Diversion + higher rent ρ↑ squeeze bypass ⇒ q↑" : "Upward-sloping supply (shared fixed fleet K)"),
+      titleCol: isEndog && hasShock ? T.amber : T.teal,
+      subCol: isEndog && hasShock ? T.amber : (hasShock ? T.blue : (isEndog ? T.red : T.muted)),
+      linkSub: "b",
+      s0: 0.48,
+      q0: 0.28,
+      mD: 2.7,
+      mS: 1.15,
+      dDemand: +0.20 * shock * p,
+      dSupply: -0.12 * shock * p,
+      shockColor: T.amber,
+    });
 
     ctx.restore();
   }
@@ -2248,6 +2397,25 @@
     const tierForPct = (p) =>
       p < 18 ? 0 : p < 34 ? 1 : p < 48 ? 2 : p < 62 ? 3 : p < 74 ? 4 : p < 83 ? 5 : p < 90 ? 6 : p < 95 ? 7 : 8;
 
+    const EW_raw_rob = rm.EW || {};
+    const addRobEdge = (pth, edgeIdx, x1, y1, x2, y2) => {
+      const wp = EW_raw_rob[edgeIdx];
+      if (wp && wp.length >= 4) {
+        const [rx0, ry0] = robProject(wp[0], wp[1]);
+        pth.moveTo(rx0, ry0);
+        let px = rx0;
+        for (let j = 2; j < wp.length; j += 2) {
+          const [rx, ry] = robProject(wp[j], wp[j + 1]);
+          if (Math.abs(rx - px) > 2.2) pth.moveTo(rx, ry);
+          else pth.lineTo(rx, ry);
+          px = rx;
+        }
+      } else {
+        pth.moveTo(x1, y1);
+        pth.lineTo(x2, y2);
+      }
+    };
+
     for (let idx = 0; idx < E.length; idx++) {
       const e = E[idx];
       const u2 = e[0] * 2;
@@ -2256,19 +2424,16 @@
       if (Math.abs(x2 - x1) > 2.2) continue;
 
       if (e[2] >= 1.5) {
-        baseNet.moveTo(x1, y1);
-        baseNet.lineTo(x2, y2);
+        addRobEdge(baseNet, idx, x1, y1, x2, y2);
       }
 
       const hMaskRob = e[13] || 0;
       if (hMaskRob) {
         for (let h = 0; h < nHubsRob; h++) {
           if (hMaskRob & (1 << (h + nHubsRob))) {
-            hubDirectPaths[h].moveTo(x1, y1);
-            hubDirectPaths[h].lineTo(x2, y2);
+            addRobEdge(hubDirectPaths[h], idx, x1, y1, x2, y2);
           } else if (hMaskRob & (1 << h)) {
-            hubReachPaths[h].moveTo(x1, y1);
-            hubReachPaths[h].lineTo(x2, y2);
+            addRobEdge(hubReachPaths[h], idx, x1, y1, x2, y2);
           }
         }
       }
@@ -2283,8 +2448,7 @@
         const pct = pVals[c][1];
         if (pct < 5) continue;
         const pth = expPaths[pVals[c][0]][tierForPct(pct)];
-        pth.moveTo(x1, y1);
-        pth.lineTo(x2, y2);
+        addRobEdge(pth, idx, x1, y1, x2, y2);
       }
 
       const rCls = e[14] != null ? e[14] : 3;
@@ -2292,12 +2456,10 @@
       if (combP >= 6) {
         const wt = combP < 48 ? 0 : combP < 80 ? 1 : 2;
         const rp = ratioPaths[Math.max(0, Math.min(6, rCls))][wt];
-        rp.moveTo(x1, y1);
-        rp.lineTo(x2, y2);
+        addRobEdge(rp, idx, x1, y1, x2, y2);
         if (combP >= 90 && (rCls <= 1 || rCls >= 5)) {
           const gp = ratioGlow[rCls];
-          gp.moveTo(x1, y1);
-          gp.lineTo(x2, y2);
+          addRobEdge(gp, idx, x1, y1, x2, y2);
         }
       }
     }
@@ -2525,23 +2687,47 @@
     const expView = state.expView || "us_cn";
     const dimSecond = !!state.dimSecond;
 
-    // 9-tier TeX-faithful sequential ramps (slate-teal U.S., burgundy-rose China, emerald-teal Germany)
+    // 9-tier publication-grade sequential ramps (rich, vivid in Dark — never blown out to white)
     const blueRamp = T.isDark
-      ? ["#1e3248", "#224666", "#255d87", "#2c79ab", "#3897ce", "#52b4e8", "#7cccf8", "#bae6fd", "#f0f9ff"]
-      : ["#d9e7ee", "#c2dbe6", "#a4cadb", "#82b4cb", "#5c9bb8", "#387f9f", "#1c6384", "#104966", "#083047"];
+      ? ["#12253a", "#163858", "#1a4e78", "#1e679b", "#2483bf", "#2fa0e0", "#4bbcf7", "#74d1ff", "#9ce0ff"]
+      : ["#dce9f0", "#bfd8e6", "#9ac2d9", "#72a8c8", "#498bb4", "#286e9b", "#14537c", "#0a3b5d", "#05253d"];
     const redRamp = T.isDark
-      ? ["#3c212c", "#592534", "#79283c", "#9c2d45", "#c13752", "#e15068", "#f47488", "#fda4af", "#ffe4e6"]
-      : ["#f2dde2", "#e8c5ce", "#dda5b4", "#ce8095", "#bc5973", "#a63653", "#8d1c3a", "#71102a", "#52071b"];
+      ? ["#2d1420", "#47192b", "#661e37", "#872444", "#ab2c52", "#cf3862", "#eb4f76", "#ff7092", "#ff96ae"]
+      : ["#f3e0e5", "#e8c4ce", "#daa1b2", "#c97b92", "#b55572", "#9e3353", "#841939", "#690d28", "#4b0519"];
     const tealRamp = T.isDark
-      ? ["#193435", "#1c4b4b", "#1d6461", "#1d807a", "#209c93", "#2cb8ac", "#4dd3c5", "#8eeae0", "#d8fbf7"]
-      : ["#d8efe9", "#bce3da", "#96d3c5", "#6bc0ae", "#40aa96", "#1f927e", "#0f7866", "#0b5e50", "#07443a"];
+      ? ["#102829", "#133f3f", "#165855", "#19736c", "#1d9085", "#24aea0", "#34cbb9", "#5ce1d2", "#8ef0e5"]
+      : ["#d9f0ea", "#b8e2d8", "#8fd0c2", "#62bba9", "#37a290", "#198876", "#0d6e5e", "#085548", "#043c32"];
 
-    const tierW = [0.34, 0.46, 0.62, 0.82, 1.08, 1.42, 1.82, 2.30, 2.85];
-    const tierA = [0.24, 0.34, 0.45, 0.57, 0.70, 0.81, 0.90, 0.96, 1.00];
+    // Convex perceptual width & opacity: whisper-soft feeders, bold painterly trunk highways
+    const tierW = [0.32, 0.44, 0.60, 0.84, 1.18, 1.65, 2.25, 3.05, 3.95];
+    const tierA = [0.14, 0.22, 0.32, 0.44, 0.58, 0.72, 0.84, 0.93, 0.98];
 
     const divCols = T.isDark
-      ? ["#38bdf8", "#56a8d8", "#7eaec4", "#7b8794", "#df8a9e", "#f05875", "#fb3358"]
-      : ["#0d6182", "#3a84a3", "#7eafc5", "#c4ccd2", "#d2899a", "#b5425f", "#8c1534"];
+      ? ["#38bdf8", "#56a8d8", "#7eaec4", "#64748b", "#df8a9e", "#f05875", "#fb3358"]
+      : ["#0a5878", "#357fa0", "#7eafc5", "#c4ccd2", "#d2899a", "#b5425f", "#8a1332"];
+
+    const CORRIDOR_CALLOUTS = {
+      us: [
+        { lon: -148, lat: 31, label: "Trans-Pacific" },
+        { lon: -86,  lat: 3,  label: "Panama" },
+        { lon: -38,  lat: 43, label: "N. Atlantic" },
+      ],
+      cn: [
+        { lon: 136,  lat: 16, label: "Intra-Asia" },
+        { lon: 93,   lat: -7, label: "Malacca" },
+        { lon: 56,   lat: 9,  label: "Suez–Europe" },
+      ],
+      de: [
+        { lon: -38,  lat: 43, label: "N. Atlantic" },
+        { lon: 57,   lat: 9,  label: "Suez–Red Sea" },
+        { lon: 92,   lat: -7, label: "Malacca" },
+      ],
+      jp: [
+        { lon: -148, lat: 32, label: "Trans-Pacific" },
+        { lon: 92,   lat: -7, label: "Malacca" },
+        { lon: 142,  lat: 17, label: "East Asia" },
+      ],
+    };
 
     function fitRobinson(rect) {
       const spanX = rc.xMax - rc.xMin;
@@ -2560,7 +2746,10 @@
       };
     }
 
-    function drawRobinsonGlobe(rect, { dim = false, homeKey = null, homeTint = null, drawRoutesFn = null } = {}) {
+    function drawRobinsonGlobe(
+      rect,
+      { dim = false, homeKeys = null, drawRoutesFn = null } = {}
+    ) {
       const cam = fitRobinson(rect);
       ctx.save();
       api.resetScreen();
@@ -2571,46 +2760,72 @@
       ctx.setTransform(cam.k * dpr, 0, 0, cam.k * dpr, cam.tx * dpr, cam.ty * dpr);
       ctx.clip(rc.outline);
 
-      // Soft ocean wash
-      ctx.fillStyle = T.isDark ? "#0e1726" : "#f2f7fa";
+      // Soft ocean wash with subtle depth gradient
+      const oceanGrad = ctx.createLinearGradient(0, rc.yTop, 0, rc.yBot);
+      if (T.isDark) {
+        oceanGrad.addColorStop(0, "#0b1322");
+        oceanGrad.addColorStop(0.5, "#0f1a2d");
+        oceanGrad.addColorStop(1, "#0b1322");
+      } else {
+        oceanGrad.addColorStop(0, "#eef5f9");
+        oceanGrad.addColorStop(0.5, "#f5f9fc");
+        oceanGrad.addColorStop(1, "#edf4f8");
+      }
+      ctx.fillStyle = oceanGrad;
       ctx.fill(rc.outline);
 
       // Whisper-soft graticule
-      ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.10)" : "rgba(100,116,139,0.11)";
-      ctx.lineWidth = 0.6 / cam.k;
+      ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.09)" : "rgba(100,116,139,0.10)";
+      ctx.lineWidth = 0.55 / cam.k;
       ctx.stroke(rc.graticule);
 
-      // Crisp land polygons
-      ctx.fillStyle = T.isDark ? "#1a2436" : "#e8edf0";
+      // Base land polygons underneath routes
+      ctx.fillStyle = T.isDark ? "#1a2538" : "#e6ecef";
       ctx.fill(rc.landAll);
 
-      // Subtle home-country tint so audience immediately locks onto panel's focus economy
-      if (homeKey && rc.homePaths[homeKey]) {
-        ctx.fillStyle = homeTint;
-        ctx.fill(rc.homePaths[homeKey]);
-      }
-
-      ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.22)" : "#c5cfd7";
-      ctx.lineWidth = 0.62 / cam.k;
-      ctx.stroke(rc.landAll);
-
       // Faint baseline maritime network underlay
-      ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.10)" : "rgba(100,116,139,0.09)";
-      ctx.lineWidth = 0.42 / cam.k;
+      ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.08)" : "rgba(100,116,139,0.08)";
+      ctx.lineWidth = 0.36 / cam.k;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.stroke(rc.baseNet);
 
-      // Country-specific routes
+      // Country-specific ocean shipping corridors
       if (drawRoutesFn) drawRoutesFn(cam);
+
+      // Semi-opaque land mask over route overshoots so coastlines slice cleanly (while keeping canal corridors visible)
+      ctx.save();
+      ctx.globalAlpha = T.isDark ? 0.84 : 0.86;
+      ctx.fillStyle = T.isDark ? "#1a2538" : "#e7ecef";
+      ctx.fill(rc.landAll);
+      ctx.restore();
+
+      // Focal home-country tint + crisp accent border
+      if (homeKeys && homeKeys.length) {
+        homeKeys.forEach(({ key, fill, stroke }) => {
+          if (!rc.homePaths[key]) return;
+          ctx.fillStyle = fill;
+          ctx.fill(rc.homePaths[key]);
+          if (stroke) {
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = 1.15 / cam.k;
+            ctx.stroke(rc.homePaths[key]);
+          }
+        });
+      }
+
+      // Crisp coastlines on top
+      ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.28)" : "#bcc8d2";
+      ctx.lineWidth = 0.65 / cam.k;
+      ctx.stroke(rc.landAll);
 
       ctx.restore();
 
       // Delicate outer globe rim
       ctx.save();
       ctx.setTransform(cam.k * dpr, 0, 0, cam.k * dpr, cam.tx * dpr, cam.ty * dpr);
-      ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.28)" : "#cbd5de";
-      ctx.lineWidth = 0.9 / cam.k;
+      ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.34)" : "#c2ced8";
+      ctx.lineWidth = 1.0 / cam.k;
       ctx.stroke(rc.outline);
       ctx.restore();
 
@@ -2618,10 +2833,37 @@
       return cam;
     }
 
+    function drawCorridorPills(cam, ctyKey, accentCol) {
+      const items = CORRIDOR_CALLOUTS[ctyKey] || [];
+      if (!items.length) return;
+      ctx.save();
+      api.resetScreen();
+      ctx.font = `600 11px ${FONT}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      items.forEach(({ lon, lat, label }) => {
+        const [sx, sy] = cam.project(lon, lat);
+        const tw = ctx.measureText(label).width;
+        const pw = tw + 12;
+        const ph = 18;
+        api.roundedRectPath(ctx, sx - pw / 2, sy - ph / 2, pw, ph, 9);
+        ctx.fillStyle = T.isDark ? "rgba(11,18,32,0.84)" : "rgba(255,255,255,0.88)";
+        ctx.fill();
+        ctx.strokeStyle = accentCol;
+        ctx.globalAlpha = T.isDark ? 0.55 : 0.42;
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = accentCol;
+        ctx.fillText(label, sx, sy + 0.5);
+      });
+      ctx.restore();
+    }
+
     function drawVerticalBar(x, y, w, h, ramp, title, ticks, { pointed = false } = {}) {
       ctx.save();
       api.resetScreen();
-      ctx.font = `600 12px ${FONT}`;
+      ctx.font = `600 12.5px ${FONT}`;
       ctx.fillStyle = T.ink;
       ctx.textAlign = "center";
       ctx.textBaseline = "bottom";
@@ -2651,7 +2893,7 @@
         ctx.strokeRect(x, y, w, h);
       }
 
-      ctx.font = `500 11.5px ${FONT}`;
+      ctx.font = `500 12px ${FONT}`;
       ctx.fillStyle = T.muted;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
@@ -2662,101 +2904,188 @@
       ctx.restore();
     }
 
-    function drawPanelLegendRow(cx, y, ctyLabel, ramp, portCol) {
+    // Integrated full-width horizontal colorbar + width/port legend + top-3 routed ports fact bar
+    function drawIntegratedPanelFooter(globeRect, ctyKey, ctyShort, ramp, portCol, accentCol) {
+      const x0 = globeRect[0] + 10;
+      const w = globeRect[2] - 20;
+      const cx = globeRect[0] + globeRect[2] / 2;
+      const yBar = globeRect[1] + globeRect[3] + 22;
+
       ctx.save();
       api.resetScreen();
-      ctx.font = `500 12px ${FONT}`;
-      ctx.fillStyle = T.inkSoft;
-      ctx.textBaseline = "middle";
-      ctx.textAlign = "right";
-      ctx.fillText("Percentile (color + width)", cx - 22, y);
 
-      let lx = cx - 10;
-      const samples = [
-        { lbl: "10", col: ramp[1], w: 0.7 },
-        { lbl: "50", col: ramp[4], w: 1.4 },
-        { lbl: "90", col: ramp[7], w: 2.8 },
-      ];
-      ctx.textAlign = "left";
-      samples.forEach((s) => {
-        ctx.strokeStyle = s.col;
-        ctx.lineWidth = s.w;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(lx, y);
-        ctx.lineTo(lx + 18, y);
-        ctx.stroke();
-        ctx.fillStyle = T.muted;
-        ctx.fillText(s.lbl, lx + 23, y);
-        lx += 52;
+      // Row 1 (centered symmetrically under globe): Horizontal colorbar + Width + Port bubbles
+      const totalLegendW = 632;
+      const startX = cx - totalLegendW / 2;
+      const barW = 148;
+      const barH = 10;
+      const barX = startX + 68;
+      ctx.font = `600 12px ${FONT}`;
+      ctx.fillStyle = T.inkSoft;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillText("Percentile", barX - 9, yBar);
+
+      const grad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+      ramp.forEach((col, i) => grad.addColorStop(i / (ramp.length - 1), col));
+      api.roundedRectPath(ctx, barX, yBar - barH / 2, barW, barH, 3);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = T.pillStroke;
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+
+      ctx.font = `500 11px ${FONT}`;
+      ctx.fillStyle = T.muted;
+      ctx.textBaseline = "top";
+      [
+        { t: 0,   lbl: "0",   align: "left" },
+        { t: 0.5, lbl: "50",  align: "center" },
+        { t: 1,   lbl: "100", align: "right" },
+      ].forEach((tk) => {
+        ctx.textAlign = tk.align;
+        ctx.fillText(tk.lbl, barX + barW * tk.t, yBar + 8);
       });
 
-      const y2 = y + 25;
+      // Middle: Line width samples
+      let lx = barX + barW + 28;
+      ctx.font = `600 12px ${FONT}`;
       ctx.fillStyle = T.inkSoft;
-      ctx.textAlign = "right";
-      ctx.fillText(`${ctyLabel} port trade (USD bn)`, cx - 22, y2);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText("Width:", lx, yBar);
+      lx += 44;
+      [
+        { lbl: "10", col: ramp[1], lw: 0.7 },
+        { lbl: "50", col: ramp[4], lw: 1.5 },
+        { lbl: "90", col: ramp[7], lw: 3.2 },
+      ].forEach((s) => {
+        ctx.strokeStyle = s.col;
+        ctx.lineWidth = s.lw;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(lx, yBar);
+        ctx.lineTo(lx + 16, yBar);
+        ctx.stroke();
+        ctx.font = `500 11.5px ${FONT}`;
+        ctx.fillStyle = T.muted;
+        ctx.fillText(s.lbl, lx + 20, yBar);
+        lx += 44;
+      });
 
-      let bx = cx - 4;
-      const bubbles = [
+      // Right: Port trade bubbles ($B)
+      let bx = lx + 14;
+      ctx.font = `600 12px ${FONT}`;
+      ctx.fillStyle = T.inkSoft;
+      ctx.fillText("Ports ($B):", bx, yBar);
+      bx += 68;
+      [
         { lbl: "100", r: 2.8 },
         { lbl: "500", r: 5.0 },
-        { lbl: "1,000", r: 7.0 },
-      ];
-      ctx.textAlign = "left";
-      bubbles.forEach((b) => {
+        { lbl: "1k",  r: 6.8 },
+      ].forEach((b) => {
         ctx.beginPath();
-        ctx.arc(bx + b.r, y2, b.r, 0, Math.PI * 2);
+        ctx.arc(bx + b.r, yBar, b.r, 0, Math.PI * 2);
         ctx.fillStyle = portCol;
         ctx.fill();
         ctx.strokeStyle = T.strokeContrast;
         ctx.lineWidth = 0.8;
         ctx.stroke();
+        ctx.font = `500 11.5px ${FONT}`;
         ctx.fillStyle = T.muted;
-        ctx.fillText(b.lbl, bx + b.r * 2 + 5, y2);
-        bx += b.r * 2 + 44;
+        ctx.fillText(b.lbl, bx + b.r * 2 + 5, yBar);
+        bx += b.r * 2 + 34;
       });
+
+      // Row 2: Compact real top-3 routed ports pill strip (anchors asymmetric geography!)
+      const ePorts = (rm.exp_ports && rm.exp_ports[ctyKey]) || [];
+      if (ePorts.length >= 3) {
+        const yRow2 = yBar + 42;
+        const shortName = (n) =>
+          n.replace("New York/New Jersey", "NY/NJ").replace("Los Angeles", "LA");
+        const top3 = ePorts.slice(0, 3).map(
+          (p) => `${shortName(p[0])} ($${Math.round(p[4]).toLocaleString()}B)`
+        );
+        const prefix = `Top ${ctyShort} routed ports:  `;
+        const body = top3.join("  ·  ");
+        ctx.font = `600 12.5px ${FONT}`;
+        const wPre = ctx.measureText(prefix).width;
+        ctx.font = `500 12.5px ${FONT}`;
+        const wBody = ctx.measureText(body).width;
+        const pillW = Math.min(w, wPre + wBody + 28);
+        const pillH = 28;
+        const px = cx - pillW / 2;
+        const py = yRow2 - pillH / 2;
+
+        api.roundedRectPath(ctx, px, py, pillW, pillH, 4);
+        ctx.fillStyle = T.isDark ? "rgba(21,28,41,0.85)" : "#f6f8fb";
+        ctx.fill();
+        ctx.strokeStyle = T.hairline;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const txStart = cx - (wPre + wBody) / 2;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.font = `600 12.5px ${FONT}`;
+        ctx.fillStyle = accentCol;
+        ctx.fillText(prefix, txStart, yRow2);
+        ctx.font = `500 12.5px ${FONT}`;
+        ctx.fillStyle = T.inkSoft;
+        ctx.fillText(body, txStart + wPre, yRow2);
+      }
+
       ctx.restore();
     }
 
     function renderExposurePanel(rect, ctyKey, ctyShort, title, ramp, dim) {
-      const globeW = rect[2] - 58;
-      const globeH = Math.round(globeW / 2.275);
-      const globeY = rect[1] + 38;
+      const globeW = rect[2];
+      const globeH = Math.round(globeW / 2.18);
+      const globeY = rect[1] + 34;
       const globeRect = [rect[0], globeY, globeW, globeH];
-      const barX = globeRect[0] + globeRect[2] + 14;
-      const barY = globeY + 18;
-      const barH = globeH - 36;
+      const accentCol = ctyKey === "cn" ? T.red : ctyKey === "de" ? T.teal : T.blue;
 
       ctx.save();
       api.resetScreen();
       if (dim) ctx.globalAlpha = 0.16;
-      ctx.font = `600 ${PANEL_TITLE_SZ}px ${FONT}`;
-      ctx.fillStyle = ctyKey === "cn" ? T.red : ctyKey === "de" ? T.teal : T.blue;
+      ctx.font = `600 18.5px ${FONT}`;
+      ctx.fillStyle = accentCol;
       ctx.textAlign = "center";
       ctx.textBaseline = "bottom";
       ctx.fillText(title, globeRect[0] + globeRect[2] / 2, globeRect[1] - 10);
       ctx.restore();
 
-      const homeTint =
+      const homeSpec =
         ctyKey === "cn"
-          ? (T.isDark ? "rgba(244, 63, 94, 0.16)" : "rgba(163, 43, 71, 0.10)")
+          ? {
+              key: "cn",
+              fill: T.isDark ? "rgba(244, 63, 94, 0.24)" : "rgba(163, 43, 71, 0.14)",
+              stroke: T.isDark ? "rgba(251, 113, 133, 0.72)" : "rgba(141, 28, 58, 0.58)",
+            }
           : ctyKey === "de"
-          ? (T.isDark ? "rgba(45, 212, 191, 0.18)" : "rgba(15, 120, 102, 0.12)")
-          : (T.isDark ? "rgba(56, 189, 248, 0.16)" : "rgba(15, 76, 107, 0.10)");
+          ? {
+              key: "de",
+              fill: T.isDark ? "rgba(45, 212, 191, 0.26)" : "rgba(15, 120, 102, 0.16)",
+              stroke: T.isDark ? "rgba(94, 234, 212, 0.75)" : "rgba(15, 120, 102, 0.62)",
+            }
+          : {
+              key: ctyKey,
+              fill: T.isDark ? "rgba(56, 189, 248, 0.22)" : "rgba(20, 83, 124, 0.14)",
+              stroke: T.isDark ? "rgba(125, 211, 252, 0.72)" : "rgba(20, 83, 124, 0.58)",
+            };
 
       const cam = drawRobinsonGlobe(globeRect, {
         dim,
-        homeKey: ctyKey,
-        homeTint,
+        homeKeys: [homeSpec],
         drawRoutesFn: (localCam) => {
           const paths = rc.expPaths[ctyKey];
           ctx.lineCap = "round";
           ctx.lineJoin = "round";
-          // Soft translucent ribbon glow underneath top 2 tiers for smooth organic maritime trunks
-          for (let b = 7; b <= 8; b++) {
+          // Painterly soft ribbon glow underneath top 3 tiers
+          for (let b = 6; b <= 8; b++) {
             ctx.strokeStyle = ramp[b];
-            ctx.lineWidth = (tierW[b] + 3.0) / localCam.k;
-            ctx.globalAlpha = T.isDark ? 0.22 : 0.14;
+            ctx.lineWidth = (tierW[b] + (b === 8 ? 4.4 : 3.2)) / localCam.k;
+            ctx.globalAlpha = T.isDark ? (b === 8 ? 0.26 : 0.16) : (b === 8 ? 0.20 : 0.12);
             ctx.stroke(paths[b]);
           }
           // Crisp 9-tier progressive sea lanes
@@ -2770,6 +3099,11 @@
         },
       });
 
+      // Subtle open-ocean corridor labels
+      if (!dim) {
+        drawCorridorPills(cam, ctyKey, accentCol);
+      }
+
       // Country-specific emerald port trade bubbles ($B in + out) — hoverable!
       const portCol = T.isDark ? "#34d399" : "#157a4c";
       const ePorts = (rm.exp_ports && rm.exp_ports[ctyKey]) || [];
@@ -2779,19 +3113,19 @@
         for (let i = ePorts.length - 1; i >= 0; i--) {
           const ep = ePorts[i];
           const [sx, sy] = cam.project(ep[2], ep[3]);
-          const rad = Math.max(2.0, Math.min(9.5, 1.15 + Math.sqrt(Math.max(1, ep[4])) * 0.23));
+          const rad = Math.max(2.2, Math.min(10.5, 1.2 + Math.sqrt(Math.max(1, ep[4])) * 0.25));
           ctx.beginPath();
           ctx.arc(sx, sy, rad, 0, Math.PI * 2);
           ctx.fillStyle = portCol;
-          ctx.globalAlpha = i < 12 ? 0.94 : 0.78;
+          ctx.globalAlpha = i < 12 ? 0.95 : 0.80;
           ctx.fill();
           ctx.strokeStyle = T.strokeContrast;
-          ctx.lineWidth = i < 12 ? 1.0 : 0.65;
+          ctx.lineWidth = i < 12 ? 1.15 : 0.7;
           ctx.stroke();
           if (i < 40) {
             api.addHitScreenCircle(
               [sx, sy],
-              Math.max(rad + 3.5, 8),
+              Math.max(rad + 3.5, 8.5),
               `<b>${ep[0]} (${ep[1]})</b>${ctyShort} routed trade: <strong>$${ep[4] >= 100 ? Math.round(ep[4]).toLocaleString() : ep[4].toFixed(1)}B/yr</strong> (in + out)`
             );
           }
@@ -2800,30 +3134,15 @@
       }
 
       if (!dim) {
-        drawVerticalBar(
-          barX,
-          barY,
-          10,
-          barH,
-          ramp,
-          "Pct.",
-          [{ t: 0, label: "0" }, { t: 0.5, label: "50" }, { t: 0.9, label: "90" }, { t: 1, label: "100" }]
-        );
-        drawPanelLegendRow(
-          globeRect[0] + globeRect[2] / 2 + 12,
-          globeRect[1] + globeRect[3] + 28,
-          ctyShort,
-          ramp,
-          portCol
-        );
+        drawIntegratedPanelFooter(globeRect, ctyKey, ctyShort, ramp, portCol, accentCol);
       }
     }
 
     if (expView === "ratio") {
-      const globeRect = [64, 174, 1296, 502];
+      const globeRect = [48, 174, 1344, 514];
       ctx.save();
       api.resetScreen();
-      ctx.font = `600 ${PANEL_TITLE_SZ}px ${FONT}`;
+      ctx.font = `600 19px ${FONT}`;
       ctx.fillStyle = T.blue;
       ctx.textAlign = "center";
       ctx.textBaseline = "bottom";
@@ -2831,15 +3150,27 @@
       ctx.restore();
 
       const cam = drawRobinsonGlobe(globeRect, {
+        homeKeys: [
+          {
+            key: "us",
+            fill: T.isDark ? "rgba(56, 189, 248, 0.20)" : "rgba(10, 88, 120, 0.12)",
+            stroke: T.isDark ? "rgba(125, 211, 252, 0.65)" : "rgba(10, 88, 120, 0.50)",
+          },
+          {
+            key: "cn",
+            fill: T.isDark ? "rgba(244, 63, 94, 0.22)" : "rgba(138, 19, 50, 0.13)",
+            stroke: T.isDark ? "rgba(251, 113, 133, 0.68)" : "rgba(138, 19, 50, 0.52)",
+          },
+        ],
         drawRoutesFn: (localCam) => {
           ctx.lineCap = "round";
           ctx.lineJoin = "round";
-          const wArr = [0.42, 1.02, 2.25];
-          const aArr = [0.34, 0.66, 0.94];
+          const wArr = [0.45, 1.25, 3.05];
+          const aArr = [0.22, 0.64, 0.96];
           [0, 1, 5, 6].forEach((c) => {
             ctx.strokeStyle = divCols[c];
-            ctx.lineWidth = 4.6 / localCam.k;
-            ctx.globalAlpha = T.isDark ? 0.18 : 0.11;
+            ctx.lineWidth = 6.2 / localCam.k;
+            ctx.globalAlpha = T.isDark ? 0.22 : 0.15;
             ctx.stroke(rc.ratioGlow[c]);
           });
           const drawOrder = [3, 2, 4, 1, 5, 0, 6];
@@ -2865,14 +3196,14 @@
         const lr = Math.log2((cb + 1) / (ub + 1));
         const ci = lr <= -2.5 ? 0 : lr <= -1.5 ? 1 : lr <= -0.5 ? 2 : lr < 0.5 ? 3 : lr < 1.5 ? 4 : lr < 2.5 ? 5 : 6;
         const [sx, sy] = cam.project(rp[2], rp[3]);
-        const rad = Math.max(2.2, Math.min(11.0, 1.2 + Math.sqrt(Math.max(1, tot)) * 0.22));
+        const rad = Math.max(2.4, Math.min(11.5, 1.3 + Math.sqrt(Math.max(1, tot)) * 0.23));
         ctx.beginPath();
         ctx.arc(sx, sy, rad, 0, Math.PI * 2);
         ctx.fillStyle = divCols[ci];
-        ctx.globalAlpha = 0.92;
+        ctx.globalAlpha = 0.93;
         ctx.fill();
         ctx.strokeStyle = T.strokeContrast;
-        ctx.lineWidth = i < 14 ? 1.1 : 0.7;
+        ctx.lineWidth = i < 14 ? 1.15 : 0.75;
         ctx.stroke();
         const ratioTxt =
           cb >= ub
@@ -2887,10 +3218,10 @@
       ctx.restore();
 
       drawVerticalBar(
-        1428,
-        226,
+        1436,
+        232,
         14,
-        374,
+        384,
         divCols,
         "China / U.S.",
         [
@@ -2907,16 +3238,16 @@
 
       ctx.save();
       api.resetScreen();
-      const ly = globeRect[1] + globeRect[3] + 24;
+      const ly = globeRect[1] + globeRect[3] + 22;
       const cx = globeRect[0] + globeRect[2] / 2;
-      ctx.font = `500 12.5px ${FONT}`;
+      ctx.font = `600 12.5px ${FONT}`;
       ctx.fillStyle = T.inkSoft;
       ctx.textBaseline = "middle";
       ctx.textAlign = "right";
       ctx.fillText("Routes: combined percentile", cx - 175, ly);
       let lx = cx - 160;
       ctx.textAlign = "left";
-      [{ lbl: "10", w: 0.6 }, { lbl: "50", w: 1.3 }, { lbl: "90", w: 2.5 }].forEach((s) => {
+      [{ lbl: "10", w: 0.7 }, { lbl: "50", w: 1.5 }, { lbl: "90", w: 3.0 }].forEach((s) => {
         ctx.strokeStyle = T.inkSoft;
         ctx.lineWidth = s.w;
         ctx.lineCap = "round";
@@ -2924,13 +3255,15 @@
         ctx.moveTo(lx, ly);
         ctx.lineTo(lx + 18, ly);
         ctx.stroke();
+        ctx.font = `500 12px ${FONT}`;
         ctx.fillStyle = T.muted;
         ctx.fillText(s.lbl, lx + 23, ly);
         lx += 54;
       });
+      ctx.font = `600 12.5px ${FONT}`;
       ctx.fillStyle = T.inkSoft;
       ctx.fillText("Ports: combined USD bn", lx + 26, ly);
-      let bx = lx + 190;
+      let bx = lx + 196;
       [{ lbl: "100", r: 3.0 }, { lbl: "500", r: 5.2 }, { lbl: "1,000", r: 7.4 }].forEach((b) => {
         ctx.beginPath();
         ctx.arc(bx + b.r, ly, b.r, 0, Math.PI * 2);
@@ -2938,19 +3271,20 @@
         ctx.globalAlpha = 0.72;
         ctx.fill();
         ctx.globalAlpha = 1;
+        ctx.font = `500 12px ${FONT}`;
         ctx.fillStyle = T.muted;
         ctx.fillText(b.lbl, bx + b.r * 2 + 6, ly);
         bx += b.r * 2 + 48;
       });
       ctx.restore();
     } else if (expView === "de_jp") {
-      const leftBox  = [24, 174, 764, 488];
-      const rightBox = [812, 174, 764, 488];
+      const leftBox  = [24, 192, 764, 512];
+      const rightBox = [812, 192, 764, 512];
       renderExposurePanel(leftBox,  "de", "Germany", "(a) Germany · routed container trade exposure", tealRamp, false);
       renderExposurePanel(rightBox, "jp", "Japan",   "(b) Japan · routed container trade exposure",   blueRamp, false);
     } else {
-      const leftBox  = [24, 174, 764, 488];
-      const rightBox = [812, 174, 764, 488];
+      const leftBox  = [24, 192, 764, 512];
+      const rightBox = [812, 192, 764, 512];
       renderExposurePanel(leftBox,  "us", "U.S.",  "(a) United States · routed container trade exposure", blueRamp, false);
       renderExposurePanel(rightBox, "cn", "China", "(b) China · routed container trade exposure",         redRamp,  dimSecond);
     }
@@ -2959,6 +3293,529 @@
   /* ==========================================================================
      FULL-WIDTH DUAL RED SEA VESSEL REALLOCATION MAPS (#21: Observed vs Model)
      ========================================================================== */
+  // =========================================================================
+  // FACT 3a: CONSTRUCTING SEA-ROUTE DETOURS (Dual-Panel Corridor + 100-km Hex Inset)
+  // =========================================================================
+  function drawDetourConstruct(api, state, meta, cache) {
+    const rm = window.REAL_MARITIME;
+    const demos = rm && rm.detour_demo;
+    if (!demos) return;
+    const caseKey = state.demoCase || "malacca";
+    const showDetour = state.showDetour !== false;
+    const d = demos[caseKey] || demos.malacca;
+    if (!d) return;
+
+    const { ctx, dpr, theme: T, landCache } = api;
+    const { progress, time, motionPaused } = meta;
+
+    const colBase = T.isDark ? "#38bdf8" : "#0d6b80";
+    const colDetour = T.isDark ? "#fb7185" : "#b22c2c";
+    const oceanWash = T.isDark ? "#0e1726" : "#f2f7fa";
+    const frameStroke = T.isDark ? "rgba(148,163,184,0.24)" : "#cfd8e3";
+    const hexStroke = T.isDark ? "rgba(148,163,184,0.18)" : "rgba(71,85,105,0.18)";
+    const hexFill = T.isDark ? "rgba(56,189,248,0.035)" : "rgba(13,107,128,0.03)";
+
+    const leftRect = [56, 186, 948, 434];
+    const rightRect = [1032, 186, 512, 434];
+
+    function hexPath(cx, cy, rad) {
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const ang = (Math.PI / 3) * k + Math.PI / 6;
+        const px = cx + rad * Math.cos(ang);
+        const py = cy + rad * Math.sin(ang);
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    }
+
+    function drawScreenPolyline(pts, projectFn, { color, width, dash = null, alpha = 0.96, halo = true, frac = 1 } = {}) {
+      if (!pts || pts.length < 2) return [];
+      const screenPts = pts.map(projectFn);
+      // Cumulative screen lengths for smooth fractional reveal + moving vessel interpolation
+      const cum = [0];
+      for (let i = 1; i < screenPts.length; i++) {
+        cum.push(cum[i - 1] + Math.hypot(screenPts[i][0] - screenPts[i - 1][0], screenPts[i][1] - screenPts[i - 1][1]));
+      }
+      const total = cum[cum.length - 1];
+      if (total <= 1e-3) return screenPts;
+      const limit = Math.max(0, Math.min(1, frac)) * total;
+
+      const trace = () => {
+        ctx.beginPath();
+        ctx.moveTo(screenPts[0][0], screenPts[0][1]);
+        for (let i = 1; i < screenPts.length; i++) {
+          if (cum[i] <= limit) {
+            ctx.lineTo(screenPts[i][0], screenPts[i][1]);
+          } else {
+            const seg = cum[i] - cum[i - 1];
+            const t = seg > 1e-6 ? (limit - cum[i - 1]) / seg : 0;
+            ctx.lineTo(
+              screenPts[i - 1][0] + t * (screenPts[i][0] - screenPts[i - 1][0]),
+              screenPts[i - 1][1] + t * (screenPts[i][1] - screenPts[i - 1][1])
+            );
+            break;
+          }
+        }
+      };
+
+      ctx.save();
+      api.resetScreen();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      if (halo) {
+        ctx.strokeStyle = T.isDark ? "rgba(11,17,28,0.88)" : "rgba(255,255,255,0.92)";
+        ctx.lineWidth = width + 2.6;
+        ctx.setLineDash([]);
+        ctx.globalAlpha = alpha * 0.9;
+        trace();
+        ctx.stroke();
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.globalAlpha = alpha;
+      ctx.setLineDash(dash || []);
+      trace();
+      ctx.stroke();
+      ctx.restore();
+      return { screenPts, cum, total };
+    }
+
+    function sampleScreenPoly(info, frac) {
+      if (!info || !info.screenPts || info.screenPts.length < 2) return null;
+      const target = ((frac % 1) + 1) % 1 * info.total;
+      const { screenPts, cum } = info;
+      for (let i = 1; i < cum.length; i++) {
+        if (cum[i] >= target) {
+          const seg = Math.max(1e-6, cum[i] - cum[i - 1]);
+          const t = (target - cum[i - 1]) / seg;
+          const x = screenPts[i - 1][0] + t * (screenPts[i][0] - screenPts[i - 1][0]);
+          const y = screenPts[i - 1][1] + t * (screenPts[i][1] - screenPts[i - 1][1]);
+          const dx = screenPts[i][0] - screenPts[i - 1][0];
+          const dy = screenPts[i][1] - screenPts[i - 1][1];
+          const len = Math.max(1e-6, Math.hypot(dx, dy));
+          return { x, y, ux: dx / len, uy: dy / len };
+        }
+      }
+      return null;
+    }
+
+    function drawPortPin(sx, sy, kind, label, off, color) {
+      ctx.save();
+      api.resetScreen();
+      if (kind === "tri") {
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 6.5);
+        ctx.lineTo(sx + 6, sy + 5);
+        ctx.lineTo(sx - 6, sy + 5);
+        ctx.closePath();
+        ctx.fillStyle = T.bg;
+        ctx.fill();
+        ctx.strokeStyle = color || T.ink;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(sx, sy, 5.2, 0, Math.PI * 2);
+        ctx.fillStyle = T.bg;
+        ctx.fill();
+        ctx.strokeStyle = color || T.ink;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      }
+      ctx.font = `600 13px ${FONT}`;
+      const tw = ctx.measureText(label).width;
+      const lx = sx + off.dx;
+      const ly = sy + off.dy;
+      const rx = off.align === "right" ? lx - tw - 10 : off.align === "center" ? lx - tw / 2 - 5 : lx - 4;
+      api.roundedRectPath(ctx, rx, ly - 10, tw + 10, 20, 3);
+      ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.88)" : "rgba(255,255,255,0.92)";
+      ctx.fill();
+      ctx.fillStyle = T.ink;
+      ctx.textAlign = off.align;
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, lx, ly);
+      ctx.restore();
+    }
+
+    // Paired panel titles
+    ctx.save();
+    api.resetScreen();
+    ctx.font = `600 ${PANEL_TITLE_SZ}px ${FONT}`;
+    ctx.fillStyle = T.blue;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(`(a) Same port pair: ${d.orig.name} – ${d.dst.name}`, leftRect[0] + leftRect[2] / 2, PANEL_TITLE_Y);
+    ctx.fillText(`(b) Zoom: ${d.inset_title} (100-km ocean hexes)`, rightRect[0] + rightRect[2] / 2, PANEL_TITLE_Y);
+    ctx.restore();
+
+    const baseSmooth = d.base_pts;
+    const detourSmooth = d.detour_pts;
+
+    // -----------------------------------------------------------------------
+    // PANEL (a): Full Corridor Map
+    // -----------------------------------------------------------------------
+    ctx.save();
+    api.resetScreen();
+    api.roundedRectPath(ctx, leftRect[0], leftRect[1], leftRect[2], leftRect[3], 4);
+    ctx.fillStyle = oceanWash;
+    ctx.fill();
+    ctx.restore();
+
+    let zoomBoxScreen = null;
+    drawSubMap(api, leftRect, d.main_bounds, (cam, projectLocal) => {
+      // Faint global network underlay
+      drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.11 : 0.08, scale: 0.62, cam });
+
+      // Smooth baseline + optional dashed crimson detour
+      const bInfo = drawScreenPolyline(baseSmooth, projectLocal, {
+        color: colBase, width: 2.8, alpha: 0.94, halo: true, frac: Math.min(1, progress * 1.4),
+      });
+      const detInfo = showDetour
+        ? drawScreenPolyline(detourSmooth, projectLocal, {
+            color: colDetour, width: 3.1, dash: [8, 5], alpha: 0.96, halo: true, frac: Math.max(0, Math.min(1, (progress - 0.12) * 1.3)),
+          })
+        : null;
+
+      // Subtle animated baseline & detour ships
+      if (!motionPaused && progress > 0.85) {
+        const sb = sampleScreenPoly(bInfo, (time * 0.045) % 1);
+        const sd = showDetour ? sampleScreenPoly(detInfo, (time * 0.045 * (d.base_km / d.detour_km)) % 1) : null;
+        ctx.save();
+        api.resetScreen();
+        if (sb) drawDirectionalShip(ctx, sb.x, sb.y, sb.ux, sb.uy, 4.0, colBase, T.strokeContrast, 0.96);
+        if (sd) drawDirectionalShip(ctx, sd.x, sd.y, sd.ux, sd.uy, 4.2, colDetour, T.strokeContrast, 0.98);
+        ctx.restore();
+      }
+
+      // Zoom bounding box matching right inset
+      const [ibx0, iby1] = projectLocal([d.inset_bounds[0], d.inset_bounds[1]]);
+      const [ibx1, iby0] = projectLocal([d.inset_bounds[2], d.inset_bounds[3]]);
+      zoomBoxScreen = [ibx0, iby0, ibx1 - ibx0, iby1 - iby0];
+      ctx.save();
+      api.resetScreen();
+      ctx.strokeStyle = T.isDark ? "rgba(226,232,240,0.72)" : "#334155";
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(zoomBoxScreen[0], zoomBoxScreen[1], zoomBoxScreen[2], zoomBoxScreen[3]);
+      ctx.restore();
+
+      // Removed 100-km cell marker on corridor map
+      if (showDetour) {
+        const [rx, ry] = projectLocal([d.removed.lon, d.removed.lat]);
+        ctx.save();
+        api.resetScreen();
+        hexPath(rx, ry, 6.2);
+        ctx.fillStyle = T.isDark ? "#f8fafc" : "#1e293b";
+        ctx.fill();
+        ctx.strokeStyle = colDetour;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Origin & Destination port markers
+      const [ox, oy] = projectLocal([d.orig.lon, d.orig.lat]);
+      const [dx, dy] = projectLocal([d.dst.lon, d.dst.lat]);
+      const origOff = caseKey === "panama" ? { dx: -12, dy: -6, align: "right" } : { dx: 11, dy: -2, align: "left" };
+      const dstOff = caseKey === "suez" ? { dx: -12, dy: 14, align: "right" } : caseKey === "panama" ? { dx: 11, dy: -6, align: "left" } : { dx: -12, dy: -12, align: "right" };
+      drawPortPin(ox, oy, "circ", d.orig.name, origOff, colBase);
+      drawPortPin(dx, dy, "tri", d.dst.name, dstOff, colBase);
+
+      // Compact auto-sized KPI strip bottom-left of Panel (a)
+      ctx.save();
+      api.resetScreen();
+      const sBase = `Baseline d⁰: ${d.base_km.toLocaleString()} km`;
+      const sDet = `Detour dᵍ: ${d.detour_km.toLocaleString()} km (+${d.pct.toFixed(0)}%)`;
+      const sVia = `via ${d.via}`;
+      ctx.font = `600 12.5px ${FONT}`;
+      const wBase = ctx.measureText(sBase).width;
+      const wDet = showDetour ? ctx.measureText(sDet).width : 0;
+      ctx.font = `500 11.5px ${FONT}`;
+      const wVia = showDetour ? ctx.measureText(sVia).width : ctx.measureText("100-km ocean hex graph").width;
+
+      const pad = 12;
+      const sep = 18;
+      const bx = leftRect[0] + 12;
+      const by = leftRect[1] + leftRect[3] - 46;
+      const bw = showDetour
+        ? Math.ceil(pad + wBase + sep + wDet + sep + wVia + pad)
+        : Math.ceil(pad + wBase + sep + wVia + pad);
+      const bh = 34;
+      api.roundedRectPath(ctx, bx, by, bw, bh, 4);
+      ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.92)" : "rgba(255,255,255,0.94)";
+      ctx.fill();
+      ctx.strokeStyle = frameStroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "left";
+      let cxK = bx + pad;
+      ctx.font = `600 12.5px ${FONT}`;
+      ctx.fillStyle = colBase;
+      ctx.fillText(sBase, cxK, by + bh / 2);
+      cxK += wBase + sep / 2;
+      ctx.fillStyle = T.muted;
+      ctx.textAlign = "center";
+      ctx.fillText("·", cxK, by + bh / 2);
+      cxK += sep / 2;
+      ctx.textAlign = "left";
+      if (showDetour) {
+        ctx.fillStyle = colDetour;
+        ctx.fillText(sDet, cxK, by + bh / 2);
+        cxK += wDet + sep / 2;
+        ctx.fillStyle = T.muted;
+        ctx.textAlign = "center";
+        ctx.fillText("·", cxK, by + bh / 2);
+        cxK += sep / 2;
+        ctx.textAlign = "left";
+        ctx.font = `500 11.5px ${FONT}`;
+        ctx.fillStyle = T.muted;
+        ctx.fillText(sVia, cxK, by + bh / 2);
+      } else {
+        ctx.font = `500 11.5px ${FONT}`;
+        ctx.fillStyle = T.muted;
+        ctx.fillText("100-km ocean hex graph", cxK, by + bh / 2);
+      }
+      ctx.restore();
+    });
+
+    // Crisp outer border on Panel (a)
+    ctx.save();
+    api.resetScreen();
+    api.roundedRectPath(ctx, leftRect[0], leftRect[1], leftRect[2], leftRect[3], 4);
+    ctx.strokeStyle = frameStroke;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+
+    // Subtle connector lines from zoom box on Panel (a) to Panel (b)
+    if (zoomBoxScreen) {
+      ctx.save();
+      api.resetScreen();
+      ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.34)" : "rgba(51,65,85,0.28)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(zoomBoxScreen[0] + zoomBoxScreen[2], zoomBoxScreen[1]);
+      ctx.lineTo(rightRect[0], rightRect[1]);
+      ctx.moveTo(zoomBoxScreen[0] + zoomBoxScreen[2], zoomBoxScreen[1] + zoomBoxScreen[3]);
+      ctx.lineTo(rightRect[0], rightRect[1] + rightRect[3]);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // -----------------------------------------------------------------------
+    // PANEL (b): High-Resolution Zoomed 100-km Ocean Hex Mesh Inset
+    // -----------------------------------------------------------------------
+    const camIn = api.fitBounds(d.inset_bounds, rightRect);
+    const projIn = (pt) => {
+      const [wx, wy] = api.worldProject(pt);
+      return [wx * camIn.k + camIn.x, wy * camIn.k + camIn.y];
+    };
+
+    ctx.save();
+    api.resetScreen();
+    api.roundedRectPath(ctx, rightRect[0], rightRect[1], rightRect[2], rightRect[3], 4);
+    ctx.clip();
+
+    // 1. Soft ocean wash
+    ctx.fillStyle = oceanWash;
+    ctx.fillRect(rightRect[0], rightRect[1], rightRect[2], rightRect[3]);
+
+    // 2. Actual 100-km ocean hex honeycomb mesh UNDER coastlines!
+    const hexPts = d.inset_hexes || [];
+    const screenHexes = hexPts.map(projIn);
+    // Estimate local hex cell radius in screen px from nearest-neighbor spacing
+    let minD = 9999;
+    const sampleN = Math.min(screenHexes.length, 40);
+    for (let i = 0; i < sampleN; i++) {
+      for (let j = i + 1; j < screenHexes.length; j++) {
+        const dd = Math.hypot(screenHexes[i][0] - screenHexes[j][0], screenHexes[i][1] - screenHexes[j][1]);
+        if (dd > 6 && dd < minD) minD = dd;
+      }
+    }
+    const hexRad = minD < 9999 ? minD * 0.56 : 14;
+    ctx.fillStyle = hexFill;
+    ctx.strokeStyle = hexStroke;
+    ctx.lineWidth = 0.85;
+    for (let i = 0; i < screenHexes.length; i++) {
+      const [hx, hy] = screenHexes[i];
+      if (hx < rightRect[0] - hexRad || hx > rightRect[0] + rightRect[2] + hexRad) continue;
+      if (hy < rightRect[1] - hexRad || hy > rightRect[1] + rightRect[3] + hexRad) continue;
+      hexPath(hx, hy, hexRad);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 3. Crisp land polygons on top of ocean hex mesh so coastlines slice cleanly
+    ctx.save();
+    ctx.setTransform(camIn.k * dpr, 0, 0, camIn.k * dpr, camIn.x * dpr, camIn.y * dpr);
+    ctx.lineJoin = "round";
+    for (const c of landCache) {
+      ctx.fillStyle = T.land;
+      ctx.strokeStyle = T.coast;
+      ctx.lineWidth = 0.85 / camIn.k;
+      for (const p of c.paths) {
+        ctx.fill(p);
+        ctx.stroke(p);
+      }
+    }
+    ctx.restore();
+
+    // 4. Baseline (teal-blue) & optional Detour (dashed crimson) paths cleanly traversing the hex mesh
+    drawScreenPolyline(baseSmooth, projIn, { color: colBase, width: 3.4, alpha: 0.94, halo: true });
+    if (showDetour) {
+      drawScreenPolyline(detourSmooth, projIn, { color: colDetour, width: 3.6, dash: [9, 5], alpha: 0.98, halo: true });
+    }
+
+    // 5. Highlighted SINGLE removed 100-km ocean hex cell with crisp X & subtle pulse
+    const [rmx, rmy] = projIn([d.removed.lon, d.removed.lat]);
+    if (showDetour) {
+      if (!motionPaused) {
+        const pulse = (time * 0.45) % 1;
+        hexPath(rmx, rmy, hexRad * (1.05 + pulse * 0.85));
+        ctx.strokeStyle = colDetour;
+        ctx.globalAlpha = (1 - pulse) * 0.55;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      hexPath(rmx, rmy, Math.max(10, hexRad * 1.02));
+      ctx.fillStyle = T.isDark ? "#991b1b" : "#1e293b";
+      ctx.fill();
+      ctx.strokeStyle = colDetour;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Crisp white X inside removed hex
+      const xArm = Math.max(4.5, hexRad * 0.34);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.1;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(rmx - xArm, rmy - xArm);
+      ctx.lineTo(rmx + xArm, rmy + xArm);
+      ctx.moveTo(rmx + xArm, rmy - xArm);
+      ctx.lineTo(rmx - xArm, rmy + xArm);
+      ctx.stroke();
+
+      // Clean callout pill inside inset pointing to removed cell
+      const pillLbl = `Removed cell (~100 km)`;
+      ctx.font = `600 12px ${FONT}`;
+      const ptw = ctx.measureText(pillLbl).width + 14;
+      const plx = Math.min(rightRect[0] + rightRect[2] - ptw - 10, Math.max(rightRect[0] + 10, rmx + hexRad + 12));
+      const ply = Math.max(rightRect[1] + 14, rmy - 26);
+      ctx.strokeStyle = colDetour;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(rmx + hexRad * 0.65, rmy - hexRad * 0.45);
+      ctx.lineTo(plx, ply + 11);
+      ctx.stroke();
+      api.roundedRectPath(ctx, plx, ply, ptw, 22, 3);
+      ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.94)" : "rgba(255,255,255,0.95)";
+      ctx.fill();
+      ctx.strokeStyle = colDetour;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.fillStyle = colDetour;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(pillLbl, plx + ptw / 2, ply + 11);
+
+      // Label bypass strait inside inset (for Malacca -> Sunda Strait)
+      if (caseKey === "malacca") {
+        const [sx, sy] = projIn([105.7, -6.0]);
+        ctx.font = `600 12px ${FONT}`;
+        const sw = ctx.measureText("Sunda Strait bypass").width + 12;
+        api.roundedRectPath(ctx, sx - sw - 12, sy - 10, sw, 20, 3);
+        ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.90)" : "rgba(255,255,255,0.92)";
+        ctx.fill();
+        ctx.fillStyle = colDetour;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("Sunda Strait bypass", sx - sw / 2 - 12, sy);
+      }
+    } else {
+      // Subtle highlight of target cell g before removal
+      hexPath(rmx, rmy, Math.max(10, hexRad * 1.02));
+      ctx.fillStyle = T.isDark ? "rgba(56,189,248,0.22)" : "rgba(13,107,128,0.16)";
+      ctx.fill();
+      ctx.strokeStyle = colBase;
+      ctx.lineWidth = 2.0;
+      ctx.setLineDash([4, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.restore(); // end clip rightRect
+
+    // Interactive hover tooltip on removed hex cell
+    api.addHitScreenCircle(
+      [rmx, rmy],
+      Math.max(16, hexRad + 6),
+      `<b>Removed 100-km ocean cell (#${d.removed.tid})</b>`
+        + `Port pair: <strong>${d.orig.name} – ${d.dst.name}</strong><br>`
+        + `Baseline d⁰: <strong>${d.base_km.toLocaleString()} km</strong> · Detour dᵍ: <strong>${d.detour_km.toLocaleString()} km</strong><br>`
+        + `Detour Δᵍᵉᵒ: <strong>+${d.pct.toFixed(1)}%</strong> (+${d.extra_km.toLocaleString()} km via ${d.via})`
+    );
+
+    // Outer border on Panel (b)
+    ctx.save();
+    api.resetScreen();
+    api.roundedRectPath(ctx, rightRect[0], rightRect[1], rightRect[2], rightRect[3], 4);
+    ctx.strokeStyle = frameStroke;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+
+    // Shared horizontal legend centered under both panels
+    ctx.save();
+    api.resetScreen();
+    const ly = leftRect[1] + leftRect[3] + 20;
+    const midX = (leftRect[0] + rightRect[0] + rightRect[2]) / 2;
+    ctx.font = `500 12.5px ${FONT}`;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    const items = [
+      { kind: "line", col: colBase, dash: [], text: `Baseline shortest path d⁰ (${d.base_km.toLocaleString()} km)` },
+      { kind: "line", col: colDetour, dash: [6, 4], text: `Detour with 1 cell removed dᵍ (${d.detour_km.toLocaleString()} km, +${d.pct.toFixed(0)}%)` },
+      { kind: "hex", col: colDetour, text: "Removed 100-km ocean hex cell (g)" },
+    ];
+    const gap = 26;
+    const widths = items.map((it) => 28 + ctx.measureText(it.text).width);
+    const totalW = widths.reduce((a, b) => a + b, 0) + gap * (items.length - 1);
+    let lx = midX - totalW / 2;
+    items.forEach((it, idx) => {
+      if (it.kind === "line") {
+        ctx.save();
+        ctx.strokeStyle = it.col;
+        ctx.lineWidth = 2.8;
+        ctx.setLineDash(it.dash);
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.lineTo(lx + 22, ly);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.save();
+        hexPath(lx + 11, ly, 6.2);
+        ctx.fillStyle = T.isDark ? "#991b1b" : "#1e293b";
+        ctx.fill();
+        ctx.strokeStyle = it.col;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = T.ink;
+      ctx.fillText(it.text, lx + 28, ly);
+      lx += widths[idx] + gap;
+    });
+    ctx.restore();
+  }
+
   function drawRedSeaVesselsDual(api, state, meta, cache) {
     const rs = window.FLW_CHARTS && window.FLW_CHARTS.red_sea_vessels;
     if (!rs) return;
@@ -3017,6 +3874,23 @@
           });
         });
         ctx.restore();
+
+        // Semi-opaque 50m coastline mask so thick strokes slice crisply at shorelines while keeping Suez visible
+        ctx.save();
+        ctx.setTransform(cam.k * dpr, 0, 0, cam.k * dpr, cam.x * dpr, cam.y * dpr);
+        ctx.lineJoin = "round";
+        ctx.globalAlpha = T.isDark ? 0.80 : 0.82;
+        ctx.fillStyle = T.land;
+        for (const c of api.landCache) {
+          for (const p of c.paths) ctx.fill(p);
+        }
+        ctx.globalAlpha = 1.0;
+        ctx.strokeStyle = T.coast;
+        ctx.lineWidth = 0.72 / cam.k;
+        for (const c of api.landCache) {
+          for (const p of c.paths) ctx.stroke(p);
+        }
+        ctx.restore();
       }, { dim });
 
       if (!dim) {
@@ -3060,8 +3934,8 @@
       }
     }
 
-    const rsLeft  = [DUAL_MAP_LEFT[0],  DUAL_MAP_LEFT[1],  DUAL_MAP_LEFT[2],  DUAL_MAP_LEFT[3] - 24];
-    const rsRight = [DUAL_MAP_RIGHT[0], DUAL_MAP_RIGHT[1], DUAL_MAP_RIGHT[2], DUAL_MAP_RIGHT[3] - 24];
+    const rsLeft  = [DUAL_MAP_LEFT[0],  162, DUAL_MAP_LEFT[2],  542];
+    const rsRight = [DUAL_MAP_RIGHT[0], 162, DUAL_MAP_RIGHT[2], 542];
     drawHexChangePanel(rsLeft,  rs.observed, "(a) Observed AIS vessel shifts (GFW, pre vs. Jun 2024)", false);
     drawHexChangePanel(rsRight, rs.model, "(b) Model predicted vessel reallocation (full recursive GE)", dimModel);
 
@@ -3070,7 +3944,7 @@
     api.resetScreen();
     ctx.font = `500 13.5px ${FONT}`;
     ctx.textBaseline = "middle";
-    const ly = LEGEND_Y;
+    const ly = 736;
     ctx.fillStyle = colSurge;
     ctx.fillRect(280, ly - 2.5, 22, 4.5);
     ctx.fillStyle = T.inkSoft;
@@ -3149,6 +4023,10 @@
       drawRedSeaVesselsDual(api, state, frameInfo, cache);
       return;
     }
+    if (mode === "detour_construct") {
+      drawDetourConstruct(api, state, frameInfo, cache);
+      return;
+    }
 
     // 4. Linked Hybrid Chart (left) + Live Map (right) exhibits
     const isHybrid =
@@ -3173,7 +4051,9 @@
           : mode === "loops_hybrid"
           ? "(b) Multi-stop rotation wave across world lanes"
           : mode === "taiwan_blockade_hybrid"
-          ? "(b) East Asian shipping network & Taiwan bypass"
+          ? ((state.twView || ((state.twStage != null ? Number(state.twStage) : 2) < 2 ? "zones" : "reroute")) === "zones"
+              ? "(b) Restricted waters (2022 PLA exercise zones & 71 cut cells)"
+              : "(b) Equilibrium cargo rerouting east of the Philippines")
           : "(b) Malacca counterblockade & Sunda/Lombok bypasses";
       ctx.save();
       api.resetScreen();
@@ -3248,6 +4128,40 @@
     const underLand =
       mapMode === "irina_eez_live"
         ? (uCtx, uCam) => drawEezUnderlyingAreas(uCtx, uCam, cache, T, (state.eezView || "own_foreign") === "blocs")
+        : mapMode === "taiwan_blockade" &&
+          (state.twView || ((state.twStage != null ? Number(state.twStage) : 2) < 2 ? "zones" : "reroute")) !== "zones" &&
+          window.TAIWAN_BLOCKADE_DATA
+        ? (uCtx, uCam) => {
+            const tw = window.TAIWAN_BLOCKADE_DATA;
+            const bnd = tw.bound_bn || 200;
+            const tealCol = T.isDark ? "#2dd4bf" : "#007a72";
+            const redCol = T.isDark ? "#f87171" : "#b22c2c";
+            uCtx.save();
+            uCtx.strokeStyle = T.isDark ? "rgba(148,163,184,0.22)" : "rgba(148,163,184,0.42)";
+            uCtx.lineWidth = 0.7 / uCam.k;
+            uCtx.beginPath();
+            (tw.arcs_faint || []).forEach((a) => {
+              const p1 = api.worldProject([a[0], a[1]]), p2 = api.worldProject([a[2], a[3]]);
+              uCtx.moveTo(p1[0], p1[1]);
+              uCtx.lineTo(p2[0], p2[1]);
+            });
+            uCtx.stroke();
+
+            uCtx.lineCap = "round";
+            (tw.arcs_shown || []).forEach((a) => {
+              const val = a[4];
+              const p1 = api.worldProject([a[0], a[1]]), p2 = api.worldProject([a[2], a[3]]);
+              const w = 0.65 + 4.1 * Math.sqrt(Math.min(Math.abs(val) / bnd, 1.0));
+              uCtx.strokeStyle = val >= 0 ? tealCol : redCol;
+              uCtx.globalAlpha = val >= 0 ? 0.92 : 0.86;
+              uCtx.lineWidth = w / uCam.k;
+              uCtx.beginPath();
+              uCtx.moveTo(p1[0], p1[1]);
+              uCtx.lineTo(p2[0], p2[1]);
+              uCtx.stroke();
+            });
+            uCtx.restore();
+          }
         : null;
 
     const isHubGrid =
@@ -3676,15 +4590,7 @@
           );
         }
 
-        // Empirical 1,606-service distribution mini-inset on Frequency & Active Ships views!
-        if ((isFreq || isShips) && window.GEA_CHARTS_LAYER) {
-          window.GEA_CHARTS_LAYER.drawServiceDistInset(
-            api,
-            rm,
-            [mapRect[0] + 12, mapRect[1] + mapRect[3] - 134, 276, 124],
-            isFreq ? "freq" : "ships"
-          );
-        }
+        // Service percentage histogram now renders cleanly in the left Tufte panel (keeping the map unobstructed)
       }
 
     // =========================================================================
@@ -3794,9 +4700,9 @@
         }
         const hPos = {
           singapore:   { dx: 11,  dy: 16,  align: "left" },
-          shanghai:    { dx: 11,  dy: -12, align: "left" },
+          shanghai:    { dx: -11, dy: 15,  align: "right" },
           rotterdam:   { dx: -11, dy: -12, align: "right" },
-          busan:       { dx: 11,  dy: 10,  align: "left" },
+          busan:       { dx: 11,  dy: -14, align: "left" },
           balboa:      { dx: 11,  dy: 14,  align: "left" },
           jebel_ali:   { dx: -11, dy: 14,  align: "right" },
           los_angeles: { dx: -11, dy: 12,  align: "right" },
@@ -4321,7 +5227,8 @@
           });
         }
 
-        // Live floating ocean-corridor callout pills on unexposed oceans
+        // Live floating ocean-corridor callout pills on unexposed oceans (exact % change)
+        const lpToPct = (lp) => (Math.exp(lp / 100) - 1) * 100;
         const callouts = rs.callouts || {};
         const corrs = sb.arrs.corridors || {};
         Object.keys(callouts).forEach((ck) => {
@@ -4330,9 +5237,10 @@
           const cRec = corrs[ck];
           if (!cRec) return;
           const val = cRec[metric];
+          const valPct = lpToPct(val);
           const dec = metric === "k" ? 1 : 0;
-          const sign = val > 0.05 ? "+" : val < -0.05 ? "−" : "";
-          const txt = `${anchor.label}: ${sign}${Math.abs(val).toFixed(dec)} lp`;
+          const sign = valPct > 0.05 ? "+" : valPct < -0.05 ? "−" : "";
+          const txt = `${anchor.label}: ${sign}${Math.abs(valPct).toFixed(dec)}%`;
           let pCol = T.muted;
           if (metric === "q") {
             pCol = val >= 65 ? T.red : val >= 15 ? T.amber : val < -2 ? T.teal : T.muted;
@@ -4371,10 +5279,10 @@
           if (rq === sentCl) {
             tip = `<b>${lbl}</b>Status: <strong style="color:#b22c2c">Direct lane closed / rerouted</strong>`;
           } else {
-            const vq = rq / scQ, vk = rk / scK, vx = rx / scX;
-            const fmt = (v, d) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(d)} lp`;
-            const multQ = Math.exp(vq / 100).toFixed(2);
-            tip = `<b>${lbl}</b>Freight Δlog q: <strong>${fmt(vq, 0)} (${multQ}×)</strong> · Cost Δlog κ: <strong>${fmt(vk, 2)}</strong><br>Cargo Δlog Ξ: <strong>${fmt(vx, 0)}</strong> · Baseline: ${sp.slots.toFixed(1)}M TEU`;
+            const vq = lpToPct(rq / scQ), vk = lpToPct(rk / scK), vx = lpToPct(rx / scX);
+            const fmt = (v, d) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(d)}%`;
+            const multQ = Math.exp((rq / scQ) / 100).toFixed(2);
+            tip = `<b>${lbl}</b>Freight Δq: <strong>${fmt(vq, 0)} (${multQ}×)</strong> · Cost Δκ: <strong>${fmt(vk, 2)}</strong><br>Cargo ΔΞ: <strong>${fmt(vx, 0)}</strong> · Baseline: ${sp.slots.toFixed(1)}M TEU`;
           }
           api.addHitCircle([sp.lo, sp.la], 11, tip);
         }
@@ -4385,36 +5293,284 @@
     // =========================================================================
     } else if (mapMode === "taiwan_blockade" || mapMode === "taiwan_counterblockade") {
       const isCounter = mapMode === "taiwan_counterblockade";
-      drawAllEdgesSubtle(api, cache, { baseAlpha: 0.20, scale: 0.85 });
-
-      const twnDet = rm.detours && rm.detours.taiwan;
+      const twData = window.TAIWAN_BLOCKADE_DATA || null;
       const twStage = state.twStage != null ? Number(state.twStage) : 2;
-      if (!isCounter) {
-        if (twStage >= 2) {
-          strokeEdgeBucket(api, cache, cache.chinaLanes.lo, T.teal, 0.85, 0.24);
-          strokeEdgeBucket(api, cache, cache.chinaLanes.hi, T.teal, 2.35, 0.66);
-        } else {
-          strokeEdgeBucket(api, cache, cache.chinaLanes.hi, T.teal, 1.5, 0.16);
+      const twView = state.twView || (twStage < 2 ? "zones" : "reroute");
+
+      function drawPolyRing(pts, { fill, stroke, lineWidth = 1.1, dash = null, alpha = 1.0, hatch = false }) {
+        if (!pts || pts.length < 3) return;
+        const scr = pts.map((pt) => api.project(pt));
+        ctx.save();
+        api.resetScreen();
+        ctx.beginPath();
+        ctx.moveTo(scr[0][0], scr[0][1]);
+        for (let k = 1; k < scr.length; k++) ctx.lineTo(scr[k][0], scr[k][1]);
+        ctx.closePath();
+        if (fill) {
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = fill;
+          ctx.fill();
         }
-        strokeEdgeBucket(api, cache, cache.taiwanDirect.lo, T.red, 0.95, 0.30, [4, 4]);
-        strokeEdgeBucket(api, cache, cache.taiwanDirect.hi, T.red, 2.50, 0.74, [5, 4]);
-        if (twnDet) {
-          drawSegmentedPolyline(api, twnDet.bypass_segs, {
-            color: T.blue, width: 3.8, alpha: 0.96, frac: progress, smooth: true, gentleSmooth: true, stride: 1, halo: true, arrows: [0.55],
+        if (hatch) {
+          ctx.save();
+          ctx.clip();
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+          scr.forEach(([x, y]) => {
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
           });
-          if (!motionPaused && progress > 0.85) {
-            drawSegmentedPulses(api, twnDet.bypass_segs, {
-              color: T.blue, count: 3, speed: 0.030, time, radius: 3.7, smooth: true, gentleSmooth: true, stride: 1,
+          ctx.globalAlpha = T.isDark ? 0.42 : 0.32;
+          ctx.strokeStyle = stroke || T.amber;
+          ctx.lineWidth = 1.05;
+          ctx.beginPath();
+          const h = maxY - minY;
+          for (let x = minX - h; x <= maxX + h; x += 7) {
+            ctx.moveTo(x, minY);
+            ctx.lineTo(x + h, maxY);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (stroke) {
+          ctx.globalAlpha = 0.92;
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = lineWidth;
+          if (dash) ctx.setLineDash(dash);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawHexMarker(pt, radius, { fill, stroke, lineWidth = 0.85, alpha = 0.95 }) {
+        const [cx, cy] = api.project(pt);
+        ctx.save();
+        api.resetScreen();
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const ang = (Math.PI / 3) * i - Math.PI / 6;
+          const x = cx + radius * Math.cos(ang);
+          const y = cy + radius * Math.sin(ang);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = lineWidth;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      if (!isCounter && twData) {
+        if (twView === "zones") {
+          // VIEW 1: Restricted waters — Campaign & gate polygons, 71 cut hex cells, and 6 Aug 2022 PLA drill zones
+          drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.14 : 0.10, scale: 0.72 });
+
+          (twData.campaign_zone || []).forEach((z) => {
+            drawPolyRing(z.pts, {
+              fill: T.red, stroke: T.red, lineWidth: 1.0, dash: [4, 3], alpha: T.isDark ? 0.20 : 0.14,
+            });
+          });
+          (twData.gate_zones || []).forEach((z) => {
+            drawPolyRing(z.pts, {
+              fill: T.red, stroke: T.red, lineWidth: 1.1, dash: [4, 3], alpha: T.isDark ? 0.26 : 0.20,
+            });
+          });
+
+          // 71 certified restricted 100-km sea hex cells
+          (twData.cut_cells || []).forEach((pt) => {
+            drawHexMarker(pt, 5.4, { fill: T.red, stroke: T.strokeContrast, lineWidth: 0.85, alpha: 0.90 });
+          });
+
+          // 6 official August 2022 PLA military exercise exclusion zones (crisp amber-crimson hatched boxes)
+          (twData.exercise_2022 || []).forEach((z, idx) => {
+            drawPolyRing(z.pts, {
+              fill: T.amber,
+              stroke: T.isDark ? "#fbbf24" : "#9a3412",
+              lineWidth: 1.85,
+              alpha: T.isDark ? 0.30 : 0.24,
+              hatch: true,
+            });
+            const cx = z.pts.reduce((a, p) => a + p[0], 0) / z.pts.length;
+            const cy = z.pts.reduce((a, p) => a + p[1], 0) / z.pts.length;
+            api.addHitCircle(
+              [cx, cy],
+              14,
+              `<b>2022 PLA Military Exercise Zone #${idx + 1}</b>Official Aug. 4–7, 2022 live-fire notice encircling Taiwan.<br>Model blockade extends these zones across <strong>71 restricted sea cells</strong> (Taiwan + Luzon &amp; Mindoro gates).`
+            );
+          });
+
+          // Geographic & campaign annotations
+          api.drawLabel("Mainland China", [113.5, 27.6], { dx: 0, dy: 0, align: "center", size: 12.5, weight: "600", color: T.ink });
+          api.drawLabel("Taiwan Strait", [118.4, 24.4], { dx: -8, dy: 0, align: "right", size: 12, weight: "500", color: T.muted });
+          api.drawLabel("Taiwan (−10.8 pp)", [120.9, 23.7], { dx: 0, dy: 0, align: "center", size: 12.5, weight: "700", color: T.red, pill: true });
+          api.drawLabel("Aug. 2022 PLA military exercise zones (6)", [123.3, 25.8], {
+            dx: 10, dy: -6, align: "left", size: 12.2, weight: "600", color: T.isDark ? "#fbbf24" : "#9a3412", pill: true,
+          });
+          api.drawLabel("Luzon Strait gate", [121.3, 19.8], { dx: 14, dy: 0, align: "left", size: 12, weight: "600", color: T.red, pill: true });
+          api.drawLabel("Mindoro / PH gates", [122.4, 12.2], { dx: 12, dy: 2, align: "left", size: 12, weight: "600", color: T.red, pill: true });
+          api.drawLabel("South China Sea", [113.2, 14.5], { dx: 0, dy: 0, align: "center", size: 12, weight: "500", color: T.muted });
+          api.drawLabel("Philippine Sea", [129.6, 18.2], { dx: 0, dy: 0, align: "center", size: 12, weight: "500", color: T.muted });
+
+          // Compact inline map legend (bottom-left of right hybrid panel)
+          const legItems = [
+            { kind: "box", color: T.isDark ? "#fbbf24" : "#9a3412", fill: T.amber, label: "2022 PLA exercise zones (6)" },
+            { kind: "hex", color: T.red, label: "Restricted sea cells (71)" },
+            { kind: "zone", color: T.red, label: "Campaign / gate zone" },
+          ];
+          ctx.save();
+          api.resetScreen();
+          const lx = mapRect[0] + 10, ly = mapRect[1] + mapRect[3] - 28;
+          ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.88)" : "rgba(255,255,255,0.92)";
+          ctx.strokeStyle = T.hairline;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(lx, ly - 8, 560, 28, 4);
+          ctx.fill();
+          ctx.stroke();
+          let cx = lx + 12;
+          ctx.font = `500 12px ${FONT}`;
+          ctx.textBaseline = "middle";
+          ctx.textAlign = "left";
+          legItems.forEach((it) => {
+            if (it.kind === "hex") {
+              ctx.fillStyle = it.color;
+              ctx.beginPath();
+              for (let i = 0; i < 6; i++) {
+                const a = (Math.PI / 3) * i - Math.PI / 6;
+                const px = cx + 6 + 5.2 * Math.cos(a), py = ly + 6 + 5.2 * Math.sin(a);
+                if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              }
+              ctx.closePath();
+              ctx.fill();
+            } else {
+              ctx.fillStyle = it.kind === "box" ? (T.isDark ? "rgba(251,191,36,0.32)" : "rgba(217,119,6,0.25)") : "rgba(178,44,44,0.18)";
+              ctx.strokeStyle = it.color;
+              ctx.lineWidth = it.kind === "box" ? 1.5 : 1.0;
+              ctx.fillRect(cx, ly + 1, 13, 10);
+              ctx.strokeRect(cx, ly + 1, 13, 10);
+            }
+            ctx.fillStyle = T.ink;
+            ctx.fillText(it.label, cx + 19, ly + 6);
+            cx += ctx.measureText(it.label).width + 34;
+          });
+          ctx.restore();
+        } else {
+          // VIEW 2: Certified equilibrium cargo rerouting (crimson drops vs. teal diversion east of the Philippines)
+          // 1. Subtle campaign & gate exclusion zone + 2022 PLA exercise outlines underneath
+          (twData.campaign_zone || []).forEach((z) => {
+            drawPolyRing(z.pts, {
+              fill: T.red, stroke: T.red, lineWidth: 0.85, dash: [3, 3], alpha: T.isDark ? 0.16 : 0.12,
+            });
+          });
+          (twData.gate_zones || []).forEach((z) => {
+            drawPolyRing(z.pts, {
+              fill: T.red, stroke: T.red, lineWidth: 0.9, dash: [3, 3], alpha: T.isDark ? 0.20 : 0.16,
+            });
+          });
+          (twData.exercise_2022 || []).forEach((z) => {
+            drawPolyRing(z.pts, {
+              fill: T.amber, stroke: T.isDark ? "#fbbf24" : "#9a3412", lineWidth: 1.25, alpha: T.isDark ? 0.22 : 0.18,
+            });
+          });
+
+          // 2–3. Certified equilibrium cargo adjustment arcs already rendered cleanly under 50m land polygons above
+          const tealCol = T.isDark ? "#2dd4bf" : "#007a72";
+          const redCol = T.isDark ? "#f87171" : "#b22c2c";
+
+          // 4. Subtle animated vessel pulses along real eastern-Philippines rerouting corridors
+          if (!motionPaused && twData.pulse_paths && twData.pulse_paths.length) {
+            twData.pulse_paths.forEach((pts, idx) => {
+              drawSegmentedPulses(api, [pts], {
+                color: tealCol, count: 2, speed: 0.024 + idx * 0.002, time: time + idx * 3.1, radius: 3.3, smooth: false, stride: 1,
+              });
             });
           }
-        }
-        if (twStage >= 2) {
-          api.drawLabel("China-exempt corridors", [112.0, 14.5], {
-            dx: 10, dy: 8, align: "left", size: 13.5, weight: "600", color: T.teal, pill: true,
+
+          // 5. Certified proportional regional port change circles (hoverable!)
+          const pBnd = twData.port_bound_bn || 150;
+          (twData.ports || []).forEach((p) => {
+            const r = Math.max(2.6, Math.min(11.5, 2.2 + 9.2 * Math.sqrt(Math.abs(p.delta_bn) / pBnd)));
+            const fill = p.delta_bn >= 0 ? tealCol : redCol;
+            api.drawDot([p.lon, p.lat], r, { fill, stroke: T.strokeContrast, strokeWidth: 1.0, alpha: 0.92 });
+            const sign = p.delta_bn >= 0 ? "+" : "−";
+            api.addHitCircle(
+              [p.lon, p.lat],
+              Math.max(r + 4, 9),
+              `<b>${p.name}</b>Equilibrium cargo shift: <strong>${sign}$${Math.abs(p.delta_bn).toFixed(1)}B</strong><br>Baseline routed cargo: $${p.base_bn.toFixed(1)}B`
+            );
           });
+
+          // Clean labels
+          api.drawLabel("Blockade & 2022 drill zones", [122.4, 24.6], {
+            dx: 12, dy: -8, align: "left", size: 12.2, weight: "600", color: redCol, pill: true,
+          });
+          api.drawLabel("Cargo diverts east of Philippines ↑", [127.0, 14.5], {
+            dx: 8, dy: 0, align: "left", size: 12.2, weight: "600", color: tealCol, pill: true,
+          });
+          api.drawLabel("Malacca", [100.8, 2.8], { dx: -8, dy: 2, align: "right", size: 12, weight: "600", color: T.ink });
+
+          // Compact inline map legend (bottom-left of right hybrid panel)
+          ctx.save();
+          api.resetScreen();
+          const lx = mapRect[0] + 10, ly = mapRect[1] + mapRect[3] - 28;
+          ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.88)" : "rgba(255,255,255,0.92)";
+          ctx.strokeStyle = T.hairline;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(lx, ly - 8, 560, 28, 4);
+          ctx.fill();
+          ctx.stroke();
+          let cx = lx + 12;
+          ctx.font = `500 12px ${FONT}`;
+          ctx.textBaseline = "middle";
+          ctx.textAlign = "left";
+          [
+            { kind: "line", color: tealCol, label: "Cargo rises (rerouted)" },
+            { kind: "line", color: redCol, label: "Cargo falls" },
+            { kind: "zone", color: T.isDark ? "#fbbf24" : "#9a3412", label: "2022 drill / blockade zone" },
+            { kind: "dot",  color: T.muted, label: "Port Δ$" },
+          ].forEach((it) => {
+            if (it.kind === "line") {
+              ctx.strokeStyle = it.color;
+              ctx.lineWidth = 3.0;
+              ctx.beginPath();
+              ctx.moveTo(cx, ly + 6);
+              ctx.lineTo(cx + 15, ly + 6);
+              ctx.stroke();
+            } else if (it.kind === "zone") {
+              ctx.fillStyle = "rgba(178,44,44,0.18)";
+              ctx.strokeStyle = it.color;
+              ctx.lineWidth = 1.3;
+              ctx.fillRect(cx, ly + 1, 13, 10);
+              ctx.strokeRect(cx, ly + 1, 13, 10);
+            } else {
+              ctx.fillStyle = it.color;
+              ctx.beginPath();
+              ctx.arc(cx + 6, ly + 6, 4.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = T.ink;
+            ctx.fillText(it.label, cx + 20, ly + 6);
+            cx += ctx.measureText(it.label).width + 32;
+          });
+          ctx.restore();
         }
       } else {
+        drawAllEdgesSubtle(api, cache, { baseAlpha: 0.20, scale: 0.85 });
         const showBypasses = state.showBypasses !== false;
+        if (twData) {
+          (twData.campaign_zone || []).forEach((z) => {
+            drawPolyRing(z.pts, { fill: T.red, stroke: T.red, lineWidth: 0.8, dash: [3, 3], alpha: T.isDark ? 0.16 : 0.12 });
+          });
+          (twData.gate_zones || []).forEach((z) => {
+            drawPolyRing(z.pts, { fill: T.red, stroke: T.red, lineWidth: 0.8, dash: [3, 3], alpha: T.isDark ? 0.20 : 0.16 });
+          });
+        }
         strokeEdgeBucket(api, cache, cache.malaccaDirect.lo, T.red, 0.85, 0.24, [4, 4]);
         strokeEdgeBucket(api, cache, cache.malaccaDirect.hi, T.red, 2.40, 0.64, [5, 5]);
         const malDet = rm.detours && rm.detours.hex_40348;
@@ -4453,35 +5609,32 @@
             dx: 10, dy: 14, size: 13, weight: "600", color: T.teal, pill: true,
           });
         }
+        api.drawPulseRing([120.8, 23.8], 12, { color: T.red, time, active: !motionPaused });
+        api.drawCrossMarker([120.8, 23.8], 6.5, { color: T.red });
+        api.drawLabel("Taiwan blockade (−10.8 pp)", [120.8, 23.8], {
+          dx: 16, dy: -16, size: 13.5, weight: "600", color: T.red, pill: true,
+        });
+
+        const regHubs = {
+          Shanghai:  { dx: -9,  dy: -9,  align: "right" },
+          Singapore: { dx: -9,  dy: 12,  align: "right" },
+        };
+        (rm.P || []).forEach((p) => {
+          const lbl = regHubs[p[0]];
+          if (!lbl && p[0] !== "Ningbo" && p[0] !== "Kaohsiung") return;
+          api.drawDot([p[2], p[3]], 4.0, { fill: T.ink, stroke: T.strokeContrast, strokeWidth: 1.5 });
+          if (lbl) {
+            api.drawLabel(p[0], [p[2], p[3]], {
+              dx: lbl.dx, dy: lbl.dy, align: lbl.align, size: 12, weight: "600", color: T.ink,
+            });
+          }
+          api.addHitCircle(
+            [p[2], p[3]],
+            11,
+            `<b>${p[0]} (${p[1]})</b>Sailings: <strong>${p[6].toLocaleString()}/yr</strong> · Ships: <strong>${p[7].toLocaleString()}</strong><br>Capacity: <strong>${p[4].toFixed(1)}M TEU/yr</strong> · Trade: <strong>$${p[5].toFixed(0)}B/yr</strong>`
+          );
+        });
       }
-
-      api.drawPulseRing([120.8, 23.8], 12, { color: T.red, time, active: !motionPaused });
-      api.drawCrossMarker([120.8, 23.8], 6.5, { color: T.red });
-      api.drawLabel("Taiwan blockade (−10.8 pp)", [120.8, 23.8], {
-        dx: 16, dy: -16, size: 13.5, weight: "600", color: T.red, pill: true,
-      });
-
-      const regHubs = {
-        Shanghai:  { dx: -9,  dy: -9,  align: "right" },
-        Yantian:   { dx: -9,  dy: 9,   align: "right" },
-        Busan:     { dx: 9,   dy: -8,  align: "left" },
-        Singapore: { dx: -9,  dy: 12,  align: "right" },
-      };
-      (rm.P || []).forEach((p) => {
-        const lbl = regHubs[p[0]];
-        if (!lbl && p[0] !== "Ningbo" && p[0] !== "Kaohsiung") return;
-        api.drawDot([p[2], p[3]], 4.0, { fill: T.ink, stroke: T.strokeContrast, strokeWidth: 1.5 });
-        if (lbl && (!isCounter || p[0] === "Shanghai" || p[0] === "Singapore")) {
-          api.drawLabel(p[0], [p[2], p[3]], {
-            dx: lbl.dx, dy: lbl.dy, align: lbl.align, size: 12, weight: "600", color: T.ink,
-          });
-        }
-        api.addHitCircle(
-          [p[2], p[3]],
-          11,
-          `<b>${p[0]} (${p[1]})</b>Sailings: <strong>${p[6].toLocaleString()}/yr</strong> · Ships: <strong>${p[7].toLocaleString()}</strong><br>Capacity: <strong>${p[4].toFixed(1)}M TEU/yr</strong> · Trade: <strong>$${p[5].toFixed(0)}B/yr</strong>`
-        );
-      });
     }
 
     ctx.restore();

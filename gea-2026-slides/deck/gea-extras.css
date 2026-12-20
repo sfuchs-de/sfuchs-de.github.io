@@ -5,39 +5,45 @@
    All colors derive from bq-theme.css variables so Light & Dark (T) match TeX.
    ========================================================================== */
 
-/* Minimalist BQ Agenda Divider */
+/* Minimalist BQ Agenda Divider — optically centered, exact TeX BQBlue vs BQBlue!22 */
 .bq-stage[data-layout="agenda"] .slide-copy {
-  top: 146px;
-  left: 56px;
-  right: 56px;
+  top: 102px;
+  left: var(--margin-x);
+  right: var(--margin-x);
   bottom: 58px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .agenda-list {
   list-style: none;
-  margin: 22px 0 0;
+  margin: 0;
   padding: 0;
 }
 
 .agenda-item {
-  font-size: 36px;
-  line-height: 1.3;
+  font-size: 42px;
+  line-height: 1.28;
   font-weight: 400;
-  color: var(--bq-blue);
-  opacity: 0.24;
-  margin-bottom: 40px;
+  color: var(--bq-agenda-muted);
+  margin-bottom: 52px;
+}
+
+.agenda-item:last-child {
+  margin-bottom: 0;
 }
 
 .agenda-item.is-active {
-  opacity: 1;
+  color: var(--bq-blue);
   font-weight: 400;
 }
 
 .agenda-sub {
-  margin-top: 12px;
-  padding-left: 32px;
-  font-size: 24px;
-  color: var(--bq-ink-soft);
+  margin-top: 14px;
+  padding-left: 38px;
+  font-size: 27px;
+  color: var(--bq-agenda-sub);
 }
 
 /* Literature matrix, Joint Equilibrium SVG, and Mechanism cards inherit
@@ -131,12 +137,26 @@
   top: 90px;
   left: 56px;
   right: 56px;
-  bottom: 46px;
+  bottom: 34px;
 }
 
 .bq-stage[data-layout="exhibit"] .exhibit-bottom {
   margin-top: auto;
-  padding-top: 6px;
+  padding-top: 2px;
+}
+
+.bq-stage[data-layout="exhibit"] .exhibit-bottom .bq-eq.compact {
+  font-size: 23px;
+  margin: 2px 0 6px;
+}
+
+.bq-stage[data-layout="exhibit"] .exhibit-bottom .bq-list.tight > li {
+  margin-bottom: 5px;
+  line-height: 1.28;
+}
+
+.bq-stage[data-layout="exhibit"] .exhibit-bottom .bq-list.tight > li:last-child {
+  margin-bottom: 0;
 }
 
 /* Split layout: unified 56px left & right rails + generous right map canvas */
@@ -162,8 +182,88 @@
   bottom: 46px;
 }
 
+/* Authentic Beamer invisible stepping for Joint Equilibrium TikZ SVG */
+.joint-arch-svg .ja-stage.is-dim {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Compact top-level enum rhythm for 4x2 overview slides (e.g. This paper) */
+.bq-enum.top-level.compact > li {
+  margin-bottom: 20px;
+  line-height: 1.32;
+}
+
+.bq-enum.top-level.compact .bq-sub {
+  margin-top: 7px;
+}
+
+.bq-enum.top-level.compact .bq-sub > li {
+  margin-bottom: 5px;
+  line-height: 1.32;
+}
+
+/* Prose / Theory on-slide detail tabs (same whisper-quiet top-right rail as exhibit!) */
+.bq-stage[data-layout="prose"] #mapControls {
+  top: 76px;
+  right: 56px;
+  left: auto;
+  bottom: auto;
+  justify-content: flex-end;
+  gap: 6px 18px;
+}
+
+.detail-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 18px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--bq-hairline);
+  font-size: 18px;
+  color: var(--bq-muted);
+}
+
+.detail-kicker-tag {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--bq-blue);
+}
+
+.detail-kicker-tag.is-teal {
+  color: var(--bq-teal);
+}
+
+.detail-kicker-tag.is-red {
+  color: var(--bq-red);
+}
+
+.detail-kicker-tag.is-amber {
+  color: var(--bq-amber);
+}
+
+.detail-back-btn {
+  appearance: none;
+  border: none;
+  border-bottom: 1.5px solid var(--bq-blue-underline);
+  background: transparent;
+  color: var(--bq-blue);
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 500;
+  padding: 1px 0;
+  cursor: pointer;
+}
+
+.detail-back-btn:hover {
+  border-bottom-color: var(--bq-blue);
+}
+
 /* Print adjustments */
 .print-page .view-tabs,
-.print-page .slide-links {
+.print-page .slide-links,
+.print-page #mapControls,
+.print-page .detail-kicker {
   display: none !important;
 }

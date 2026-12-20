@@ -39,6 +39,12 @@
       return edits[step.key];
     }
     const defaults = window.DECK_NOTES || {};
+    if (step.isEmptyIntro && step.noteKey) {
+      const base = defaults[step.noteKey] || "";
+      return base
+        ? `*Title screen — introduce slide, then press → to reveal first material*\n\n${base}`
+        : `*Title screen — introduce slide, then press → to reveal first material*`;
+    }
     return defaults[step.key] || step.note || "";
   }
 

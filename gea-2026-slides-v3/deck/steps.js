@@ -1945,11 +1945,8 @@
     makePaperStep({ key: "3/paper-3", label: "3. Red Sea validation",  start: 123, end: 143, print: false, stage: 3 }),
     makePaperStep({ key: "3/paper",   label: "4. Counterfactuals",     start: 143, end: 165, print: true,  stage: 4 }),
 
-    makeQuadrantStep({ key: "4/quadrant-lit", label: "1. Existing literature", start: 165, end: 190, print: false, stage: 1 }),
-    makeQuadrantStep({ key: "4/quadrant",     label: "2. Our contribution",    start: 190, end: 220, print: true,  stage: 2 }),
-
     // =======================================================================
-    // 1. FRAMEWORK & 4 STYLIZED FACTS (Agenda + Slides 4–9 · 19 clicks)
+    // 1. FRAMEWORK & 4 STYLIZED FACTS (Agenda + Slides 3–8 · 19 clicks)
     // =======================================================================
     {
       key: "5/agenda",
@@ -2914,5 +2911,9 @@
         </div>
       `,
     },
+    Object.assign(
+      makeQuadrantStep({ key: "A48/literature", label: "Backup A48 · Related literature", start: 0, end: 0, print: false, stage: 2 }),
+      { isAppendix: true, appendixNum: "A48", slideId: "app_literature" }
+    ),
   ];
 })();

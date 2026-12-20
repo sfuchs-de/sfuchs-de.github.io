@@ -1,6 +1,5 @@
 /* ==========================================================================
-   GEA 2026 Interactive Presentation — Tight 30-Minute Version (v2, Stepped)
-   24 Logical/Print Slides · 71 Clicks · 26:45 Spoken + 3:15 Q&A = 30:00
+   GEA 2026 Interactive Presentation — Medium 35-Minute Version (v2, Stepped)
    Fuchs, Leibovici & Wong — Light BQ / Treb Blue-Dot Aesthetic + Live Canvas
    ========================================================================== */
 (function () {
@@ -32,6 +31,23 @@
     { key: "taiwan",  short: "Taiwan",  label: "Taiwan Strait" },
     { key: "panama",  short: "Panama",  label: "Panama Canal" },
   ];
+
+  function agendaHtml(activeIdx, subtitle = "") {
+    const items = [
+      "1. Framework and Empirical Facts",
+      "2. Quantitative Model and Mechanism",
+      "3. Quantification, Diagnostic, and Validation",
+      "4. Quantitative Applications",
+    ];
+    return `<ul class="agenda-list">${items
+      .map(
+        (txt, i) =>
+          `<li class="agenda-item ${i + 1 === activeIdx ? "is-active" : ""}">${txt}${
+            i + 1 === activeIdx && subtitle ? `<div class="agenda-sub">${subtitle}</div>` : ""
+          }</li>`
+      )
+      .join("")}</ul>`;
+  }
 
   function svgSym(base, sub = "", sup = "", cls = "ja-math") {
     const b = `<tspan class="${cls}">${base}</tspan>`;
@@ -97,8 +113,8 @@
     `;
   }
 
-  // Stepped Motivation & Questions (3 clicks)
-  function makeQuestionStep({ key, label, start, end, print = false, stage = 3 }) {
+  // Stepped Motivation & Questions (4 clicks)
+  function makeQuestionStep({ key, label, start, end, print = false, stage = 4 }) {
     return {
       key,
       slideId: "question",
@@ -112,23 +128,24 @@
       copy: `
         <ul class="bq-list">
           <li>
-            <strong>Global trade depends on narrow chokepoints.</strong>
+            <strong>Maritime shipping is critical infrastructure for global trade.</strong>
             <ul class="bq-sub">
-              <li><strong>&gt;80%</strong> of world trade volume moves by sea (Red Sea, Hormuz, Taiwan); maritime access is <strong>economic power</strong> (Hirschman, 1945).</li>
-              <li><strong>Confusion around chokepoints:</strong> commentary focuses on raw trade shares and physical detours &mdash; with <strong>little economics</strong>.</li>
+              <li><strong>&gt;80%</strong> of world trade moves by sea; sea-lane access is <strong>economic power</strong> (Hirschman, 1945).</li>
+              <li>Current and prospective <strong>geopolitical disruptions</strong> (Red Sea, Hormuz, Taiwan) have made chokepoints a central policy concern.</li>
             </ul>
           </li>
           <li class="${stage < 2 ? "bq-dim" : ""}">
-            <strong>Economics of chokepoints: they concentrate both <span class="c-blue">cargo demand</span> and <span class="c-red">vessel supply</span>.</strong>
+            <strong>Standard accounts miss the economics of chokepoints.</strong>
             <ul class="bq-sub">
-              <li>Detours tie up a fixed global fleet &mdash; multiplying and spreading freight hikes worldwide.</li>
+              <li>Commentary counts trade shares and detours; standard models assume unconstrained shipping, confining losses to exposed routes.</li>
+              <li class="${stage < 3 ? "bq-dim" : ""}">Chokepoints concentrate <strong class="c-blue">cargo demand</strong> and <strong class="c-red">vessel supply</strong>: <strong>indivisible ships on closed rotations</strong> tie up capacity, lifting freight worldwide (<strong>~5%+</strong> on unexposed U.S. routes in the Red Sea).</li>
             </ul>
           </li>
-          <li class="${stage < 3 ? "bq-dim" : ""}">
+          <li class="${stage < 4 ? "bq-dim" : ""}">
             <strong>Two questions</strong>
             <ol class="bq-enum">
-              <li>When does shipping dependence become vulnerability?</li>
-              <li>How large are disruption losses, and who bears them?</li>
+              <li>What are the economics of maritime disruptions?</li>
+              <li>How large are the vulnerabilities, and who bears the cost?</li>
             </ol>
           </li>
         </ul>
@@ -149,32 +166,33 @@
       end,
       print,
       copy: `
-        <ol class="bq-enum top-level">
+        <ol class="bq-enum top-level compact">
           <li>
-            Derive a <strong>sufficient statistic</strong> for maritime vulnerability (Prop.&nbsp;2).
+            Measure <span class="c-blue">exposure</span>, <span class="c-teal">detours</span>, and <span class="c-red">rotations</span> from liner schedules.
             <ul class="bq-sub">
-              <li><strong>Exogenous trade costs:</strong> welfare loss <span data-math="\\approx"></span> <span class="c-blue">trade exposure</span> <span data-math="\\times"></span> <span class="c-red">cost response</span> <span data-math="+"></span> <span class="c-blue">producer prices</span>.</li>
+              <li>Trade crosses <strong>foreign (~80%)</strong> and <strong>rival (22%)</strong> waters.</li>
+              <li>Rotations link <strong>25–43%</strong> of slots to straits.</li>
             </ul>
           </li>
           <li class="${stage < 2 ? "bq-dim" : ""}">
-            Measure <span class="c-blue">exposure</span>, <span class="c-teal">detours</span>, and <span class="c-red">vessel loops</span> from global containership schedules.
+            Model <span class="c-blue">endogenous disaggregated freight markets</span> and <span class="c-red">rotations</span> in spatial GE.
             <ul class="bq-sub">
-              <li><strong>Foreign dependence is pervasive:</strong> most maritime trade crosses foreign waters, including rival geopolitical blocs.</li>
-              <li><strong>Chokepoints are highly connected:</strong> multi-stop loops place <strong>a quarter to nearly half</strong> of world slots near major chokepoints.</li>
+              <li><strong>Indivisible fleets</strong> on loops create <strong>complementarity</strong>, empty backhauls, and ripples.</li>
+              <li>Recursive gravity solves in <strong>exact hat algebra</strong> from schedules.</li>
             </ul>
           </li>
           <li class="${stage < 3 ? "bq-dim" : ""}">
-            Endogenize <span class="c-blue">cargo routing</span> and <span class="c-red">multi-stop fleet supply</span> in a quantitative spatial model.
+            Validate on the <strong>2024 Red Sea crisis</strong>.
             <ul class="bq-sub">
-              <li>Local detours cascade across shared fleets and loops when both demand and supply are inelastic.</li>
-              <li><strong>Red Sea validation:</strong> matches untargeted rerouting, freight, and cargo — rejecting fixed-freight models.</li>
+              <li>Matches rerouting, freight, and cargo (<strong>rejecting fixed freight</strong>).</li>
+              <li>Reproduces <strong>off-Suez spillovers</strong> across unexposed lanes.</li>
             </ul>
           </li>
           <li class="${stage < 4 ? "bq-dim" : ""}">
-            Quantify <strong>global closures</strong>, a <strong>Taiwan blockade</strong>, and <strong>counterblockades</strong>.
+            Quantify <strong>global closures</strong>, <strong>Taiwan</strong>, and <strong>counterblockades</strong>.
             <ul class="bq-sub">
-              <li><strong>Shipping supply multiplies losses 4–6&times;</strong> and flips chokepoint rankings past <strong>$1 trillion</strong>.</li>
-              <li><strong>Selective blockades</strong> hit Taiwan and nearby hubs; adding <strong>Malacca</strong> flips China and activates dormant <strong>Sunda (~8&times;)</strong>.</li>
+              <li>Supply turns <strong>local shocks into global ripples</strong>: <strong>4–6&times;</strong> losses (&gt;<strong>$1T</strong>).</li>
+              <li><strong>Taiwan</strong> hits hubs; <strong>+ Malacca</strong> flips China, lifts <strong>Sunda ~8&times;</strong>.</li>
             </ul>
           </li>
         </ol>
@@ -242,33 +260,54 @@
           </tbody>
         </table>
         <ul class="bq-list compact">
-          <li class="${dimUs ? "bq-dim" : ""}"><strong class="c-blue">Spatial trade meets vessel supply:</strong> embeds <strong>multi-stop cargo routing</strong> and <strong>port congestion</strong> with <strong class="c-red">fixed round-trip fleets</strong> in global GE.</li>
-          <li class="${dimUs ? "bq-dim" : ""}"><strong class="c-red">Core theoretical contribution:</strong> tractable <strong>indivisible, rotational liner supply</strong> &mdash; complementary legs, flexible loading, empty backhauls, and shared fleet rentals.</li>
+          <li class="${dimUs ? "bq-dim" : ""}"><strong class="c-red">Our contribution:</strong> combines <strong class="c-blue">multi-stop cargo routing &amp; port congestion</strong> with <strong class="c-red">indivisible, round-trip liner fleets</strong> (flexible loading, empty backhauls, shared rentals) in spatial GE.</li>
         </ul>
       `,
     };
   }
 
-  // Stepped Framework (3 clicks: exogenous -> endogenous supply -> producer prices)
-  function makeFrameworkStep({ key, label, start, end, print = false, stage = 3 }) {
+  function detailKickerHtml(label, tone = "") {
+    const toneCls = tone ? ` is-${tone}` : "";
+    return `
+      <div class="detail-kicker">
+        <span class="detail-kicker-tag${toneCls}">${label}</span>
+        <button class="detail-back-btn" type="button" data-detail-back>&larr; Overview (key 1)</button>
+      </div>
+    `;
+  }
+
+  function bindDetailBack(root, st, { setView }) {
+    const btn = root.querySelector("[data-detail-back]");
+    if (btn) btn.onclick = () => setView("main");
+  }
+
+  // Stepped Framework (6 clicks: setup -> exposure -> × exog detour -> + endog freight -> + producer prices -> data roadmap)
+  function makeFrameworkStep({ key, label, start, end, print = false, stage = 6 }) {
     const expTerm =
-      stage === 1
+      stage === 2
         ? `\\hiblue{\\underbrace{\\textcolor{#3333b3}{\\Xi^X_{m,e}}}_{\\text{exposure}}}`
         : `\\eqpart{exp}{\\underbrace{\\textcolor{#3333b3}{\\Xi^X_{m,e}}}_{\\text{exposure}}}`;
     const exogLine =
-      stage === 1
-        ? `\\hiteal{\\textcolor{#007a72}{\\text{exogenous detour}}}`
-        : `\\textcolor{#007a72}{\\text{exogenous detour}}`;
-    const endogLine =
-      stage === 2
-        ? `\\hired{+\\,\\textcolor{#b22c2c}{\\text{endog. freight \\& ports (Sec.\\ 2)}}}`
-        : stage > 2
-        ? `+\\,\\textcolor{#b22c2c}{\\text{endog. freight \\& ports (Sec.\\ 2)}}`
-        : `\\cdim{+\\,\\textcolor{#b22c2c}{\\text{endog. freight \\& ports (Sec.\\ 2)}}}`;
-    const costTerm = `\\eqpart{cost}{\\underbrace{\\frac{\\partial\\log\\kappa_e}{\\partial\\delta}}_{\\substack{${exogLine}\\\\[2pt] ${endogLine}}}}`;
-    const prodPart =
       stage === 3
+        ? `\\hiteal{\\textcolor{#007a72}{\\text{exogenous detour}}}`
+        : stage > 3
+        ? `\\textcolor{#007a72}{\\text{exogenous detour}}`
+        : `\\cdim{\\text{exogenous detour}}`;
+    const endogLine =
+      stage === 4
+        ? `\\hired{+\\,\\textcolor{#b22c2c}{\\text{endog. freight \\& ports}}}`
+        : stage > 4
+        ? `+\\,\\textcolor{#b22c2c}{\\text{endog. freight \\& ports}}`
+        : `\\cdim{+\\,\\textcolor{#b22c2c}{\\text{endog. freight \\& ports}}}`;
+    const costTerm =
+      stage < 3
+        ? `\\;\\cdim{\\times\\; \\underbrace{\\frac{\\partial\\log\\kappa_e}{\\partial\\delta}}_{\\substack{\\text{exogenous detour}\\\\[2pt] +\\,\\text{endog. freight \\& ports}}}}`
+        : `\\;\\times\\; \\eqpart{cost}{\\underbrace{\\frac{\\partial\\log\\kappa_e}{\\partial\\delta}}_{\\substack{${exogLine}\\\\[2pt] ${endogLine}}}}`;
+    const prodPart =
+      stage === 5
         ? `\\;+\\; \\hiblue{\\eqpart{tot}{\\text{producer prices}}}`
+        : stage > 5
+        ? `\\;+\\; \\eqpart{tot}{\\text{producer prices}}`
         : `\\;\\cdim{+\\; \\text{producer prices}}`;
     return {
       key,
@@ -280,28 +319,68 @@
       start,
       end,
       print,
-      copy: `
-        <div data-eq-scope="framework">
-          <ul class="bq-list compact">
-            <li>
-              <strong>Starting point (exogenous trade costs, as in prior literature):</strong>
-              <ul class="bq-sub">
-                <li>Countries trade over a maritime network <span data-math="(\\mathcal{N},\\mathcal{E})"></span> taking lane costs <span data-math="\\kappa_e"></span> as given; we endogenize <span data-math="\\kappa_e"></span> in Section&nbsp;2.</li>
-                <li>Importers choose where to buy and which route to take; a small disruption <span data-math="\\delta"></span> shifts lane costs <span data-math="\\kappa_e"></span> and producer prices.</li>
-              </ul>
-            </li>
-            <li>
-              Building on <strong>Allen &amp; Arkolakis (2022)</strong> and <strong>Allen, Fuchs &amp; Wong (2025)</strong>, country <span data-math="m"></span>'s first-order welfare loss is:
-              <div class="bq-eq" data-display="true" data-math="\\sum_{e\\in\\mathcal{E}} ${expTerm} \\;\\times\\; ${costTerm} ${prodPart}"></div>
-              <ul class="bq-sub">
-                <li data-eq-target="exp"><span class="c-blue" data-math="\\Xi^X_{m,e}"></span>: value of country <span data-math="m"></span>'s purchases routed through lane <span data-math="e"></span> (direct physical exposure).</li>
-                <li data-eq-target="cost" class="${stage < 2 ? "bq-dim" : ""}"><strong>What makes chokepoints special (Sec.&nbsp;2):</strong> they concentrate <em>both</em> <span class="c-blue">demand</span> and <span class="c-red">vessel supply</span> — complementarity across shared fleets and loops creates large <strong>freight multipliers</strong> even on lanes with <em>no physical detour</em>.</li>
-              </ul>
-            </li>
-            <li data-eq-target="tot" class="${stage < 3 ? "bq-dim" : ""}">First in the data, we measure <span class="c-blue">exposure</span>, <span class="c-teal">geography</span>, and <span class="c-red">shipping supply</span>.</li>
-          </ul>
-        </div>
-      `,
+      defaultView: "main",
+      viewsLabel: "Details:",
+      views: [
+        { id: "main", label: "Overview", state: { detailView: "main" } },
+        { id: "pe",   label: "Envelope proof", accent: "blue",  backup: true, state: { detailView: "pe" } },
+        { id: "tot",  label: "Terms of trade", accent: "amber", backup: true, state: { detailView: "tot" } },
+      ],
+      renderCopy: (st, opts) => {
+        const dv = opts && opts.isPrint ? "main" : (st.detailView || "main");
+        if (dv === "pe") {
+          return `
+            ${detailKickerHtml("Detail: expenditure envelopes & country aggregation (A14)")}
+            <ul class="bq-list deriv">
+              <li>
+                <strong>CES &amp; routing envelopes</strong> (<span data-math="\\lambda_{od}=X_{od}/y_d"></span>, <span data-math="r_{o,g}=\\partial_g\\log p_o"></span>, <span data-math="\\phi_{e,g}=\\partial_g\\log\\kappa_e"></span>):
+                <div class="bq-eq compact" data-display="true" data-math="\\partial_g\\log P_d = \\sum_o \\lambda_{od}\\bigl(r_{o,g} + \\partial_g\\log\\tau_{od}\\bigr), \\qquad \\partial_g\\log\\tau_{od} = \\sum_e \\upsilon_{od,e}\\,\\phi_{e,g}."></div>
+              </li>
+              <li>
+                <strong>Domestic mobility &amp; goods clearing</strong> (<span data-math="\\partial_g\\log W_m = r_{d,g} - \\partial_g\\log P_d"></span>, <span data-math="R_o=y_o=\\sum_d X_{od}"></span>):
+                <div class="bq-eq-wrap"><div class="bq-eq boxed compact" data-display="true" data-math="-Y_m\\,\\partial_g\\log W_m \\;=\\; \\sum_e \\underbrace{\\Bigl(\\sum_{d\\in\\mathcal{N}_m}\\sum_o X_{od}\\upsilon_{od,e}\\Bigr)}_{\\textcolor{#3333b3}{\\Xi^X_{m,e}}}\\phi_{e,g} \\;+\\; \\underbrace{\\sum_{d\\in\\mathcal{N}_m}\\sum_o X_{od}r_{o,g} - \\sum_{o\\in\\mathcal{N}_m} R_o r_{o,g}}_{\\mathcal{T}_{m,g}}."></div></div>
+              </li>
+              <li><strong>Envelope theorem:</strong> optimal sourcing and routing add no first-order term; shipping equilibrium determines <span data-math="\\phi_{e,g}"></span>.</li>
+            </ul>
+          `;
+        }
+        if (dv === "tot") {
+          return `
+            ${detailKickerHtml("Detail: first-order terms-of-trade incidence (A15)", "amber")}
+            <ul class="bq-list deriv">
+              <li>
+                <strong>Domestic sales cancel</strong> (<span data-math="R_o = \\sum_d X_{od}"></span>), leaving import- vs. export-price incidence:
+                <div class="bq-eq compact" data-display="true" data-math="\\mathcal{T}_{m,g} \\;=\\; \\underbrace{\\sum_{o\\notin\\mathcal{N}_m}\\sum_{d\\in\\mathcal{N}_m} X_{od}\\,r_{o,g}}_{\\text{import-price effect}} \\;-\\; \\underbrace{\\sum_{o\\in\\mathcal{N}_m}\\sum_{d\\notin\\mathcal{N}_m} X_{od}\\,r_{o,g}}_{\\text{export-price effect}}."></div>
+              </li>
+              <li>
+                <strong>Country-level price responses:</strong> when <span data-math="r_{o,g}=r_{k,g}"></span> within country <span data-math="k"></span>,
+                <div class="bq-eq compact" data-display="true" data-math="\\mathcal{T}_{m,g} \\;=\\; \\sum_{k\\neq m} X_{km}\\bigl(r_{k,g} - r_{m,g}\\bigr), \\qquad \\sum_m \\mathcal{T}_{m,g} = 0."></div>
+              </li>
+              <li><strong>Zero-sum redistribution:</strong> producer-price shifts redistribute losses across countries but never eliminate the aggregate transport-cost loss.</li>
+            </ul>
+          `;
+        }
+        return `
+          <div data-eq-scope="framework">
+            <ul class="bq-list compact">
+              <li>
+                <strong>Workhorse spatial-routing model (exogenous costs):</strong> importers source and route over ocean network <span data-math="(\\mathcal{N},\\mathcal{E})"></span> taking lane costs <span data-math="\\kappa_e"></span> as given, before we endogenize shipping supply.
+                <div class="c-muted" style="font-size:0.84em;margin-top:3px">E.g. Allen&nbsp;&amp;&nbsp;Arkolakis (2014, 2022); Donaldson&nbsp;&amp;&nbsp;Hornbeck (2016); Donaldson (2018); Fajgelbaum&nbsp;&amp;&nbsp;Schaal (2020); Co&scedil;ar&nbsp;&amp;&nbsp;Thomas (2021); Ganapati, Wong&nbsp;&amp;&nbsp;Ziv (2024); Fuchs&nbsp;&amp;&nbsp;Wong (2026).</div>
+              </li>
+              <li class="${stage < 2 ? "bq-dim" : ""}">
+                Building on <strong>Allen &amp; Arkolakis (2022)</strong> and <strong>Allen, Fuchs &amp; Wong (2025)</strong>, country <span data-math="m"></span>'s first-order welfare loss is:
+                <div class="bq-eq" data-display="true" data-math="\\sum_{e\\in\\mathcal{E}} ${expTerm} ${costTerm} ${prodPart}"></div>
+                <ul class="bq-sub">
+                  <li data-eq-target="exp"><span class="c-blue" data-math="\\Xi^X_{m,e}"></span>: value of country <span data-math="m"></span>'s purchases routed via lane <span data-math="e"></span>.</li>
+                  <li data-eq-target="cost" class="${stage < 4 ? "bq-dim" : ""}"><strong>Chokepoints:</strong> fleet <strong>indivisibility</strong> &amp; rotation <strong>complementarity</strong> turn local detours into global freight multipliers.</li>
+                </ul>
+              </li>
+              <li data-eq-target="tot" class="${stage < 6 ? "bq-dim" : ""}"><strong>Data roadmap:</strong> measure <span class="c-blue">exposure</span>, <span class="c-teal">geography</span>, and <span class="c-red">shipping supply</span>.</li>
+            </ul>
+          </div>
+        `;
+      },
+      bindCopy: bindDetailBack,
     };
   }
 
@@ -653,8 +732,8 @@
               <div class="bq-eq compact" data-display="true" data-math="R_{he}=\\bigl((\\delta_0\\rho_h d_e^0)^\\zeta+q_e^\\zeta\\bigr)^{1/\\zeta}, \\qquad u_{he}=\\frac{q_e^\\zeta}{R_{he}^\\zeta}, \\qquad ${loadDeriv}."></div>
             </li>
             <li class="${stage < 2 ? "bq-dim" : ""}">
-              <strong>Sequential closed loops (Gumbel <span data-math="\\varphi"></span>):</strong> setting <span data-math="W_{he}\\equiv a_{he}\\exp(\\varphi[R_{he}/\\rho_h-d_e])"></span> collapses combinatorial cycles into linear vessel access and balances arrivals = departures at every port:
-              <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}^S_{h,i}=\\mathbf{1}\\{i=n_h\\}+\\sum_k M_{h,ki}\\mathcal{P}^S_{h,k}, \\quad \\mathcal{Q}^S_{h,j}=\\mathbf{1}\\{j=n_h\\}+\\sum_k M_{h,jk}\\mathcal{Q}^S_{h,k}, \\quad ${charterTerm}."></div>
+              <strong>Sequential closed loops (Gumbel <span data-math="\\varphi"></span>):</strong> setting <span data-math="W_{he}\\equiv a_{he}\\exp(\\varphi[R_{he}/\\rho_h-d_e])"></span> collapses combinatorial cycles into recursive loop-revenue access (<span data-math="\\mathcal{P}^S, \\mathcal{Q}^S"></span>) and balances arrivals = departures at every port:
+              <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}^S_{h,i}=\\mathbf{1}\\{i=n_h\\}+\\sum_k W_{h,ki}\\mathcal{P}^S_{h,k}, \\quad \\mathcal{Q}^S_{h,j}=\\mathbf{1}\\{j=n_h\\}+\\sum_k W_{h,jk}\\mathcal{Q}^S_{h,k}, \\quad ${charterTerm}."></div>
             </li>
             <li class="${stage < 3 ? "bq-dim" : ""}">
               <strong>Hotelling's lemma &amp; link clearing:</strong> differentiating <span data-math="\\rho_h(q)"></span> delivers rotational supply gravity clearing every directed leg (<span data-math="S_e^D=S_e^S"></span>):
@@ -732,7 +811,7 @@
     };
   }
 
-  // Stepped 5-click Mechanism (2/2): Prop. 2 term-by-term reveal!
+  // Stepped 5-click Mechanism (2/2): first-order welfare decomposition term-by-term reveal
   function makeMech2Step({ key, label, start, end, print = false, stage = 5 }) {
     const envPhi =
       stage === 1
@@ -765,7 +844,7 @@
                 data-tone-direct="is-teal"
                 data-desc-cap="<strong class='c-red'>2. Shipping capacity &amp; port relief:</strong> local, shared-pool, and loop freight surges weighted by <span data-math='\\Xi^S_{m,e}'></span> minus port congestion relief — lifts <span data-math='R^2'></span> to <strong>~77%</strong>."
                 data-tone-cap="is-red"
-                data-desc-tot="<strong class='c-blue'>3. Producer prices (terms of trade):</strong> general-equilibrium wage and factory-gate price shifts — completes Prop.&nbsp;2 at <strong>~97%</strong> <span data-math='R^2'></span>."
+                data-desc-tot="<strong class='c-blue'>3. Producer prices (terms of trade):</strong> general-equilibrium wage and factory-gate price shifts — completes the decomposition at <strong>~97%</strong> <span data-math='R^2'></span>."
                 data-tone-tot="">
             <strong class="c-teal">Term 1 — Direct exposure:</strong> values physical detours at baseline routed traffic <span data-math="\\Xi^X_{m,e}"></span> — the fixed-freight benchmark (only <strong>6%</strong> of cross-lane gaps).
           </div>`
@@ -775,7 +854,7 @@
                 data-tone-direct="is-teal"
                 data-desc-cap="<strong class='c-red'>2. Shipping capacity &amp; port relief:</strong> local, shared-pool, and loop freight surges weighted by <span data-math='\\Xi^S_{m,e}'></span> minus port congestion relief — lifts <span data-math='R^2'></span> to <strong>~77%</strong>."
                 data-tone-cap="is-red"
-                data-desc-tot="<strong class='c-blue'>3. Producer prices (terms of trade):</strong> general-equilibrium wage and factory-gate price shifts — completes Prop.&nbsp;2 at <strong>~97%</strong> <span data-math='R^2'></span>."
+                data-desc-tot="<strong class='c-blue'>3. Producer prices (terms of trade):</strong> general-equilibrium wage and factory-gate price shifts — completes the decomposition at <strong>~97%</strong> <span data-math='R^2'></span>."
                 data-tone-tot="">
             <strong class="c-red">Term 2 — Shipping capacity &amp; port relief:</strong> local, shared-fleet, and loop repricing (<span data-math="\\Xi^S_{m,e}"></span>) multiplies losses <strong>4–6&times;</strong> and reaches zero-exposure countries (<strong>77%</strong> <span data-math="R^2"></span>).
           </div>`
@@ -785,7 +864,7 @@
                 data-tone-direct="is-teal"
                 data-desc-cap="<strong class='c-red'>2. Shipping capacity &amp; port relief:</strong> local, shared-pool, and loop freight surges weighted by <span data-math='\\Xi^S_{m,e}'></span> minus port congestion relief — lifts <span data-math='R^2'></span> to <strong>~77%</strong>."
                 data-tone-cap="is-red"
-                data-desc-tot="<strong class='c-blue'>3. Producer prices (terms of trade):</strong> general-equilibrium wage and factory-gate price shifts — completes Prop.&nbsp;2 at <strong>~97%</strong> <span data-math='R^2'></span>."
+                data-desc-tot="<strong class='c-blue'>3. Producer prices (terms of trade):</strong> general-equilibrium wage and factory-gate price shifts — completes the decomposition at <strong>~97%</strong> <span data-math='R^2'></span>."
                 data-tone-tot="">
             <span class="eq-explain-hint">Hover or click any term</span>
             <strong class="c-blue">Term 3 — Producer prices:</strong> general-equilibrium wage and terms-of-trade shifts complete the exact first-order decomposition (<strong>97%</strong> <span data-math="R^2"></span>).
@@ -798,7 +877,7 @@
       layout: "prose",
       alignTop: true,
       canvas: false,
-      title: "Mechanism (2/2): deriving the welfare decomposition (Prop. 2)",
+      title: "Mechanism (2/2): deriving the first-order welfare decomposition",
       label,
       start,
       end,
@@ -818,7 +897,7 @@
               </ul>
             </li>
             <li class="${stage < 3 ? "bq-dim" : ""}">
-              <strong>Step 3 — Tripartite welfare sufficient statistic (Proposition 2):</strong> substituting Step 2 into Step 1 yields:
+              <strong>Step 3 — Tripartite first-order welfare decomposition:</strong> substituting Step 2 into Step 1 yields:
               <div class="bq-eq-wrap"><div class="bq-eq boxed" data-display="true" data-math="-E_m\\,\\partial_g\\log W_m \\;=\\; ${p1} \\;${p2} \\;${p3}"></div></div>
               ${propExplain}
             </li>
@@ -883,7 +962,7 @@
       views: [
         { id: "s1", label: "1. Data",                 state: { mode: "redsea_horserace", stage: 1 }, mapHeading: `<span class="map-kicker">Micro DiD (Panjiva &amp; Census; hover bars for SE &amp; ACD J-test)</span>` },
         { id: "s2", label: "2. + Full model",         accent: "red",   state: { mode: "redsea_horserace", stage: 2 }, mapHeading: `<span class="map-kicker">Full multi-stop model matches Panjiva rerouting, Census freight &amp; cargo</span>` },
-        { id: "s3", label: "3. + Elastic & Fixed qₑ", accent: "teal",  state: { mode: "redsea_horserace", stage: 3 }, mapHeading: `<span class="map-kicker">Horse race: Full GE vs. Elastic Markovian vs. Fixed link freight (ACD J-tests)</span>` },
+        { id: "s3", label: "3. + A&A (fixed qₑ)", accent: "teal", state: { mode: "redsea_horserace", stage: 3 }, mapHeading: `<span class="map-kicker">Full multi-stop GE vs. Fixed link freight (ACD J-tests)</span>` },
         { id: "ev_main", label: "Events: Suez & Freight", accent: "amber", backup: true, state: { mode: "redsea_events", revealed: 2, evPair: "main" }, mapHeading: `<span class="map-kicker">Monthly event studies by pre-crisis Suez exposure (hover any month for 95% CI)</span>` },
         { id: "ev_cape", label: "Events: Cape & TEU",     accent: "teal",  backup: true, state: { mode: "redsea_events", revealed: 2, evPair: "backup" }, mapHeading: `<span class="map-kicker">Monthly event studies: Cape of Good Hope share &amp; matched Panjiva TEU</span>` },
       ],
@@ -903,8 +982,8 @@
           <div class="exhibit-bottom">
             <div class="bq-eq compact" data-display="true" data-math="y_{ct}^{s,k} = \\gamma_c^{s,k} + \\Lambda_{ct}^{s,k} + \\textcolor{#3333b3}{\\pi_k^s}\\,Z_c^0\\,\\operatorname{Post}_t + u_{ct}^{s,k}"></div>
             <ul class="bq-list tight">
-              <li class="${step < 2 ? "bq-dim" : ""}"><strong>Full multi-stop model:</strong> matches rerouting, freight, and cargo drops &mdash; <strong>passing ACD (2025) <em>J</em>-tests</strong>.</li>
-              <li class="${step < 3 ? "bq-dim" : ""}"><strong>Fixed freight &amp; elastic supply:</strong> underpredict rerouting and miss freight &mdash; <strong>fixed freight is formally rejected</strong>.</li>
+              <li class="${step < 2 ? "bq-dim" : ""}"><strong>Full multi-stop model:</strong> matches rerouting, freight &amp; cargo (<strong>passes ACD <em>J</em>-tests</strong>) + off-Suez spillovers (<strong>~5%+</strong>, <code>A37</code>).</li>
+              <li class="${step < 3 ? "bq-dim" : ""}"><strong>Fixed link freight (A&amp;A):</strong> predicts <strong>0</strong> freight response &amp; half the rerouting &mdash; <strong>formally rejected</strong>.</li>
             </ul>
           </div>
         `;
@@ -914,44 +993,45 @@
 
   // Unified Route-Level Spread + live Country Welfare 4-Rung Ladder view
   function makeV2RouteSpreadStep({ key, label, start, end, print = true, scenVal = "hex_31929", rungVal = "flw_full_ge", metricVal = "q" }) {
+    const lpToPct = (lp) => (Math.exp(lp / 100) - 1) * 100;
     const METRIC_META = {
       q: {
-        title: "Freight change Δlog qₑ (log pts)",
-        short: "Freight Δlog qₑ",
+        title: "Freight change Δqₑ (%)",
+        short: "Freight Δqₑ (%)",
         dec: 0,
         legend: `
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-neutral);opacity:.55"></i>0 lp (insulated)</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q2)"></i>+3–18 lp</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q3)"></i>+18–40</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q4)"></i>+40–75</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q5);height:3.5px"></i>+75–115</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q6);height:4px"></i>&gt;+115 lp</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-neutral);opacity:.55"></i>0% (insulated)</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q2)"></i>+3–20%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q3)"></i>+20–50%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q4)"></i>+50–110%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q5);height:3.5px"></i>+110–215%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q6);height:4px"></i>&gt;+215%</span>
         `,
       },
       k: {
-        title: "Trade cost change Δlog κₑ (log pts)",
-        short: "Trade cost Δlog κₑ",
+        title: "Trade cost change Δκₑ (%)",
+        short: "Trade cost Δκₑ (%)",
         dec: 1,
         legend: `
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k0)"></i>&lt;−0.5 (relief)</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-neutral);opacity:.55"></i>0 lp</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k2)"></i>+0.4–1.2</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k3)"></i>+1.2–3.0</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k4)"></i>+3.0–7.0</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k5);height:4px"></i>&gt;+7.0 lp</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k0)"></i>&lt;−0.5% (relief)</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-neutral);opacity:.55"></i>0%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k2)"></i>+0.4–1.2%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k3)"></i>+1.2–3.0%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k4)"></i>+3.0–7.3%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k5);height:4px"></i>&gt;+7.3%</span>
         `,
       },
       x: {
-        title: "Cargo flow shift Δlog Ξₑ (log pts)",
-        short: "Cargo flow Δlog Ξₑ",
+        title: "Cargo flow shift ΔΞₑ (%)",
+        short: "Cargo flow ΔΞₑ (%)",
         dec: 0,
         legend: `
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x0);height:3.5px"></i>&lt;−25 lp</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x1)"></i>−25 to −8</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x2)"></i>−8 to −2</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-neutral);opacity:.55"></i>±2 lp</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x4)"></i>+2–10</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x5);height:3.5px"></i>&gt;+10 (rerouted)</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x0);height:3.5px"></i>&lt;−22%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x1)"></i>−22 to −8%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x2)"></i>−8 to −2%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-neutral);opacity:.55"></i>±2%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x4)"></i>+2–11%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x5);height:3.5px"></i>&gt;+11% (rerouted)</span>
         `,
       },
       w: {
@@ -996,7 +1076,7 @@
           return `<span class="map-kicker">${scenObj.label} closure &middot; ${rungObj.label}</span><span class="map-meta">Hover countries · 4-rung welfare map</span>`;
         }
         const mm = METRIC_META[st.spreadMetric || metricVal] || METRIC_META.q;
-        return `<span class="map-kicker">${scenObj.label} &middot; ${rungObj.label} &middot; ${mm.short}</span><span class="map-meta">Hover routes · 100×log(hat)</span>`;
+        return `<span class="map-kicker">${scenObj.label} &middot; ${rungObj.label} &middot; ${mm.short}</span><span class="map-meta">Hover routes · % change</span>`;
       },
       renderLegend: (st) => {
         const keyM = st.mode === "welfare_choropleth" ? "w" : (st.spreadMetric || metricVal);
@@ -1031,11 +1111,9 @@
               <div class="tufte-panel-title">${info.name}: Welfare loss / direct exposure</div>
               ${barsHtml}
             </div>
-            <div class="kpi-strip">
-              <div class="kpi-box"><div class="kpi-label">World EV loss</div><div class="kpi-num c-red">$${Math.round(mAct.world_ev_loss_bn).toLocaleString()}B</div></div>
-              <div class="kpi-box"><div class="kpi-label">vs. direct exposure</div><div class="kpi-num c-blue">${mAct.ratio_to_direct.toFixed(2)}&times;</div></div>
-              <div class="kpi-box"><div class="kpi-label">Outside top-10</div><div class="kpi-num c-amber">${mAct.outside_top10_pct.toFixed(0)}%</div></div>
-            </div>
+            <ul class="bq-list split-scale" style="margin-top:16px">
+              <li><strong>Global incidence:</strong> <strong class="c-red">$${Math.round(mAct.world_ev_loss_bn).toLocaleString()}B</strong> total loss (<strong class="c-blue">${mAct.ratio_to_direct.toFixed(2)}&times;</strong> direct); <strong class="c-amber">${mAct.outside_top10_pct.toFixed(0)}%</strong> falls outside top-10 economies.</li>
+            </ul>
           `;
         }
 
@@ -1056,31 +1134,32 @@
           if (!ro) return;
           order.forEach((ck) => {
             const c = ro.corridors[ck];
-            if (c) maxAbs = Math.max(maxAbs, Math.abs(c[metric] || 0));
+            if (c) maxAbs = Math.max(maxAbs, Math.abs(lpToPct(c[metric] || 0)));
           });
         });
 
         const barsHtml = order.map((ck, idx) => {
           const c = rObj.corridors[ck];
           if (!c) return "";
-          const val = c[metric] || 0;
-          const pct = Math.min(100, (Math.abs(val) / maxAbs) * 100).toFixed(1);
-          const sign = val > 0.05 ? "+" : val < -0.05 ? "−" : "";
+          const rawLp = c[metric] || 0;
+          const valPct = lpToPct(rawLp);
+          const pct = Math.min(100, (Math.abs(valPct) / maxAbs) * 100).toFixed(1);
+          const sign = valPct > 0.05 ? "+" : valPct < -0.05 ? "−" : "";
           const col =
             idx === 0
-              ? (val < 0 ? "var(--bq-teal)" : rungObj.color)
+              ? (valPct < 0 ? "var(--bq-teal)" : rungObj.color)
               : metric === "x"
-              ? (val >= 0 ? "var(--bq-blue)" : "var(--bq-red)")
-              : val < -0.15
+              ? (valPct >= 0 ? "var(--bq-blue)" : "var(--bq-red)")
+              : valPct < -0.15
               ? "var(--bq-teal)"
-              : Math.abs(val) < (metric === "k" ? 0.25 : 2.0)
+              : Math.abs(rawLp) < (metric === "k" ? 0.25 : 2.0)
               ? "var(--bq-muted)"
               : rungObj.color;
           return `
             <div class="tufte-row ${idx === 0 ? "is-active" : ""}">
               <span>${c.label}</span>
               <div class="tufte-track"><div class="tufte-fill" style="width:${pct}%;background:${col}"></div></div>
-              <span class="tufte-val" style="color:${col}">${sign}${Math.abs(val).toFixed(mm.dec)} lp</span>
+              <span class="tufte-val" style="color:${col}">${sign}${Math.abs(valPct).toFixed(mm.dec)}%</span>
             </div>
           `;
         }).join("");
@@ -1094,21 +1173,23 @@
             ? `<strong>+ Shared global fleets:</strong> higher ship-day rentals transmit freight hikes across <strong>unexposed oceans</strong>.`
             : `<strong>+ Multi-stop loops (FLW):</strong> loop delays amplify rentals, pushing freight higher across <strong>virtually all world shipping</strong>.`;
 
-        const fmtLp = (v) => `${v > 0.05 ? "+" : v < -0.05 ? "−" : ""}${Math.abs(v).toFixed(0)} lp`;
+        const fmtPct = (v) => `${v > 0.05 ? "+" : v < -0.05 ? "−" : ""}${Math.abs(v).toFixed(0)}%`;
+        const dirPct = lpToPct(stInfo.direct_q_lp);
+        const unPct = lpToPct(stInfo.unexposed_q_lp);
+        const rhoPct = stInfo.mean_rho_pct != null ? stInfo.mean_rho_pct : lpToPct(stInfo.mean_rho_lp);
         const unCls = stInfo.unexposed_q_lp >= 65 ? "c-red" : stInfo.unexposed_q_lp >= 10 ? "c-amber" : "c-teal";
         return `
-          <ul class="bq-list split-scale" style="margin-bottom:6px">
+          <ul class="bq-list split-scale compact" style="margin-bottom:6px">
             <li>${blurb}</li>
           </ul>
-          <div class="tufte-panel">
+          <div class="tufte-panel compact">
             <div class="tufte-panel-title">${sObj.name}: ${mm.title}</div>
             ${barsHtml}
           </div>
-          <div class="kpi-strip">
-            <div class="kpi-box"><div class="kpi-label">Shocked routes Δq</div><div class="kpi-num c-red">${fmtLp(stInfo.direct_q_lp)}</div></div>
-            <div class="kpi-box"><div class="kpi-label">Unexposed oceans Δq</div><div class="kpi-num ${unCls}">${fmtLp(stInfo.unexposed_q_lp)}</div></div>
-            <div class="kpi-box"><div class="kpi-label">Fleet rental Δρₕ</div><div class="kpi-num c-blue">${fmtLp(stInfo.mean_rho_lp)}</div></div>
-          </div>
+          <ul class="bq-list split-scale compact" style="margin-top:14px">
+            <li><strong>Spread:</strong> shocked routes <strong class="c-red">${fmtPct(dirPct)}</strong>, unexposed oceans <strong class="${unCls}">${fmtPct(unPct)}</strong>, fleet rental <span class="c-blue" data-math="\\Delta\\rho_h"></span> <strong class="c-blue">${fmtPct(rhoPct)}</strong>.</li>
+            <li><strong>Takeaway:</strong> indivisible fleets turn localized chokepoint detours into <strong>synchronized global freight hikes</strong>.</li>
+          </ul>
         `;
       },
       bindCopy: (root, st, { updateInteractive }) => {
@@ -1187,8 +1268,8 @@
     };
   }
 
-  // Stepped Conclusion (3 clicks)
-  function makeConclusionStep({ key, label, start, end, print = false, stage = 3 }) {
+  // Stepped Conclusion (4 clicks — 1 bullet per click!)
+  function makeConclusionStep({ key, label, start, end, print = false, stage = 4 }) {
     return {
       key,
       slideId: "conclusion",
@@ -1201,22 +1282,10 @@
       print,
       copy: `
         <ul class="bq-list">
-          <li>
-            <strong>Geography and shipping supply drive maritime vulnerability:</strong>
-            <ul class="bq-sub">
-              <li>Losses are largest where ships have no nearby alternative.</li>
-              <li>Longer loops tie up shared fleets, so losses grow and spread worldwide.</li>
-            </ul>
-          </li>
-          <li class="${stage < 2 ? "bq-dim" : ""}">
-            <strong>Who loses, and multiple disruptions:</strong>
-            <ul class="bq-sub">
-              <li>Exposure misses third-country spillovers; small economies near chokepoints lose the most for their size.</li>
-              <li>Losses compound when the alternatives close too, activating dormant chokepoints like Sunda.</li>
-            </ul>
-          </li>
-          <li class="${stage < 3 ? "bq-dim" : ""}"><strong>Exposure is not vulnerability:</strong> it also depends on the alternatives — for both cargo and ships.</li>
-          <li class="${stage < 3 ? "bq-dim" : ""}"><strong>Next steps:</strong> endogenous long-run shipbuilding and strategic attack–defense games on networks.</li>
+          <li><strong>Geography, indivisibility &amp; complementarity:</strong> missing bypasses and indivisible fleets on closed rotations multiply and spread losses worldwide.</li>
+          <li class="${stage < 2 ? "bq-dim" : ""}"><strong>Spillovers &amp; compounding:</strong> connected third-country hubs lose heavily; joint closures activate dormant straits (Sunda ~8&times;).</li>
+          <li class="${stage < 3 ? "bq-dim" : ""}"><strong>Exposure is not vulnerability:</strong> it depends on alternatives for <strong>both cargo and ships</strong>.</li>
+          <li class="${stage < 4 ? "bq-dim" : ""}"><strong>Next steps:</strong> long-run shipbuilding and strategic attack–defense on networks.</li>
         </ul>
       `,
     };
@@ -1257,24 +1326,40 @@
       `,
     },
 
-    makeQuestionStep({ key: "2/motivation", label: "1. Global chokepoints", start: 25, end: 45, print: false, stage: 1 }),
-    makeQuestionStep({ key: "2/mechanism",  label: "2. Demand & supply",    start: 45, end: 65, print: false, stage: 2 }),
-    makeQuestionStep({ key: "2/questions",  label: "3. Two questions",      start: 65, end: 85, print: true,  stage: 3 }),
+    makeQuestionStep({ key: "2/motivation", label: "1. Global chokepoints",     start: 25, end: 36, print: false, stage: 1 }),
+    makeQuestionStep({ key: "2/blindspot",  label: "2. Standard view",          start: 36, end: 47, print: false, stage: 2 }),
+    makeQuestionStep({ key: "2/mechanism",  label: "3. Demand & supply",        start: 47, end: 66, print: false, stage: 3 }),
+    makeQuestionStep({ key: "2/questions",  label: "4. Two questions",          start: 66, end: 85, print: true,  stage: 4 }),
 
-    makePaperStep({ key: "3/paper-1", label: "1. Sufficient statistic", start: 85,  end: 103, print: false, stage: 1 }),
-    makePaperStep({ key: "3/paper-2", label: "2. Schedules & facts",    start: 103, end: 123, print: false, stage: 2 }),
-    makePaperStep({ key: "3/paper-3", label: "3. Model & Red Sea",      start: 123, end: 143, print: false, stage: 3 }),
-    makePaperStep({ key: "3/paper",   label: "4. Counterfactuals",      start: 143, end: 165, print: true,  stage: 4 }),
+    makePaperStep({ key: "3/paper-1", label: "1. Schedules & facts",   start: 85,  end: 103, print: false, stage: 1 }),
+    makePaperStep({ key: "3/paper-2", label: "2. Multi-stop GE model", start: 103, end: 123, print: false, stage: 2 }),
+    makePaperStep({ key: "3/paper-3", label: "3. Red Sea validation",  start: 123, end: 143, print: false, stage: 3 }),
+    makePaperStep({ key: "3/paper",   label: "4. Counterfactuals",     start: 143, end: 165, print: true,  stage: 4 }),
 
     makeQuadrantStep({ key: "4/quadrant-lit", label: "1. Existing literature", start: 165, end: 190, print: false, stage: 1 }),
     makeQuadrantStep({ key: "4/quadrant",     label: "2. Our contribution",    start: 190, end: 220, print: true,  stage: 2 }),
 
     // =======================================================================
-    // 1. FRAMEWORK & 4 STYLIZED FACTS (Slides 4–9 · 3:40 – 9:55 · 18 clicks)
+    // 1. FRAMEWORK & 4 STYLIZED FACTS (Agenda + Slides 4–9)
     // =======================================================================
-    makeFrameworkStep({ key: "5/framework-setup", label: "Framework · 1. Exogenous start", start: 220, end: 242, print: false, stage: 1 }),
-    makeFrameworkStep({ key: "5/framework-endog", label: "Framework · 2. Chokepoints",     start: 242, end: 265, print: false, stage: 2 }),
-    makeFrameworkStep({ key: "5/framework",       label: "Framework · 3. Sufficient stat", start: 265, end: 285, print: true,  stage: 3 }),
+    {
+      key: "5/agenda",
+      slideId: "agenda1",
+      layout: "agenda",
+      canvas: false,
+      title: "Agenda",
+      label: "Agenda · 1. Framework & Facts",
+      start: 220,
+      end: 225,
+      print: true,
+      copy: agendaHtml(1),
+    },
+    makeFrameworkStep({ key: "5/framework-setup", label: "Framework · 1. Exogenous start",   start: 225, end: 235, print: false, stage: 1 }),
+    makeFrameworkStep({ key: "5/framework-exp",   label: "Framework · 2. Routed exposure",   start: 235, end: 246, print: false, stage: 2 }),
+    makeFrameworkStep({ key: "5/framework-eq",    label: "Framework · 3. Exogenous detour",  start: 246, end: 257, print: false, stage: 3 }),
+    makeFrameworkStep({ key: "5/framework-endog", label: "Framework · 4. Endog. freight",    start: 257, end: 270, print: false, stage: 4 }),
+    makeFrameworkStep({ key: "5/framework-tot",   label: "Framework · 5. Producer prices",   start: 270, end: 280, print: false, stage: 5 }),
+    makeFrameworkStep({ key: "5/framework",       label: "Framework · 6. Data roadmap",      start: 280, end: 290, print: true,  stage: 6 }),
 
     {
       key: "6/rotations",
@@ -1350,17 +1435,90 @@
           legend: `<span class="legend-item"><i class="legend-line" style="background:#b22c2c;height:3.5px"></i>Selected rotation</span><span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>1 dot = 1 real ship on loop</span>`,
         },
       ],
-      copy: `
-        <ul class="bq-list split-scale">
-          <li><strong>Registry &amp; schedules:</strong> global container liner schedules paired with <strong>$5.8T</strong> of bilateral container trade.</li>
-          <li><strong>Multi-stop network:</strong> most services run weekly on closed loops; mega-hubs like Shanghai and Singapore connect over half of global capacity.</li>
-        </ul>
-        <div class="kpi-strip">
-          <div class="kpi-box"><div class="kpi-label">Liner services</div><div class="kpi-num c-blue">1,606</div></div>
-          <div class="kpi-box"><div class="kpi-label">Active ships</div><div class="kpi-num c-red">5,246</div></div>
-          <div class="kpi-box"><div class="kpi-label">Ports</div><div class="kpi-num c-teal">768</div></div>
-        </div>
-      `,
+      renderCopy: (st) => {
+        const nv = st.netView || "slots";
+        const rm = window.REAL_MARITIME;
+        if (nv === "hubs") {
+          const hubs = (rm && rm.hubs ? rm.hubs.slice() : []).sort((a, b) => b.reach_pct - a.reach_pct).slice(0, 6);
+          const hubBars = hubs.map((h, i) => `
+            <div class="tufte-row ${st.hubFocus === h.id ? "is-active" : ""}" data-hub-jump="${h.id}">
+              <span>${h.name}</span>
+              <div class="tufte-track"><div class="tufte-fill" style="width:${Math.min(100, h.reach_pct).toFixed(1)}%;background:${i < 2 ? "var(--bq-red)" : "var(--bq-teal)"}"></div></div>
+              <span class="tufte-val" style="color:${i < 2 ? "var(--bq-red)" : "var(--bq-teal)"}">${Math.round(h.reach_pct)}% (${h.vessels.toLocaleString()})</span>
+            </div>
+          `).join("");
+          return `
+            <ul class="bq-list split-scale">
+              <li><strong>Mega-hub reach:</strong> loops calling at <strong>Shanghai</strong> and <strong>Singapore</strong> span over half of world container slots.</li>
+              <li>Click any hub below or on the map to isolate its direct spokes and multi-stop reach.</li>
+            </ul>
+            <div class="tufte-panel compact">
+              <div class="tufte-panel-title">Share of world TEU slots on hub loops (active ships)</div>
+              ${hubBars}
+            </div>
+          `;
+        }
+        const sh = rm && rm.service_hist;
+        let histHtml = "";
+        if (sh) {
+          const isFreq = nv === "freq";
+          const isShips = nv === "ships" || nv === "rotations";
+          const bins = isFreq ? sh.freq_bins : isShips ? sh.vessel_bins : sh.calls_bins;
+          if (bins && bins.length) {
+            const total = bins.reduce((acc, b) => acc + b[1], 0) || sh.n_services || 1606;
+            const pcts = bins.map((b) => (b[1] / total) * 100);
+            const maxP = Math.max(...pcts, 1);
+            const hTitle = isFreq
+              ? "Sailing frequency &middot; 83% weekly"
+              : isShips
+              ? "Ships / rotation &middot; 5,246 active"
+              : "Port calls / loop &middot; 87% multi-stop";
+            const hiCol = isFreq ? "var(--bq-teal)" : isShips ? "var(--bq-red)" : "var(--bq-blue)";
+            const colsHtml = bins
+              .map((b, i) => {
+                const pct = pcts[i];
+                const hPx = Math.max(3, (pct / maxP) * 86);
+                const hi = isFreq ? i === 2 : isShips ? i >= 3 : i >= 1;
+                const pctTxt = pct < 0.5 ? "&lt;1%" : `${Math.round(pct)}%`;
+                const barCol = hi ? hiCol : "var(--bq-muted)";
+                const barOp = hi ? "0.92" : "0.42";
+                return `
+                  <div class="tufte-hist-col ${hi ? "is-hi" : ""}">
+                    <div class="tufte-hist-bar-area">
+                      <span class="tufte-hist-pct">${pctTxt}</span>
+                      <div class="tufte-hist-bar" style="height:${hPx.toFixed(1)}px;background:${barCol};opacity:${barOp}"></div>
+                    </div>
+                    <span class="tufte-hist-lbl">${b[0]}</span>
+                  </div>
+                `;
+              })
+              .join("");
+            histHtml = `
+              <div class="tufte-panel">
+                <div class="tufte-panel-title">${hTitle}</div>
+                <div class="tufte-panel-sub">Share of 1,606 liner services (%)</div>
+                <div class="tufte-hist" style="grid-template-columns:repeat(${bins.length},1fr)">
+                  ${colsHtml}
+                </div>
+              </div>
+            `;
+          }
+        }
+        return `
+          <ul class="bq-list split-scale compact">
+            <li><strong>Ship schedules:</strong> <strong>1,606 liner services</strong>, <strong>5,246 active ships</strong>, and <strong>768 ports</strong> across global trade lanes.</li>
+            <li><strong>Trade data (BACI 2023):</strong> <strong>$5.8T</strong> in bilateral container flows matched to the port network.</li>
+            <li><strong>Multi-stop rotations:</strong> <strong>83%</strong> sail weekly on closed loops (mean <strong>6.4 stops</strong>; <strong>87%</strong> multi-stop).</li>
+            <li><strong>Hub reach:</strong> <strong>Shanghai (66%)</strong> &amp; <strong>Singapore (59%)</strong> connect over half of global container slots.</li>
+          </ul>
+          ${histHtml}
+        `;
+      },
+      bindCopy: (root, st, { updateInteractive }) => {
+        root.querySelectorAll("[data-hub-jump]").forEach((row) => {
+          row.onclick = () => updateInteractive({ hubFocus: row.dataset.hubJump });
+        });
+      },
     },
     {
       key: "6/irina",
@@ -1377,8 +1535,10 @@
       legend: `<span class="legend-item"><i class="legend-line" style="background:#0091ad;height:3.5px"></i>MSC Irina / MD5 loop</span><span class="legend-item"><i class="legend-swatch" style="background:#0f766e;border-radius:50%"></i>Numbered port call</span><span class="legend-item"><i class="legend-line" style="background:#94a3b8;opacity:.5"></i>Other liner services</span>`,
       copy: `
         <ul class="bq-list split-scale">
-          <li><strong>Example — <em>MSC Irina</em> (MD5/Jade):</strong> a <strong>13-leg closed loop</strong> (<strong>17 ultra-large ships</strong>, ~2-month round trip) linking East Asia, Singapore, India, and the Mediterranean.</li>
-          <li>Summing vessel capacity <span data-math="\\times"></span> sailings across all liner loops builds the global directed port-to-port shipping network.</li>
+          <li><strong><em>MSC Irina</em> (MD5/Jade):</strong> links <strong>East Asia</strong> (Qingdao, Shanghai, Ningbo, Yantian), <strong>Singapore</strong>, <strong>Suez</strong>, and <strong>Mediterranean</strong> hubs.</li>
+          <li><strong>Fleet commitment:</strong> <strong>13-leg closed rotation</strong> requiring <strong>17 ships</strong> on a <strong>~2-month round trip</strong> to keep weekly calls.</li>
+          <li><strong>Cross-leg complementarity:</strong> delaying one strait ties up the entire <strong>17-ship loop</strong> and tightens slots at every other port.</li>
+          <li><strong>Global ocean graph:</strong> aggregating all <strong>1,606 loops</strong> builds our directed port-to-port shipping network.</li>
         </ul>
       `,
     },
@@ -1448,33 +1608,112 @@
         },
       ],
       renderCopy: (st) => {
+        const rm = window.REAL_MARITIME;
         if (st.mode === "global_network") {
           const isHubs = st.netView === "hubs";
+          if (isHubs) {
+            const hubs = (rm && rm.hubs ? rm.hubs.slice() : []).sort((a, b) => b.reach_pct - a.reach_pct).slice(0, 6);
+            const hubBars = hubs.map((h, i) => `
+              <div class="tufte-row ${st.hubFocus === h.id ? "is-active" : ""}" data-hub-jump="${h.id}">
+                <span>${h.name}</span>
+                <div class="tufte-track"><div class="tufte-fill" style="width:${Math.min(100, h.reach_pct).toFixed(1)}%;background:${i < 2 ? "var(--bq-red)" : "var(--bq-teal)"}"></div></div>
+                <span class="tufte-val" style="color:${i < 2 ? "var(--bq-red)" : "var(--bq-teal)"}">${Math.round(h.reach_pct)}% (${h.vessels.toLocaleString()})</span>
+              </div>
+            `).join("");
+            return `
+              <ul class="bq-list split-scale">
+                <li><strong>Mega-hub reach:</strong> Shanghai and Singapore sit on loops carrying over half of world container slots.</li>
+              </ul>
+              <div class="tufte-panel compact">
+                <div class="tufte-panel-title">Share of world TEU slots on hub loops (active ships)</div>
+                ${hubBars}
+              </div>
+            `;
+          }
           return `
             <ul class="bq-list split-scale">
-              <li><strong>Multi-stop network:</strong> most services run weekly on closed loops across global ports.</li>
-              <li><strong>Mega-hub reach:</strong> Shanghai and Singapore sit on loops carrying over half of world container slots.</li>
+              <li><strong>Multi-stop network:</strong> <strong>1,606 services</strong>, <strong>5,246 ships</strong>, and <strong>768 ports</strong>; <strong>83%</strong> sail weekly on closed loops.</li>
+              <li><strong>Mega-hub reach:</strong> Shanghai (<strong>66%</strong>) and Singapore (<strong>59%</strong>) connect over half of world container slots.</li>
             </ul>
-            <div class="kpi-strip">
-              ${
-                isHubs
-                  ? `<div class="kpi-box"><div class="kpi-label">Shanghai reach</div><div class="kpi-num c-red">66%</div></div>
-                     <div class="kpi-box"><div class="kpi-label">Singapore reach</div><div class="kpi-num c-teal">59%</div></div>
-                     <div class="kpi-box"><div class="kpi-label">Rotterdam reach</div><div class="kpi-num c-blue">34%</div></div>`
-                  : `<div class="kpi-box"><div class="kpi-label">Liner services</div><div class="kpi-num c-blue">1,606</div></div>
-                     <div class="kpi-box"><div class="kpi-label">Active ships</div><div class="kpi-num c-red">5,246</div></div>
-                     <div class="kpi-box"><div class="kpi-label">Ports</div><div class="kpi-num c-teal">768</div></div>`
-              }
+          `;
+        }
+        if (st.flowView === "hubs") {
+          const hubs = (rm && rm.hubs ? rm.hubs.slice() : []).sort((a, b) => b.val_bn - a.val_bn);
+          const hubBars = hubs.map((h, i) => {
+            const pct = (h.val_bn / 5800) * 100;
+            const valStr = h.val_bn >= 1000 ? `$${(h.val_bn / 1000).toFixed(2)}T` : `$${Math.round(h.val_bn)}B`;
+            const col = i < 2 ? "var(--bq-amber)" : "var(--bq-blue)";
+            return `
+              <div class="tufte-row" data-hub-open="${h.id}">
+                <span>${h.name}</span>
+                <div class="tufte-track"><div class="tufte-fill" style="width:${Math.min(100, pct).toFixed(1)}%;background:${col}"></div></div>
+                <span class="tufte-val" style="color:${col}">${Math.round(pct)}% (${valStr})</span>
+              </div>
+            `;
+          }).join("");
+          return `
+            <ul class="bq-list split-scale compact">
+              <li><strong>BACI 2023 trade:</strong> convert <strong>$5.8T</strong> in bilateral flows into port-to-port container demand <span data-math="\\mathcal{D}_{od}"></span>.</li>
+              <li><strong>Constrained assignment:</strong> route direct &amp; transshipment cargo within vessel capacity <span style="white-space:nowrap">(<span class="c-blue" data-math="F_e \\le T_e"></span>)</span>.</li>
+              <li><strong>Transshipment hubs:</strong> click any mega-hub below to open its multi-stop rotation map.</li>
+            </ul>
+            <div class="tufte-panel compact">
+              <div class="tufte-panel-title">Share of world container trade routed via hub ($5.8T)</div>
+              ${hubBars}
             </div>
           `;
         }
+        const straitBins = [
+          { lbl: "0",  pct: 31.6, tone: "muted" },
+          { lbl: "1",  pct: 35.7, tone: "blue" },
+          { lbl: "2",  pct: 15.4, tone: "red" },
+          { lbl: "3",  pct: 5.2,  tone: "red" },
+          { lbl: "4",  pct: 5.0,  tone: "red" },
+          { lbl: "5",  pct: 3.7,  tone: "red" },
+          { lbl: "6+", pct: 3.4,  tone: "red" },
+        ];
+        const maxPct = 35.7;
+        const straitCols = straitBins.map((b) => {
+          const hPx = Math.max(4, (b.pct / maxPct) * 82);
+          const col = b.tone === "red" ? "var(--bq-red)" : b.tone === "blue" ? "var(--bq-blue)" : "var(--bq-muted)";
+          const op = b.tone === "muted" ? "0.40" : "0.90";
+          const hi = b.tone !== "muted";
+          return `
+            <div class="tufte-hist-col ${hi ? "is-hi" : ""}">
+              <div class="tufte-hist-bar-area" style="height:106px">
+                <span class="tufte-hist-pct" style="font-size:15px${b.tone === "red" ? ";color:var(--bq-red)" : b.tone === "blue" ? ";color:var(--bq-blue)" : ""}">${b.pct.toFixed(1)}%</span>
+                <div class="tufte-hist-bar" style="height:${hPx.toFixed(1)}px;background:${col};opacity:${op}"></div>
+              </div>
+              <span class="tufte-hist-lbl">${b.lbl}</span>
+            </div>
+          `;
+        }).join("");
         return `
-          <ul class="bq-list split-scale">
-            <li><strong>Trade &amp; traffic:</strong> assign bilateral container trade onto scheduled services subject to vessel slot capacity (<span class="c-blue" data-math="F_e \\le T_e"></span>).</li>
-            <li>Recovers country-lane exposure <span class="c-blue" data-math="\\Xi^X_{m,e}"></span> and fits held-out U.S. shipment records.</li>
-            <li><strong>Two-thirds of world container traffic</strong> crosses just eight chokepoints &mdash; led by the Taiwan Strait and Malacca.</li>
+          <ul class="bq-list split-scale compact">
+            <li><strong>BACI 2023 trade:</strong> convert <strong>$5.8T</strong> in bilateral flows into port-to-port container demand <span data-math="\\mathcal{D}_{od}"></span>.</li>
+            <li><strong>Constrained assignment:</strong> route direct &amp; transshipment cargo within vessel capacity <span style="white-space:nowrap">(<span class="c-blue" data-math="F_e \\le T_e"></span>)</span>.</li>
+            <li><strong>Validation &amp; exposure:</strong> fits held-out <strong>Panjiva</strong> bills of lading and yields exposure <span class="c-blue" data-math="\\Xi^X_{m,e}"></span>.</li>
+            <li><strong>Chokepoint concentration:</strong> <strong>68%</strong> of container trade crosses eight straits; <strong>33%</strong> crosses <strong>&ge;2</strong> and <strong>17%</strong> crosses <strong>&ge;3</strong>.</li>
           </ul>
+          <div class="tufte-panel">
+            <div class="tufte-panel-title">Distinct straits crossed per journey &middot; 8 major chokepoints</div>
+            <div class="tufte-panel-sub">Share of $5.8T container value (each shipment counted once)</div>
+            <div class="tufte-hist" style="grid-template-columns:repeat(7,1fr);gap:8px">
+              ${straitCols}
+            </div>
+            <div class="tufte-panel-sub" style="margin-top:8px;margin-bottom:0">
+              <strong style="color:var(--bq-ink)">&ge;1 strait:</strong> 68.4% ($3.97T) &nbsp;&middot;&nbsp; <strong style="color:var(--bq-red)">&ge;2:</strong> 32.7% &nbsp;&middot;&nbsp; <strong style="color:var(--bq-red)">&ge;3:</strong> 17.3%
+            </div>
+          </div>
         `;
+      },
+      bindCopy: (root, st, { updateInteractive }) => {
+        root.querySelectorAll("[data-hub-jump]").forEach((row) => {
+          row.onclick = () => updateInteractive({ hubFocus: row.dataset.hubJump });
+        });
+        root.querySelectorAll("[data-hub-open]").forEach((row) => {
+          row.onclick = () => updateInteractive({ mode: "global_network", netView: "hubs", hubFocus: row.dataset.hubOpen });
+        });
       },
     },
 
@@ -1535,32 +1774,163 @@
       `,
     },
 
-    makeFact3Step({ key: "9/detours",         label: "Fact 3 · 1. Global detour risk", start: 470, end: 492, print: true,  focus: "global_risk" }),
-    makeFact3Step({ key: "9/detours-taiwan",  label: "Fact 3 · 2. Taiwan (+4%)",       start: 492, end: 510, print: false, focus: "taiwan" }),
-    makeFact3Step({ key: "9/detours-malacca", label: "Fact 3 · 3. Malacca (+236%)",    start: 510, end: 530, print: false, focus: "hex_40348" }),
+    {
+      key: "9/detours-construct-1",
+      slideId: "fact3a",
+      layout: "exhibit",
+      canvas: true,
+      title: "Fact 3a: Constructing sea-route detours",
+      label: "Fact 3a · 1. Baseline ocean graph",
+      start: 470,
+      end: 482,
+      print: false,
+      viewsLabel: "Example:",
+      state: { mode: "detour_construct", demoCase: "malacca", showDetour: false },
+      views: [
+        {
+          id: "malacca",
+          label: "Malacca (+11%)",
+          accent: "red",
+          state: { demoCase: "malacca", showDetour: false },
+          mapHeading: `<span class="map-kicker">Baseline shortest sea route on 100-km ocean hex graph: London Gateway–Yantian</span>`,
+        },
+        {
+          id: "suez",
+          label: "Suez (+50%)",
+          accent: "teal",
+          backup: true,
+          state: { demoCase: "suez", showDetour: true },
+          mapHeading: `<span class="map-kicker">Single 100-km cell removal: Rotterdam–Singapore via Cape</span>`,
+        },
+        {
+          id: "panama",
+          label: "Panama (+160%)",
+          accent: "amber",
+          backup: true,
+          state: { demoCase: "panama", showDetour: true },
+          mapHeading: `<span class="map-kicker">Single 100-km cell removal: Los Angeles–New York via Cape Horn</span>`,
+        },
+      ],
+      renderCopy: (st) => {
+        const c = st.demoCase || "malacca";
+        const ex =
+          c === "suez"
+            ? `<strong>Example:</strong> closing one <strong>Bab el-Mandeb</strong> cell sends <strong>Rotterdam–Singapore</strong> around the Cape (<strong>+50%</strong> distance).`
+            : c === "panama"
+            ? `<strong>Example:</strong> closing one <strong>Panama</strong> cell sends <strong>Los Angeles–New York</strong> around Cape Horn (<strong>+160%</strong> distance).`
+            : `<strong>Example:</strong> closing one <strong>Malacca</strong> cell sends <strong>London Gateway–Yantian</strong> via <strong>Sunda</strong> (<strong>+11%</strong> distance).`;
+        return `
+          <div class="exhibit-bottom">
+            <div class="bq-eq compact" data-display="true" data-math="\\Delta_{r,g}^{\\mathrm{geo}} = \\frac{d_r^g - d_r^0}{d_r^0}, \\qquad \\frac{d_r^g}{d_r^0} = 1 + \\Delta_{r,g}^{\\mathrm{geo}}"></div>
+            <ul class="bq-list tight">
+              <li><strong>Same port pair <span data-math="r=(i,j)"></span>:</strong> removes one 100-km ocean cell <span data-math="g"></span> holding endpoints fixed (port and fleet adjustment follows in the model).</li>
+              <li class="${st.showDetour ? "" : "bq-dim"}">${ex}</li>
+            </ul>
+          </div>
+        `;
+      },
+    },
+    {
+      key: "9/detours-construct",
+      slideId: "fact3a",
+      layout: "exhibit",
+      canvas: true,
+      title: "Fact 3a: Constructing sea-route detours",
+      label: "Fact 3a · 2. Remove cell → detour",
+      start: 482,
+      end: 495,
+      print: true,
+      viewsLabel: "Example:",
+      state: { mode: "detour_construct", demoCase: "malacca", showDetour: true },
+      views: [
+        {
+          id: "malacca",
+          label: "Malacca (+11%)",
+          accent: "red",
+          state: { demoCase: "malacca", showDetour: true },
+          mapHeading: `<span class="map-kicker">Single 100-km cell removal: London Gateway–Yantian via Sunda</span>`,
+        },
+        {
+          id: "suez",
+          label: "Suez (+50%)",
+          accent: "teal",
+          backup: true,
+          state: { demoCase: "suez", showDetour: true },
+          mapHeading: `<span class="map-kicker">Single 100-km cell removal: Rotterdam–Singapore via Cape</span>`,
+        },
+        {
+          id: "panama",
+          label: "Panama (+160%)",
+          accent: "amber",
+          backup: true,
+          state: { demoCase: "panama", showDetour: true },
+          mapHeading: `<span class="map-kicker">Single 100-km cell removal: Los Angeles–New York via Cape Horn</span>`,
+        },
+      ],
+      renderCopy: (st) => {
+        const c = st.demoCase || "malacca";
+        const ex =
+          c === "suez"
+            ? `<strong>Example:</strong> closing one <strong>Bab el-Mandeb</strong> cell sends <strong>Rotterdam–Singapore</strong> around the Cape (<strong>+50%</strong> distance).`
+            : c === "panama"
+            ? `<strong>Example:</strong> closing one <strong>Panama</strong> cell sends <strong>Los Angeles–New York</strong> around Cape Horn (<strong>+160%</strong> distance).`
+            : `<strong>Example:</strong> closing one <strong>Malacca</strong> cell sends <strong>London Gateway–Yantian</strong> via <strong>Sunda</strong> (<strong>+11%</strong> distance).`;
+        return `
+          <div class="exhibit-bottom">
+            <div class="bq-eq compact" data-display="true" data-math="\\Delta_{r,g}^{\\mathrm{geo}} = \\frac{d_r^g - d_r^0}{d_r^0}, \\qquad \\frac{d_r^g}{d_r^0} = 1 + \\Delta_{r,g}^{\\mathrm{geo}}"></div>
+            <ul class="bq-list tight">
+              <li><strong>Same port pair <span data-math="r=(i,j)"></span>:</strong> removes one 100-km ocean cell <span data-math="g"></span> holding endpoints fixed (port and fleet adjustment follows in the model).</li>
+              <li>${ex}</li>
+            </ul>
+          </div>
+        `;
+      },
+    },
+    makeFact3Step({ key: "9/detours",         label: "Fact 3b · 1. Global detour risk", start: 495, end: 515, print: true,  focus: "global_risk" }),
+    makeFact3Step({ key: "9/detours-taiwan",  label: "Fact 3b · 2. Taiwan (+4%)",       start: 515, end: 530, print: false, focus: "taiwan" }),
+    makeFact3Step({ key: "9/detours-malacca", label: "Fact 3b · 3. Malacca (+236%)",    start: 530, end: 545, print: false, focus: "hex_40348" }),
 
-    makeFact4Step({ key: "10/loops-direct", label: "Fact 4 · 1. Direct Suez (5.0%)", start: 530, end: 550, print: false, hopChoke: "suez", hopMax: 0 }),
-    makeFact4Step({ key: "10/loops-1hop",   label: "Fact 4 · 2. +1 call (13.9%)",    start: 550, end: 565, print: false, hopChoke: "suez", hopMax: 1 }),
-    makeFact4Step({ key: "10/loops",        label: "Fact 4 · 3. ≤3 calls (25.1%)",   start: 565, end: 595, print: true,  hopChoke: "suez", hopMax: 3 }),
+    makeFact4Step({ key: "10/loops-direct", label: "Fact 4 · 1. Direct Suez (5.0%)", start: 545, end: 565, print: false, hopChoke: "suez", hopMax: 0 }),
+    makeFact4Step({ key: "10/loops-1hop",   label: "Fact 4 · 2. +1 call (13.9%)",    start: 565, end: 580, print: false, hopChoke: "suez", hopMax: 1 }),
+    makeFact4Step({ key: "10/loops",        label: "Fact 4 · 3. ≤3 calls (25.1%)",   start: 580, end: 610, print: true,  hopChoke: "suez", hopMax: 3 }),
 
     // =======================================================================
-    // 2. QUANTITATIVE MODEL & MECHANISM (Slides 10–14 · 9:55 – 17:10 · 20 clicks)
+    // 2. QUANTITATIVE MODEL & MECHANISM (Agenda + Slides 10–14)
     // =======================================================================
     {
-      key: "11/exog-net",
+      key: "11/agenda",
+      slideId: "agenda2",
+      layout: "agenda",
+      canvas: false,
+      title: "Agenda",
+      label: "Agenda · 2. Model & Mechanism",
+      start: 610,
+      end: 615,
+      print: true,
+      copy: agendaHtml(2),
+    },
+    {
+      key: "11/exog-base",
       slideId: "intuition",
       layout: "canvas-top",
       canvas: true,
-      title: "Intuition (1/2): a simple network with exogenous freight",
+      title: "Intuition: exogenous vs. endogenous ocean freight",
       label: "1. Exogenous baseline",
-      start: 595,
-      end: 610,
+      start: 615,
+      end: 630,
       print: false,
-      state: { mode: "simple_exog", stage: 2 },
+      resetInteractive: { shockSize: 1.0 },
+      state: { mode: "simple_exog", stage: 2, shockSize: 1.0 },
       copy: `
         <ul class="bq-list tight" style="margin:0">
-          <li>Origin <span data-math="O"></span> ships to destination <span data-math="D"></span> via preferred chokepoint <span data-math="c"></span> (high <span data-math="\\pi_c"></span>) or bypasses <span data-math="b_1,b_2"></span>; under flat exogenous freight <span data-math="\\bar q_c"></span>, steep demand clears at <span data-math="S_c^0"></span>.</li>
+          <li>Origin <span data-math="O"></span> ships to destination <span data-math="D"></span> via preferred chokepoint <span data-math="c"></span> or longer bypass <span data-math="b"></span>; start with flat exogenous freight <span data-math="\\bar q_c,\\bar q_b"></span>.</li>
         </ul>
+        <div class="canvas-bottom-eq">
+          <div class="bq-eq compact" data-display="true" data-math="\\tau_{OD}=\\bigl(\\kappa_c^{-\\theta}+\\kappa_b^{-\\theta}\\bigr)^{-1/\\theta} \\quad \\cdim{\\Longrightarrow\\quad \\mathrm{d}\\log\\tau_{OD} = \\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c}"></div>
+          <ul class="bq-list tight" style="margin:0">
+            <li class="bq-dim" style="margin:0"><strong>Exogenous freight (<span data-math="\\mathrm{d}q_c=\\mathrm{d}q_b=0"></span>):</strong> cargo diverts to <span data-math="b"></span> at flat freight; trade cost rises only by <span data-math="\\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c"></span>.</li>
+          </ul>
+        </div>
       `,
     },
     {
@@ -1568,43 +1938,45 @@
       slideId: "intuition",
       layout: "canvas-top",
       canvas: true,
-      title: "Intuition (1/2): a simple network with exogenous freight",
-      label: "2. Direct detour only",
-      start: 610,
-      end: 630,
+      title: "Intuition: exogenous vs. endogenous ocean freight",
+      label: "2. Exogenous detour (dq = 0)",
+      start: 630,
+      end: 650,
       print: false,
-      state: { mode: "simple_exog", stage: 3 },
+      resetInteractive: { shockSize: 1.0 },
+      state: { mode: "simple_exog", stage: 3, shockSize: 1.0 },
       copy: `
         <ul class="bq-list tight" style="margin:0">
-          <li>Origin <span data-math="O"></span> ships to destination <span data-math="D"></span> via preferred chokepoint <span data-math="c"></span> or longer bypasses <span data-math="b_1,b_2"></span>; freight is fixed at <span data-math="\\bar q_c"></span>.</li>
+          <li>Origin <span data-math="O"></span> ships to destination <span data-math="D"></span> via preferred chokepoint <span data-math="c"></span> or longer bypass <span data-math="b"></span>; start with flat exogenous freight <span data-math="\\bar q_c,\\bar q_b"></span>.</li>
         </ul>
         <div class="canvas-bottom-eq">
-          <div class="bq-eq compact" data-display="true" data-math="\\tau_{OD}=\\Bigl(\\sum_{m\\in\\{c,b_1,b_2\\}}\\kappa_m^{-\\theta}\\Bigr)^{-1/\\theta} \\quad\\Longrightarrow\\quad \\mathrm{d}\\log\\tau_{OD} = \\underbrace{\\textcolor{#3333b3}{\\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c}}_{\\text{direct detour only }(\\mathrm{d}q_m=0)}"></div>
+          <div class="bq-eq compact" data-display="true" data-math="\\tau_{OD}=\\bigl(\\kappa_c^{-\\theta}+\\kappa_b^{-\\theta}\\bigr)^{-1/\\theta} \\quad\\Longrightarrow\\quad \\mathrm{d}\\log\\tau_{OD} = \\underbrace{\\textcolor{#3333b3}{\\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c}}_{\\text{direct detour only }(\\mathrm{d}q_c=\\mathrm{d}q_b=0)}"></div>
           <ul class="bq-list tight" style="margin:0">
-            <li style="margin:0"><strong>Exogenous freight (<span data-math="\\mathrm{d}q_m=0"></span>):</strong> trade cost rises only by <span data-math="\\pi_c"></span> times the physical detour; bypasses stay untouched.</li>
+            <li style="margin:0"><strong>Exogenous freight (<span data-math="\\mathrm{d}q_c=\\mathrm{d}q_b=0"></span>):</strong> cargo diverts to <span data-math="b"></span> at flat freight; trade cost rises only by <span data-math="\\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c"></span>.</li>
           </ul>
         </div>
       `,
     },
     {
-      key: "11/endog-shift",
+      key: "11/endog-base",
       slideId: "intuition",
       layout: "canvas-top",
       canvas: true,
-      title: "Intuition (2/2): closed-loop fleet and endogenous freight",
-      label: "3. Excess demand wedge",
-      start: 630,
-      end: 652,
+      title: "Intuition: exogenous vs. endogenous ocean freight",
+      label: "3. Fixed closed-loop fleet",
+      start: 650,
+      end: 670,
       print: false,
-      state: { mode: "simple_endog", stage: 2 },
+      resetInteractive: { shockSize: 1.0 },
+      state: { mode: "simple_endog", stage: 1 },
       copy: `
         <ul class="bq-list tight" style="margin:0">
-          <li>Now a fixed fleet <span class="c-red" data-math="(K,\\rho)"></span> sails a closed loop (return leg <span class="c-red" data-math="R"></span>): a detour <span class="c-blue" data-math="\\mathrm{d}d_c>0"></span> shifts <span class="c-red">supply left faster than steep demand</span> (<span class="c-red" data-math="\\Delta_S < \\Delta_D < 0"></span>).</li>
+          <li>Now fix carrier fleet <span class="c-red" data-math="K"></span> on a <strong>closed round-trip loop</strong> (return leg <span class="c-red" data-math="R"></span>) &mdash; shipping supply slopes upward on both <span data-math="c"></span> and <span data-math="b"></span>.</li>
         </ul>
         <div class="canvas-bottom-eq">
-          <div class="bq-eq compact" data-display="true" data-math="\\hired{\\mathrm{d}\\log q_c = \\frac{\\Delta_D - \\Delta_S}{\\varepsilon_D + \\varepsilon_S} > 0} \\quad\\cdim{\\Longrightarrow\\quad \\mathrm{d}\\log\\tau_{OD} = \\underbrace{\\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c}_{\\text{direct detour}} + \\underbrace{\\sum_{m\\in\\{c,b_1,b_2\\}}\\pi_m\\,\\xi_m\\,\\mathrm{d}\\log q_m}_{\\text{endogenous freight across }c,b_1,b_2}}"></div>
+          <div class="bq-eq compact" data-display="true" data-math="\\cdim{\\mathrm{d}\\log\\tau_{OD} = \\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c + \\pi_c\\,\\xi_c\\,\\mathrm{d}\\log q_c + \\pi_b\\,\\xi_b\\,\\mathrm{d}\\log q_b}"></div>
           <ul class="bq-list tight" style="margin:0">
-            <li style="margin:0"><strong>Excess demand wedge (<span data-math="\\Delta_D - \\Delta_S > 0"></span>):</strong> because both demand (<span data-math="\\varepsilon_D"></span>) and fixed-fleet supply (<span data-math="\\varepsilon_S"></span>) are inelastic, freight <span class="c-red" data-math="q_c"></span> must jump to clear.</li>
+            <li class="bq-dim" style="margin:0"><strong>Both rates jump:</strong> fleet scarcity lifts <span class="c-red" data-math="q_c"></span>, spills onto bypass <span class="c-amber" data-math="q_b"></span> (diversion + rent <span data-math="\\rho\\uparrow"></span>), and lifts return leg <span class="c-red" data-math="q_R"></span>.</li>
           </ul>
         </div>
       `,
@@ -1614,32 +1986,39 @@
       slideId: "intuition",
       layout: "canvas-top",
       canvas: true,
-      title: "Intuition (2/2): closed-loop fleet and endogenous freight",
-      label: "4. Freight jump & ripples",
-      start: 652,
-      end: 680,
+      title: "Intuition: exogenous vs. endogenous ocean freight",
+      label: "4. Freight jump on c & b (dq > 0)",
+      start: 670,
+      end: 695,
       state: { mode: "simple_endog", stage: 3 },
       renderCopy: (st) => `
         <div class="view-bar interactive-allow" style="margin-bottom:0">
           <ul class="bq-list tight" style="margin:0">
-            <li style="margin:0">Chokepoint <span data-math="c"></span> concentrates <strong>both</strong> <span class="c-blue">demand</span> and <span class="c-red">fixed fleet <span data-math="K"></span></span> on a closed loop — detours tie up ships.</li>
+            <li style="margin:0">Detour on <span data-math="c"></span> ties up fixed fleet <span class="c-red" data-math="K"></span> &mdash; squeezing supply on <strong>both</strong> chokepoint <span data-math="c"></span> and bypass <span data-math="b"></span>.</li>
           </ul>
           <div class="ctrl-card" style="padding:5px 12px;white-space:nowrap;flex-shrink:0">
             <span class="ctrl-label">Detour shock:</span>
-            <input class="ctrl-slider" style="width:110px" type="range" id="shockSlider" min="0.4" max="1.4" step="0.1" value="${st.shockSize || 1.0}">
-            <span class="ctrl-readout" style="min-width:44px">${((st.shockSize || 1.0) * 100).toFixed(0)}%</span>
+            <input class="ctrl-slider" style="width:110px" type="range" id="shockSlider" min="0.4" max="1.4" step="0.05" value="${st.shockSize != null ? st.shockSize : 1.0}">
+            <span class="ctrl-readout" id="shockReadout" style="min-width:44px">${((st.shockSize != null ? st.shockSize : 1.0) * 100).toFixed(0)}%</span>
           </div>
         </div>
         <div class="canvas-bottom-eq">
-          <div class="bq-eq compact" data-display="true" data-math="\\mathrm{d}\\log q_c = \\frac{\\Delta_D - \\Delta_S}{\\varepsilon_D + \\varepsilon_S} > 0 \\quad\\Longrightarrow\\quad \\mathrm{d}\\log\\tau_{OD} = \\underbrace{\\textcolor{#3333b3}{\\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c}}_{\\text{direct detour}} + \\hired{\\underbrace{\\sum_{m\\in\\{c,b_1,b_2\\}}\\textcolor{#b22c2c}{\\pi_m\\,\\xi_m\\,\\mathrm{d}\\log q_m}}_{\\text{endogenous freight across }c,b_1,b_2}}"></div>
+          <div class="bq-eq compact" data-display="true" data-math="\\mathrm{d}\\log\\tau_{OD} \\;=\\; \\underbrace{\\textcolor{#3333b3}{\\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c}}_{\\text{direct detour}} \\;+\\; \\hired{\\underbrace{\\textcolor{#b22c2c}{\\pi_c\\,\\xi_c\\,\\mathrm{d}\\log q_c}}_{\\text{chokepoint freight}}} \\;+\\; \\hiamber{\\underbrace{\\textcolor{#b45309}{\\pi_b\\,\\xi_b\\,\\mathrm{d}\\log q_b}}_{\\text{bypass spillover}}}"></div>
           <ul class="bq-list tight" style="margin:0">
-            <li style="margin:0"><strong>Complementarity &amp; multiplier:</strong> tying up shared ships amplifies <span data-math="q_c"></span> and spills onto bypasses and return leg <span data-math="R"></span> (<span data-math="q_R\\uparrow"></span>).</li>
+            <li style="margin:0"><strong>Both rates jump:</strong> fleet scarcity lifts <span class="c-red" data-math="q_c"></span>, spills onto bypass <span class="c-amber" data-math="q_b"></span> (diversion + rent <span data-math="\\rho\\uparrow"></span>), and lifts return leg <span class="c-red" data-math="q_R"></span>.</li>
           </ul>
         </div>
       `,
       bindCopy: (root, st, { updateInteractive }) => {
         const s = root.querySelector("#shockSlider");
-        if (s) s.oninput = (e) => updateInteractive({ shockSize: Number(e.target.value) });
+        const r = root.querySelector("#shockReadout");
+        if (s) {
+          s.oninput = (e) => {
+            const v = Number(e.target.value);
+            if (r) r.textContent = `${(v * 100).toFixed(0)}%`;
+            updateInteractive({ shockSize: v }, { canvasOnly: true });
+          };
+        }
       },
     },
 
@@ -1657,18 +2036,30 @@
     makeMech1Step({ key: "14/mech-2",       label: "Channel 2 · Local 1-leg",       start: 890, end: 915, print: false, revealed: 2 }),
     makeMech1Step({ key: "14/mechanism-sd", label: "Channel 3 · Fleets & loops",    start: 915, end: 950, print: true,  revealed: 3 }),
 
-    makeMech2Step({ key: "15/mech2-envelope",    label: "Prop. 2 · 1. Routing envelope",  start: 950,  end: 970,  print: false, stage: 1 }),
-    makeMech2Step({ key: "15/mech2-clearing",    label: "Prop. 2 · 2. Capacity exposure", start: 970,  end: 990,  print: false, stage: 2 }),
-    makeMech2Step({ key: "15/mech2-direct",      label: "Prop. 2 · 3a. Direct term",      start: 990,  end: 1003, print: false, stage: 3 }),
-    makeMech2Step({ key: "15/mech2-cap",         label: "Prop. 2 · 3b. Capacity term",    start: 1003, end: 1017, print: false, stage: 4 }),
-    makeMech2Step({ key: "15/mechanism-welfare", label: "Prop. 2 · 3c. Producer prices",  start: 1017, end: 1030, print: true,  stage: 5 }),
+    makeMech2Step({ key: "15/mech2-envelope",    label: "Welfare · 1. Routing envelope",  start: 950,  end: 970,  print: false, stage: 1 }),
+    makeMech2Step({ key: "15/mech2-clearing",    label: "Welfare · 2. Capacity exposure", start: 970,  end: 990,  print: false, stage: 2 }),
+    makeMech2Step({ key: "15/mech2-direct",      label: "Welfare · 3a. Direct term",      start: 990,  end: 1003, print: false, stage: 3 }),
+    makeMech2Step({ key: "15/mech2-cap",         label: "Welfare · 3b. Capacity term",    start: 1003, end: 1017, print: false, stage: 4 }),
+    makeMech2Step({ key: "15/mechanism-welfare", label: "Welfare · 3c. Producer prices",  start: 1017, end: 1030, print: true,  stage: 5 }),
 
     // =======================================================================
-    // 3. DIAGNOSTIC & RED SEA VALIDATION (Slides 15–17 · 17:10 – 20:55 · 8 clicks)
+    // 3. DIAGNOSTIC & RED SEA VALIDATION (Agenda + Slides 15–17)
     // =======================================================================
-    makeDiagStep({ key: "16/diag-a",     label: "Diagnostic (A) · Direct (6%)",        start: 1030, end: 1055, print: false, revealed: 1 }),
-    makeDiagStep({ key: "16/diag-b",     label: "Diagnostic (B) · +Capacity (77%)",    start: 1055, end: 1075, print: false, revealed: 2 }),
-    makeDiagStep({ key: "16/diagnostic", label: "Diagnostic (C) · Full Prop. 2 (97%)", start: 1075, end: 1100, print: true,  revealed: 3 }),
+    {
+      key: "16/agenda",
+      slideId: "agenda3",
+      layout: "agenda",
+      canvas: false,
+      title: "Agenda",
+      label: "Agenda · 3. Diagnostic & Validation",
+      start: 1030,
+      end: 1035,
+      print: true,
+      copy: agendaHtml(3),
+    },
+    makeDiagStep({ key: "16/diag-a",     label: "Diagnostic (A) · Direct (6%)",      start: 1035, end: 1055, print: false, revealed: 1 }),
+    makeDiagStep({ key: "16/diag-b",     label: "Diagnostic (B) · +Capacity (77%)",  start: 1055, end: 1075, print: false, revealed: 2 }),
+    makeDiagStep({ key: "16/diagnostic", label: "Diagnostic (C) · Full model (97%)", start: 1075, end: 1100, print: true,  revealed: 3 }),
 
     {
       key: "17/rs-obs",
@@ -1720,11 +2111,23 @@
 
     makeV2RedSeaSummaryStep({ key: "18/rs-sum-1",       label: "Red Sea · 1. Data",             start: 1165, end: 1190, print: false, stepVal: 1 }),
     makeV2RedSeaSummaryStep({ key: "18/rs-sum-2",       label: "Red Sea · 2. + Full model",     start: 1190, end: 1220, print: false, stepVal: 2 }),
-    makeV2RedSeaSummaryStep({ key: "18/redsea-summary", label: "Red Sea · 3. + Elastic & A&A",  start: 1220, end: 1255, print: true,  stepVal: 3 }),
+    makeV2RedSeaSummaryStep({ key: "18/redsea-summary", label: "Red Sea · 3. + A&A (fixed qₑ)", start: 1220, end: 1255, print: true,  stepVal: 3 }),
 
     // =======================================================================
-    // 4. COUNTERFACTUALS & CONCLUSION (Slides 18–23 · 20:55 – 26:45 · 15 clicks)
+    // 4. COUNTERFACTUALS & CONCLUSION (Agenda + Slides 18–23)
     // =======================================================================
+    {
+      key: "19/agenda",
+      slideId: "agenda4",
+      layout: "agenda",
+      canvas: false,
+      title: "Agenda",
+      label: "Agenda · 4. Applications",
+      start: 1255,
+      end: 1260,
+      print: true,
+      copy: agendaHtml(4, "4.1 Global Closures &nbsp;&nbsp;&amp;&nbsp;&nbsp; 4.2 Taiwan Blockade and Counterblockades"),
+    },
     {
       key: "19/closures-scatter",
       slideId: "global_closures",
@@ -1855,17 +2258,35 @@
       layout: "exhibit",
       canvas: true,
       title: "Selective disruption: Taiwan loses; China gains modestly",
-      label: "Taiwan blockade · 1. Taiwan",
+      label: "Taiwan blockade · 1. Exercise zones",
       start: 1465,
       end: 1482,
       print: false,
+      defaultView: "zones",
+      viewsLabel: "Map:",
       state: { mode: "taiwan_blockade_hybrid", twStage: 1 },
-      mapHeading: `<span class="map-kicker">Step 1: Non-Chinese maritime access barred near Taiwan; ships bypass east of Taiwan</span>`,
+      views: [
+        {
+          id: "zones",
+          label: "Exercise & blockade zones (71)",
+          accent: "red",
+          state: { twView: "zones" },
+          mapHeading: `<span class="map-kicker">Modeled on Aug. 2022 PLA military exercise zones + Luzon &amp; Mindoro gates (China exempt)</span>`,
+        },
+        {
+          id: "reroute",
+          label: "Equilibrium rerouting",
+          accent: "teal",
+          backup: true,
+          state: { twView: "reroute" },
+          mapHeading: `<span class="map-kicker">Equilibrium cargo adjustment: 41% cut off; remainder diverts east of the Philippines</span>`,
+        },
+      ],
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
-            <li><strong>Direct target:</strong> <strong>Taiwan loses ~11%</strong> of real income when non-Chinese cargo is barred from the Taiwan Strait.</li>
-            <li class="bq-dim"><strong>Spillovers &amp; exempt China:</strong> neighboring Asian hubs bear large loop spillovers while exempt China gains slightly.</li>
+            <li><strong>2022 military-exercise zones:</strong> restricts <strong>71 sea cells</strong> around Taiwan, Luzon &amp; Mindoro (China exempt) &rarr; <strong>Taiwan loses ~11%</strong>.</li>
+            <li class="bq-dim"><strong>Rerouting &amp; spillovers:</strong> cargo diverts <strong>east of the Philippines</strong>; hubs (<strong>Hong Kong ~8%</strong>) absorb loop shocks, China gains modestly.</li>
           </ul>
         </div>
       `,
@@ -1876,16 +2297,34 @@
       layout: "exhibit",
       canvas: true,
       title: "Selective disruption: Taiwan loses; China gains modestly",
-      label: "Taiwan blockade · 2. Spillovers",
+      label: "Taiwan blockade · 2. Rerouting & spillovers",
       start: 1482,
       end: 1500,
+      defaultView: "reroute",
+      viewsLabel: "Map:",
       state: { mode: "taiwan_blockade_hybrid", twStage: 2 },
-      mapHeading: `<span class="map-kicker">Regional Asian hub spillovers &amp; China-exempt corridors</span>`,
+      views: [
+        {
+          id: "reroute",
+          label: "Equilibrium rerouting",
+          accent: "teal",
+          state: { twView: "reroute" },
+          mapHeading: `<span class="map-kicker">Equilibrium cargo adjustment: 41% cut off; remainder diverts east of the Philippines</span>`,
+        },
+        {
+          id: "zones",
+          label: "Exercise & blockade zones (71)",
+          accent: "red",
+          backup: true,
+          state: { twView: "zones" },
+          mapHeading: `<span class="map-kicker">Modeled on Aug. 2022 PLA military exercise zones + Luzon &amp; Mindoro gates (China exempt)</span>`,
+        },
+      ],
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
-            <li><strong>Taiwan loses ~11%</strong> and neighboring Asian hubs (<strong>Hong Kong ~8%</strong>, Philippines, Vietnam) absorb heavy spillovers through shared loops.</li>
-            <li><strong>Exempt China gains slightly</strong> via trade diversion; tighter regional fleet loops halve this gain.</li>
+            <li><strong>2022 military-exercise zones:</strong> restricts <strong>71 sea cells</strong> around Taiwan, Luzon &amp; Mindoro (China exempt) &rarr; <strong>Taiwan loses ~11%</strong>.</li>
+            <li><strong>Rerouting &amp; spillovers:</strong> cargo diverts <strong>east of the Philippines</strong>; hubs (<strong>Hong Kong ~8%</strong>) absorb loop shocks, China gains modestly.</li>
           </ul>
         </div>
       `,
@@ -1894,10 +2333,11 @@
     makeCounterblockadeStep({ key: "22/counterblockade", label: "Counterblockade · 2. Sunda (~8×)", start: 1525, end: 1560, print: true,  viewVal: "sunda",    showBypasses: true  }),
 
     // =======================================================================
-    // CONCLUSION (Slide 23 · 26:00 – 26:45 + 3:15 Q&A = 30:00 · 3 clicks)
+    // CONCLUSION (Slide 23 · 4 clicks)
     // =======================================================================
-    makeConclusionStep({ key: "23/conclusion-1", label: "1. Geography & supply", start: 1560, end: 1575, print: false, stage: 1 }),
-    makeConclusionStep({ key: "23/conclusion-2", label: "2. Spillovers & straits", start: 1575, end: 1590, print: false, stage: 2 }),
-    makeConclusionStep({ key: "23/conclusion",   label: "3. Takeaway & next",    start: 1590, end: 1605, print: true,  stage: 3 }),
+    makeConclusionStep({ key: "23/conclusion-1", label: "1. Geography & supply",       start: 1560, end: 1572, print: false, stage: 1 }),
+    makeConclusionStep({ key: "23/conclusion-2", label: "2. Spillovers & Sunda",       start: 1572, end: 1584, print: false, stage: 2 }),
+    makeConclusionStep({ key: "23/conclusion-3", label: "3. Exposure ≠ vulnerability", start: 1584, end: 1595, print: false, stage: 3 }),
+    makeConclusionStep({ key: "23/conclusion",   label: "4. Next steps",               start: 1595, end: 1605, print: true,  stage: 4 }),
   ];
 })();

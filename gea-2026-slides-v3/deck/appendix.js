@@ -67,8 +67,10 @@
 
   // 1. Attach subtle BQ backup jump links onto relevant v3 main talk slides
   const MAIN_LINKS = {
-    "4/quadrant-lit":       [{ label: "Model setup (A2)", key: "A2/v6_gea_setting" }, { label: "Backup index (A0)", key: "A0/backup" }],
-    "4/quadrant":           [{ label: "Model setup (A2)", key: "A2/v6_gea_setting" }, { label: "Backup index (A0)", key: "A0/backup" }],
+    "3/paper-1":            [{ label: "Related literature (A48)", key: "A48/literature" }, { label: "Model setup (A2)", key: "A2/v6_gea_setting" }],
+    "3/paper-2":            [{ label: "Related literature (A48)", key: "A48/literature" }, { label: "Model setup (A2)", key: "A2/v6_gea_setting" }],
+    "3/paper-3":            [{ label: "Related literature (A48)", key: "A48/literature" }, { label: "Model setup (A2)", key: "A2/v6_gea_setting" }],
+    "3/paper":              [{ label: "Related literature (A48)", key: "A48/literature" }, { label: "Model setup (A2)", key: "A2/v6_gea_setting" }],
     "5/framework-setup":    [{ label: "PE welfare proof (A14)", key: "A14/bk_welfare_terms" }, { label: "Terms of trade (A15)", key: "A15/v6_terms_of_trade" }, { label: "Welfare derivation (A46)", key: "A46/prop2_derivation" }],
     "5/framework-exp":      [{ label: "PE welfare proof (A14)", key: "A14/bk_welfare_terms" }, { label: "Terms of trade (A15)", key: "A15/v6_terms_of_trade" }, { label: "Welfare derivation (A46)", key: "A46/prop2_derivation" }],
     "5/framework-eq":       [{ label: "PE welfare proof (A14)", key: "A14/bk_welfare_terms" }, { label: "Terms of trade (A15)", key: "A15/v6_terms_of_trade" }, { label: "Welfare derivation (A46)", key: "A46/prop2_derivation" }],
@@ -128,10 +130,10 @@
     "18/taiwan-blockade":   [{ label: "Selective access (A12)", key: "A12/v6_gea_selective_impl" }, { label: "Blockade map (A13)", key: "A13/ou_tw_blockade" }, { label: "Class equilibrium (A42)", key: "A42/ou_tw_implementation" }],
     "18/counterblockade-frontier": [{ label: "Unconditional Taiwan (A43)", key: "A43/be_taiwan_unconditional_v22" }, { label: "8-strait spillovers (A44)", key: "A44/v6_taiwan_spillovers_v22" }],
     "18/counterblockade":   [{ label: "Unconditional Taiwan (A43)", key: "A43/be_taiwan_unconditional_v22" }, { label: "8-strait spillovers (A44)", key: "A44/v6_taiwan_spillovers_v22" }],
-    "19/conclusion-1":      [{ label: "Technical backup index (A0–A47) →", key: "A0/backup" }],
-    "19/conclusion-2":      [{ label: "Technical backup index (A0–A47) →", key: "A0/backup" }],
-    "19/conclusion-3":      [{ label: "Technical backup index (A0–A47) →", key: "A0/backup" }],
-    "19/conclusion":        [{ label: "Technical backup index (A0–A47) →", key: "A0/backup" }],
+    "19/conclusion-1":      [{ label: "Technical backup index (A0–A48) →", key: "A0/backup" }],
+    "19/conclusion-2":      [{ label: "Technical backup index (A0–A48) →", key: "A0/backup" }],
+    "19/conclusion-3":      [{ label: "Technical backup index (A0–A48) →", key: "A0/backup" }],
+    "19/conclusion":        [{ label: "Technical backup index (A0–A48) →", key: "A0/backup" }],
   };
 
   window.DECK_STEPS.forEach((step) => {
@@ -159,7 +161,7 @@
     layout: "prose",
     canvas: false,
     print: false,
-    title: "Technical backup (47 slides: A1–A44 + 3 interactive deep dives)",
+    title: "Technical backup (48 slides: A1–A44 + 4 interactive deep dives)",
     label: "Backup index",
     links: [
       { label: "← Return to talk", returnToTalk: true, key: "19/conclusion" },
@@ -171,7 +173,8 @@
         <div>
           <h3 class="backup-sec-title">0. Interactive deep dives</h3>
           <ul class="backup-list">
-            ${bRow([["3-channel S&D mechanism (A45)", "A45/mechanism_sd"], ["Welfare derivation (A46)", "A46/prop2_derivation"], ["Shapley decomposition (A47)", "A47/shapley_interactive"]])}
+            ${bRow([["Related literature (A48)", "A48/literature"], ["3-channel S&D mechanism (A45)", "A45/mechanism_sd"]])}
+            ${bRow([["Welfare derivation (A46)", "A46/prop2_derivation"], ["Shapley decomposition (A47)", "A47/shapley_interactive"]])}
           </ul>
 
           <h3 class="backup-sec-title">1. Measurement &amp; stylized facts</h3>
@@ -258,11 +261,12 @@
     });
   });
 
-  // 4. Append the 3 interactive deep-dive backups (A45–A47) streamlined out of the main v3 talk
+  // 4. Append the 4 interactive deep-dive backups (A45–A48) streamlined out of the main v3 talk
   const EXTRA_RETS = {
     "A45/mechanism_sd":        { ret: "11/endog",        rel: [{ label: "Welfare derivation", key: "A46/prop2_derivation" }, { label: "Scope staircase", key: "A30/v6_bk_staircase_v22" }] },
     "A46/prop2_derivation":    { ret: "13/diagnostic",   rel: [{ label: "3-channel S&D", key: "A45/mechanism_sd" }, { label: "Full welfare proof", key: "A31/v6_full_welfare_decomposition" }] },
     "A47/shapley_interactive": { ret: "17/route-spread", rel: [{ label: "Shapley method", key: "A39/be_channel_method" }, { label: "4-rung ladder", key: "A40/be_chokepoint_ladder" }] },
+    "A48/literature":          { ret: "3/paper",         rel: [{ label: "Model setup", key: "A2/v6_gea_setting" }] },
   };
   (window.V3_INTERACTIVE_BACKUPS || []).forEach((bStep) => {
     const meta = EXTRA_RETS[bStep.key] || { ret: "19/conclusion", rel: [] };
@@ -276,6 +280,6 @@
 
   if (window.DECK_NOTES) {
     window.DECK_NOTES["A0/backup"] =
-      "Technical backup index (47 slides: A1–A44 v22 backups + A45–A47 interactive Mechanism S&D, Welfare derivation, and Shapley decomposition). Click any entry to jump straight there; press B or 'Return to talk' to come right back.";
+      "Technical backup index (48 slides: A1–A44 v22 backups + A45–A48 interactive Literature, Mechanism S&D, Welfare derivation, and Shapley decomposition). Click any entry to jump straight there; press B or 'Return to talk' to come right back.";
   }
 })();

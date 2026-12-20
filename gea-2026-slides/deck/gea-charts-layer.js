@@ -11,12 +11,12 @@
   const FULL_RECT  = [56, 124, 1488, 508];
   const DUAL_LEFT  = [56, 124, 726, 508];
   const DUAL_RIGHT = [818, 124, 726, 508];
-  const TITLE_SIZE = 18;
-  const AXIS_SIZE  = 14.5;
-  const TICK_SIZE  = 13.5;
-  const ROW_SIZE   = 14.5;
-  const VAL_SIZE   = 13.5;
-  const LEG_SIZE   = 14;
+  const TITLE_SIZE = 20.5;
+  const AXIS_SIZE  = 16.5;
+  const TICK_SIZE  = 15;
+  const ROW_SIZE   = 16.5;
+  const VAL_SIZE   = 15.5;
+  const LEG_SIZE   = 15.5;
   const LEG_Y      = 650;
 
   function clamp(v, lo, hi) {
@@ -132,13 +132,13 @@
     }
     const top = rows.slice(0, 20);
 
-    const rect = FULL_RECT;
-    const plotX = rect[0] + 158;
-    const plotY = rect[1] + 34;
+    const rect = [170, 158, 1260, 494];
+    const plotX = rect[0] + 152;
+    const plotY = rect[1] + 36;
     const plotW = rect[2] - 252;
-    const plotH = rect[3] - 86;
+    const plotH = rect[3] - 74;
     const rowH = plotH / top.length;
-    const barH = Math.min(17.5, rowH * 0.68);
+    const barH = Math.min(15, rowH * 0.68);
 
     const cOwn = T.isDark ? "#94a3b8" : "#848f9a";
     const cForeign = T.orange;
@@ -241,10 +241,10 @@
     // Global 73-country median summary callout on top-right
     const medText =
       stage === 1
-        ? `73-country median (EEZ share):  Foreign waters = ${ch.median_foreign_pct.toFixed(1)}%`
-        : `73-country medians (EEZ share):  Foreign = ${ch.median_foreign_pct.toFixed(1)}%   ·   Opposing UN bloc = ${ch.median_rival_pct.toFixed(1)}%`;
+        ? `73-country median:  Foreign waters = ${ch.median_foreign_pct.toFixed(1)}%`
+        : `73-country medians:  Foreign = ${ch.median_foreign_pct.toFixed(1)}%  ·  Opposing bloc = ${ch.median_rival_pct.toFixed(1)}%`;
     ctx.fillStyle = T.blue;
-    ctx.font = `600 15px ${FONT}`;
+    ctx.font = `600 14px ${FONT}`;
     ctx.textAlign = "right";
     ctx.textBaseline = "bottom";
     ctx.fillText(medText, plotX + plotW, plotY - 12);
@@ -264,10 +264,10 @@
             { label: "Foreign · opposing UN bloc", color: cRival },
             { label: "High seas", color: cHigh },
           ],
-      plotX + (stage === 1 ? 215 : 275),
-      plotY - 19,
+      plotX + (stage === 1 ? 195 : 262),
+      plotY - 18,
       T,
-      13.5
+      13
     );
 
     ctx.restore();
@@ -485,7 +485,7 @@
         { label: "+3 port calls", color: hopCols[3] },
       ],
       800,
-      LEG_Y,
+      rect[1] + rect[3] + 20,
       T,
       LEG_SIZE
     );
@@ -591,9 +591,9 @@
     const prog = easeOut(meta.progress);
 
     const panels = [
-      { idx: 0, title: "(A) 1. Direct exposure",     stat: p2.stats.exog, xLbl: "First-order prediction (log pp)", accent: T.teal },
-      { idx: 1, title: "(B) + 2. Shipping capacity", stat: p2.stats.cap,  xLbl: "First-order prediction (log pp)", accent: T.blue },
-      { idx: 2, title: "(C) + 3. GE price ripples",  stat: p2.stats.full, xLbl: "First-order prediction (log pp)", accent: T.red },
+      { idx: 0, title: "(A) 1. Direct exposure",     stat: p2.stats.exog, xLbl: "First-order prediction (pp)", accent: T.teal },
+      { idx: 1, title: "(B) + 2. Shipping capacity", stat: p2.stats.cap,  xLbl: "First-order prediction (pp)", accent: T.blue },
+      { idx: 2, title: "(C) + 3. GE price ripples",  stat: p2.stats.full, xLbl: "First-order prediction (pp)", accent: T.red },
     ];
 
     // Exact TeX p29 endpoint palette: Neither (gray), U.S. (teal-blue), China (crimson), Both (emerald)
@@ -683,7 +683,7 @@
               [px, py],
               Math.max(r + 4, 8),
               `<b>${pt[6]}</b>Exact GE gap (CN − US): <strong>${fmtSign(pt[3], 4)} pp</strong><br>` +
-                `Direct exposure: ${fmtSign(pt[0], 4)} · +Fleet: ${fmtSign(pt[1], 4)} · Full Prop. 2: <strong>${fmtSign(pt[2], 4)}</strong>`
+                `Direct exposure: ${fmtSign(pt[0], 4)} · +Fleet: ${fmtSign(pt[1], 4)} · Full 1st-order: <strong>${fmtSign(pt[2], 4)}</strong>`
             );
           }
         }
@@ -724,6 +724,10 @@
             api.drawScreenLabel(lm.name, [px, py], {
               dx: lm.dx, dy: lm.dy, align: lm.align, size: 12, weight: "600", color: T.ink, pill: true,
             });
+          } else if (pIdx === 1 && lm.idx === p2.idx_felix) {
+            api.drawScreenLabel("Singapore → Felixstowe", [px, py], {
+              dx: 8, dy: 16, align: "left", size: 11.5, weight: "600", color: T.blue, pill: true,
+            });
           }
         });
       }
@@ -731,17 +735,17 @@
       // Crisp R^2 / slope metric badge in top-left + 3rd-country R^2 in bottom-right (matching TeX p29!)
       ctx.globalAlpha = isDim ? 0.25 : 1;
       ctx.fillStyle = pan.accent;
-      ctx.font = `700 17px ${FONT}`;
+      ctx.font = `700 18.5px ${FONT}`;
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
       ctx.fillText(`R² = ${pan.stat.r2.toFixed(1)}%`, ix + 12, iy + 8);
       ctx.fillStyle = T.muted;
-      ctx.font = `500 13.5px ${FONT}`;
-      ctx.fillText(`slope = ${pan.stat.slope.toFixed(2)}`, ix + 12, iy + 29);
+      ctx.font = `500 15px ${FONT}`;
+      ctx.fillText(`slope = ${pan.stat.slope.toFixed(2)}`, ix + 12, iy + 31);
 
       if (pan.stat.third_r2 != null) {
         ctx.fillStyle = pIdx === 0 ? T.muted : T.blue;
-        ctx.font = `${pIdx === 0 ? "500" : "700"} 13px ${FONT}`;
+        ctx.font = `${pIdx === 0 ? "500" : "700"} 14.5px ${FONT}`;
         ctx.textAlign = "right";
         ctx.textBaseline = "bottom";
         ctx.fillText(`3rd-country R² = ${pan.stat.third_r2.toFixed(3)}`, ix + iw - 10, iy + ih - 10);
@@ -825,33 +829,35 @@
 
     const nShow = Math.max(2, Math.round(series.length * prog));
     const vis = series.slice(0, nShow);
+    const tx = (v) => (opts.isLog && v != null ? (Math.exp(v) - 1) * 100 : v);
 
     // 1. Fixed freight benchmark (dotted slate line, matching TeX p31!)
     const fixVis = vis.filter((d) => d.fixed != null);
     const fixCol = T.isDark ? "#94a3b8" : "#475569";
     if (fixVis.length >= 2) {
-      const fixPts = fixVis.map((d) => ax.toPx(d.m, clamp(d.fixed, opts.yRange[0], opts.yRange[1])));
+      const fixPts = fixVis.map((d) => ax.toPx(d.m, clamp(tx(d.fixed), opts.yRange[0], opts.yRange[1])));
       api.drawCurve(fixPts, { color: fixCol, width: 2.3, dash: [3, 4], frac: 1 });
     }
 
     // 2. Full Markovian model prediction curve (crimson dashed line, matching TeX p31!)
     const modVis = vis.filter((d) => d.mod != null);
     if (modVis.length >= 2) {
-      const modPts = modVis.map((d) => ax.toPx(d.m, clamp(d.mod, opts.yRange[0], opts.yRange[1])));
+      const modPts = modVis.map((d) => ax.toPx(d.m, clamp(tx(d.mod), opts.yRange[0], opts.yRange[1])));
       api.drawCurve(modPts, { color: T.red, width: 2.6, dash: [7, 5], frac: 1 });
     }
 
     // 3. Observed Data series (TeX ocean teal-blue solid line + crisp vertical 95% error bars + open white dots!)
     const dataCol = T.isDark ? "#38bdf8" : "#1c7293";
-    const dataPts = vis.map((d) => ax.toPx(d.m, d.d));
+    const dataPts = vis.map((d) => ax.toPx(d.m, clamp(tx(d.d), opts.yRange[0], opts.yRange[1])));
     api.drawCurve(dataPts, { color: dataCol, width: 2.6, frac: 1 });
 
     const monthNames = { "-5": "Jul 2023", "-4": "Aug 2023", "-3": "Sep 2023", "-2": "Oct 2023", 1: "Jan 2024", 2: "Feb 2024", 3: "Mar 2024", 4: "Apr 2024", 5: "May 2024", 6: "Jun 2024", 7: "Jul 2024", 8: "Aug 2024" };
 
     vis.forEach((d) => {
-      const [px, py] = ax.toPx(d.m, d.d);
-      const [, yLo] = ax.toPx(d.m, clamp(d.lo, opts.yRange[0], opts.yRange[1]));
-      const [, yHi] = ax.toPx(d.m, clamp(d.hi, opts.yRange[0], opts.yRange[1]));
+      const dv = tx(d.d), loV = tx(d.lo), hiV = tx(d.hi), modV = tx(d.mod), fixV = tx(d.fixed);
+      const [px, py] = ax.toPx(d.m, clamp(dv, opts.yRange[0], opts.yRange[1]));
+      const [, yLo] = ax.toPx(d.m, clamp(loV, opts.yRange[0], opts.yRange[1]));
+      const [, yHi] = ax.toPx(d.m, clamp(hiV, opts.yRange[0], opts.yRange[1]));
       ctx.strokeStyle = dataCol;
       ctx.lineWidth = 1.65;
       ctx.globalAlpha = isDim ? 0.14 : 0.78;
@@ -875,9 +881,9 @@
         api.addHitScreenCircle(
           [px, py],
           12,
-          `<b>${opts.short} (${mLabel})</b>Data DiD: <strong>${fmtSign(d.d, opts.dec)}${u}</strong> (95% CI [${fmtSign(d.lo, opts.dec)}, ${fmtSign(d.hi, opts.dec)}])` +
-            (d.mod != null ? `<br>Full model: <strong>${fmtSign(d.mod, opts.dec)}${u}</strong>` : "") +
-            (d.fixed != null ? ` · Fixed freight: <strong>${fmtSign(d.fixed, opts.dec)}${u}</strong>` : "")
+          `<b>${opts.short} (${mLabel})</b>Data DiD: <strong>${fmtSign(dv, opts.dec)}${u}</strong> (95% CI [${fmtSign(loV, opts.dec)}${u}, ${fmtSign(hiV, opts.dec)}${u}])` +
+            (modV != null ? `<br>Full model: <strong>${fmtSign(modV, opts.dec)}${u}</strong>` : "") +
+            (fixV != null ? ` · Fixed freight: <strong>${fmtSign(fixV, opts.dec)}${u}</strong>` : "")
         );
       }
     });
@@ -925,18 +931,17 @@
           series: ev.freight_unit,
           title: "(b) Unit freight cost (U.S. Census HTS-10)",
           short: "Unit freight",
-          yLabel: "DiD slope (log points)",
-          yRange: [-0.25, 1.06],
+          isLog: true,
+          yLabel: "Implied change (%)",
+          yRange: [-25, 165],
           yTicks: [
-            { v: -0.2, label: "−0.2" },
-            { v: 0, label: "0" },
-            { v: 0.2, label: "+0.2" },
-            { v: 0.4, label: "+0.4" },
-            { v: 0.6, label: "+0.6" },
-            { v: 0.8, label: "+0.8" },
+            { v: 0, label: "0%" },
+            { v: 50, label: "+50%" },
+            { v: 100, label: "+100%" },
+            { v: 150, label: "+150%" },
           ],
-          unit: " log pts",
-          dec: 2,
+          unit: "%",
+          dec: 0,
         },
       ],
       backup: [
@@ -958,18 +963,20 @@
         },
         {
           series: ev.log_teu,
-          title: "(b) Matched container cargo volume (Panjiva log TEU)",
+          title: "(b) Matched container cargo volume (Panjiva TEU)",
           short: "Matched cargo",
-          yLabel: "DiD slope (log TEU)",
-          yRange: [-0.95, 0.45],
+          isLog: true,
+          yLabel: "Implied change (%)",
+          yRange: [-65, 55],
           yTicks: [
-            { v: -0.8, label: "−0.8" },
-            { v: -0.4, label: "−0.4" },
-            { v: 0, label: "0" },
-            { v: 0.4, label: "+0.4" },
+            { v: -50, label: "−50%" },
+            { v: -25, label: "−25%" },
+            { v: 0, label: "0%" },
+            { v: 25, label: "+25%" },
+            { v: 50, label: "+50%" },
           ],
-          unit: " log pts",
-          dec: 2,
+          unit: "%",
+          dec: 0,
         },
       ],
       adval: [
@@ -977,35 +984,33 @@
           series: ev.freight_adval,
           title: "(a) Ad-valorem freight rate (U.S. Census CIF / value)",
           short: "Ad-valorem freight",
-          yLabel: "DiD slope (log points)",
-          yRange: [-0.25, 1.06],
+          isLog: true,
+          yLabel: "Implied change (%)",
+          yRange: [-25, 165],
           yTicks: [
-            { v: -0.2, label: "−0.2" },
-            { v: 0, label: "0" },
-            { v: 0.2, label: "+0.2" },
-            { v: 0.4, label: "+0.4" },
-            { v: 0.6, label: "+0.6" },
-            { v: 0.8, label: "+0.8" },
+            { v: 0, label: "0%" },
+            { v: 50, label: "+50%" },
+            { v: 100, label: "+100%" },
+            { v: 150, label: "+150%" },
           ],
-          unit: " log pts",
-          dec: 2,
+          unit: "%",
+          dec: 0,
         },
         {
           series: ev.freight_unit,
           title: "(b) Unit freight cost (U.S. Census HTS-10)",
           short: "Unit freight",
-          yLabel: "DiD slope (log points)",
-          yRange: [-0.25, 1.06],
+          isLog: true,
+          yLabel: "Implied change (%)",
+          yRange: [-25, 165],
           yTicks: [
-            { v: -0.2, label: "−0.2" },
-            { v: 0, label: "0" },
-            { v: 0.2, label: "+0.2" },
-            { v: 0.4, label: "+0.4" },
-            { v: 0.6, label: "+0.6" },
-            { v: 0.8, label: "+0.8" },
+            { v: 0, label: "0%" },
+            { v: 50, label: "+50%" },
+            { v: 100, label: "+100%" },
+            { v: 150, label: "+150%" },
           ],
-          unit: " log pts",
-          dec: 2,
+          unit: "%",
+          dec: 0,
         },
       ],
     };
@@ -1042,10 +1047,9 @@
     const prog = easeOut(meta.progress);
 
     const seriesDefs = [
-      { key: "data",    label: "Data (±1 SE)",            color: T.isDark ? "#cbd5e1" : "#334155", minStage: 1 },
-      { key: "full",    label: "Full model (ε̄ˢ = 3)",     color: T.red,                            minStage: 2 },
-      { key: "elastic", label: "Elastic supply (ε̄ˢ = 19)",color: T.amber,                          minStage: 3 },
-      { key: "fixed",   label: "A&A (fixed qₑ)",          color: T.teal,                           minStage: 3 },
+      { key: "data",  label: "Data (±1 SE)",        color: T.isDark ? "#cbd5e1" : "#334155", minStage: 1 },
+      { key: "full",  label: "Full model (ε̄ˢ = 3)", color: T.red,                            minStage: 2 },
+      { key: "fixed", label: "A&A (fixed qₑ)",      color: T.teal,                           minStage: 3 },
     ];
 
     function drawSub(rect, rows, cfg) {
@@ -1091,13 +1095,13 @@
       ctx.fillText(cfg.xLabel, plotX + plotW / 2, plotY + plotH + 30);
 
       const groupH = plotH / rows.length;
-      const barH = 26;
-      const barGap = 5;
+      const barH = 32;
+      const barGap = 7;
       const zeroX = toX(0);
 
       rows.forEach((row, rIdx) => {
         const cy = plotY + (rIdx + 0.5) * groupH;
-        const startY = cy - (4 * barH + 3 * barGap) / 2;
+        const startY = cy - (seriesDefs.length * barH + (seriesDefs.length - 1) * barGap) / 2;
 
         ctx.fillStyle = T.ink;
         ctx.font = `500 ${ROW_SIZE}px ${FONT}`;
@@ -1109,7 +1113,9 @@
           const isNew = stage === sd.minStage;
           const anim = isNew ? prog : 1;
           const rawVal = row[sd.key];
-          const val = rawVal * anim;
+          const isLogRow = row.unit === "log";
+          const dispVal = isLogRow ? (Math.exp(rawVal) - 1) * 100 : rawVal;
+          const val = dispVal * anim;
           const xVal = toX(val);
           const xLeft = Math.min(zeroX, xVal);
           const w = Math.abs(xVal - zeroX);
@@ -1122,15 +1128,19 @@
             ctx.font = `700 ${VAL_SIZE}px ${FONT}`;
             ctx.textAlign = "left";
             ctx.textBaseline = "middle";
-            ctx.fillText("0.00 (fixed)", zeroX + 12, by + barH / 2);
+            ctx.fillText("0% (fixed)", zeroX + 12, by + barH / 2);
           } else {
             ctx.fillStyle = sd.color;
             ctx.fillRect(xLeft, by, Math.max(2, w), barH);
 
-            // ±1 SE whisker on Data bar
+            // ±1 SE whisker on Data bar (exact monotone exp transform for log rows)
+            let errHiDisp = dispVal;
             if (sd.key === "data" && row.se) {
-              const xLoErr = toX(rawVal - row.se);
-              const xHiErr = toX(rawVal + row.se);
+              const loD = isLogRow ? (Math.exp(rawVal - row.se) - 1) * 100 : rawVal - row.se;
+              const hiD = isLogRow ? (Math.exp(rawVal + row.se) - 1) * 100 : rawVal + row.se;
+              errHiDisp = hiD;
+              const xLoErr = toX(loD);
+              const xHiErr = toX(hiD);
               const ey = by + barH / 2;
               ctx.strokeStyle = T.ink;
               ctx.lineWidth = 1.8;
@@ -1143,11 +1153,11 @@
             }
 
             // Direct numeric label
-            const lblStr = row.unit === "pp" ? `${Math.round(rawVal)} pp` : fmtSign(rawVal, 2);
+            const lblStr = row.unit === "pp" ? `${Math.round(dispVal)} pp` : `${fmtSign(dispVal, 0)}%`;
             const anchorX =
-              sd.key === "data" && row.se && rawVal >= 0
-                ? toX(rawVal + row.se) + 8
-                : rawVal >= 0
+              sd.key === "data" && row.se && dispVal >= 0
+                ? toX(errHiDisp) + 8
+                : dispVal >= 0
                 ? xVal + 8
                 : zeroX + 8;
             ctx.fillStyle = sd.color;
@@ -1158,10 +1168,15 @@
           }
 
           const jp = row[`${sd.key}_jp`];
-          const jpTxt = jp ? `<br>ACD J-test vs. data: <strong>p = ${jp}</strong>` : `<br>Standard error: ±${row.se}`;
+          const seTxt = row.se
+            ? (isLogRow
+                ? `[${fmtSign((Math.exp(rawVal - row.se) - 1) * 100, 0)}%, ${fmtSign((Math.exp(rawVal + row.se) - 1) * 100, 0)}%] (±1 SE)`
+                : `±${row.se} pp`)
+            : "";
+          const jpTxt = jp ? `<br>ACD J-test vs. data: <strong>p = ${jp}</strong>` : `<br>1-SE band: ${seTxt}`;
           api.addHitRect(
             [plotX, by, plotW, barH],
-            `<b>${row.label.replace("\n", " ")} · ${sd.label}</b>DiD slope on Suez exposure: <strong>${row.unit === "pp" ? `${rawVal} pp` : fmtSign(rawVal, 2)}</strong>${jpTxt}`
+            `<b>${row.label.replace("\n", " ")} · ${sd.label}</b>Implied change on Suez exposure: <strong>${row.unit === "pp" ? `${dispVal} pp` : `${fmtSign(dispVal, 0)}%`}</strong>${jpTxt}`
           );
         });
       });
@@ -1184,15 +1199,16 @@
 
     drawSub(DUAL_RIGHT, hr.freight_cargo, {
       title: "(b) Freight & cargo response",
-      xRange: [-0.66, 0.78],
+      xRange: [-55, 96],
       ticks: [
-        { v: -0.5, label: "−0.5" },
-        { v: -0.25, label: "−0.25" },
-        { v: 0, label: "0" },
-        { v: 0.25, label: "+0.25" },
-        { v: 0.5, label: "+0.5" },
+        { v: -50, label: "−50%" },
+        { v: -25, label: "−25%" },
+        { v: 0,   label: "0%" },
+        { v: 25,  label: "+25%" },
+        { v: 50,  label: "+50%" },
+        { v: 75,  label: "+75%" },
       ],
-      xLabel: "DiD slope on Suez exposure (log points)",
+      xLabel: "Implied change on Suez exposure (%)",
     });
 
     ctx.save();
@@ -1223,7 +1239,7 @@
     const teCol = T.isDark ? "#38bdf8" : "#1c7293";
 
     // LEFT PANEL: Log-log Exogenous direct loss vs. Full GE loss (matches TeX p33 Panel a!)
-    const rLeft = DUAL_LEFT;
+    const rLeft = [56, 130, 726, 572];
     const loLog = -2.2, hiLog = 3.45;
     const axL = api.drawAxes(rLeft, {
       xRange: [loLog, hiLog],
@@ -1340,22 +1356,22 @@
       ctx.lineTo(lxT + (nc.align === "right" ? 4 : -4), lyT);
       ctx.stroke();
       api.drawScreenLabel(nc.txt, [lxT, lyT], {
-        dx: 0, dy: 0, align: nc.align, size: 11.5, weight: nc.bold ? "700" : "500", color: nc.col, pill: true,
+        dx: 0, dy: 0, align: nc.align, size: 13.5, weight: nc.bold ? "700" : "500", color: nc.col, pill: true,
       });
     });
 
     // Median amp callout + compact bottom-right key
     ctx.fillStyle = T.inkSoft;
-    ctx.font = `600 12px ${FONT}`;
+    ctx.font = `600 14px ${FONT}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
     ctx.fillText("Median amp.: 6.4×", ixL + 10, iyL + 96);
     ctx.fillStyle = T.muted;
-    ctx.font = `400 11.5px ${FONT}`;
-    ctx.fillText("(100 bn ≈ 0.10% GDP)", ixL + 10, iyL + 114);
+    ctx.font = `400 13px ${FONT}`;
+    ctx.fillText("(100 bn ≈ 0.10% GDP)", ixL + 10, iyL + 116);
 
     // RIGHT PANEL: Top distribution histogram + Bottom 8-chokepoint dumbbell strip (exact TeX p33 Panel b!)
-    const rRight = DUAL_RIGHT;
+    const rRight = [818, 130, 726, 572];
     ctx.save();
     if (revealed < 2) ctx.globalAlpha = 0.14;
 
@@ -1450,30 +1466,30 @@
     ctx.translate(plotX - 38, histY + histH / 2);
     ctx.rotate(-Math.PI / 2);
     ctx.fillStyle = T.inkSoft;
-    ctx.font = `600 12px ${FONT}`;
+    ctx.font = `600 13.5px ${FONT}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("Hexes (%)", 0, 0);
     ctx.restore();
 
     ctx.fillStyle = T.muted;
-    ctx.font = `400 11px ${FONT}`;
+    ctx.font = `400 12.5px ${FONT}`;
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     ctx.fillText("0", plotX - 6, histY + histH);
     ctx.fillText("10", plotX - 6, histY + histH - (10 / maxPctBin) * histH);
 
     // Mini legend inside histogram top-right
-    const hxL = plotX + plotW - 118;
+    const hxL = plotX + plotW - 134;
     ctx.strokeStyle = teCol; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
     ctx.beginPath(); ctx.moveTo(hxL, histY + 12); ctx.lineTo(hxL + 18, histY + 12); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = T.inkSoft; ctx.font = `500 11.5px ${FONT}`; ctx.textAlign = "left";
+    ctx.fillStyle = T.inkSoft; ctx.font = `500 13.5px ${FONT}`; ctx.textAlign = "left";
     ctx.fillText("Fixed freight", hxL + 24, histY + 12);
     ctx.fillStyle = T.isDark ? "rgba(148,163,184,0.45)" : "#cbd6dc";
-    ctx.fillRect(hxL, histY + 24, 18, 9);
+    ctx.fillRect(hxL, histY + 26, 18, 9);
     ctx.fillStyle = T.inkSoft;
-    ctx.fillText("Full model", hxL + 24, histY + 28.5);
+    ctx.fillText("Full model", hxL + 24, histY + 30.5);
 
     // Bottom 8-chokepoint dumbbell strip
     ctx.strokeStyle = T.axis;
@@ -1523,7 +1539,7 @@
 
       // Chokepoint row name
       ctx.fillStyle = T.ink;
-      ctx.font = `500 13px ${FONT}`;
+      ctx.font = `500 15px ${FONT}`;
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
       ctx.fillText(sr.name, plotX - 10, cy);
@@ -1532,7 +1548,7 @@
       if (sr.full >= 0.5 && pR > 0.6) {
         const isBig = sr.amp >= 5.0;
         ctx.fillStyle = isBig ? T.red : T.inkSoft;
-        ctx.font = `${isBig ? "700" : "500"} 12px ${FONT}`;
+        ctx.font = `${isBig ? "700" : "500"} 14px ${FONT}`;
         ctx.textAlign = "left";
         const valLbl = sr.full >= 10 ? Math.round(sr.full).toLocaleString() : sr.full.toFixed(1);
         ctx.fillText(`${valLbl} (${sr.amp.toFixed(1)}×)`, xGE + 10, cy);
@@ -1550,15 +1566,15 @@
     ctx.fillStyle = T.bg;
     ctx.beginPath(); ctx.arc(plotX + 16, stripY + 14, 4.5, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = teCol; ctx.lineWidth = 1.8; ctx.stroke();
-    ctx.fillStyle = T.inkSoft; ctx.font = `500 11.5px ${FONT}`; ctx.textAlign = "left";
+    ctx.fillStyle = T.inkSoft; ctx.font = `500 13.5px ${FONT}`; ctx.textAlign = "left";
     ctx.fillText("Direct", plotX + 26, stripY + 14);
 
     ctx.fillStyle = T.red;
     ctx.beginPath();
-    ctx.moveTo(plotX + 16, stripY + 29 - 5); ctx.lineTo(plotX + 21, stripY + 29); ctx.lineTo(plotX + 16, stripY + 29 + 5); ctx.lineTo(plotX + 11, stripY + 29);
+    ctx.moveTo(plotX + 16, stripY + 32 - 5); ctx.lineTo(plotX + 21, stripY + 32); ctx.lineTo(plotX + 16, stripY + 32 + 5); ctx.lineTo(plotX + 11, stripY + 32);
     ctx.closePath(); ctx.fill();
     ctx.fillStyle = T.inkSoft;
-    ctx.fillText("Full (peak)", plotX + 26, stripY + 29);
+    ctx.fillText("Full (peak)", plotX + 26, stripY + 32);
 
     ctx.fillStyle = T.inkSoft;
     ctx.font = `600 ${AXIS_SIZE}px ${FONT}`;
@@ -1959,7 +1975,7 @@
           { v: 0.6, label: "+0.60" },
         ],
         xLabel: "",
-        yLabel: "China welfare cost (log pp)",
+        yLabel: "China welfare cost (pp)",
         pad: { left: 86, right: 16, top: 34, bottom: 58 },
       });
 
@@ -2051,60 +2067,82 @@
   }
 
   /* ========================================================================
-     11. EMPIRICAL SERVICE DISTRIBUTION MINI-INSET (for #6/rotations freq/ships)
+     11. EMPIRICAL SERVICE DISTRIBUTION MINI-INSET (for #6/rotations views)
      ======================================================================== */
   function drawServiceDistInset(api, rm, rect, metric) {
     const sh = rm && rm.service_hist;
     if (!sh) return;
     const { ctx, theme: T } = api;
     const isFreq = metric === "freq";
-    const bins = isFreq ? sh.freq_bins : sh.vessel_bins;
+    const isCalls = metric === "calls";
+    const bins = isFreq ? sh.freq_bins : isCalls ? sh.calls_bins : sh.vessel_bins;
+    if (!bins || !bins.length) return;
+    const total = bins.reduce((acc, b) => acc + b[1], 0) || sh.n_services || 1606;
+    const pcts = bins.map((b) => (b[1] / total) * 100);
+    const maxP = Math.max(...pcts, 1);
+
     const title = isFreq
-      ? "Sailing frequency across 1,606 services"
-      : "Ships deployed per rotation (5,246 total)";
-    const maxV = Math.max(...bins.map((b) => b[1]), 1);
+      ? "Sailing frequency · 83% weekly"
+      : isCalls
+      ? "Port calls / loop · 87% multi-stop"
+      : "Ships / rotation · 5,246 active";
+    const subtitle = "Share of 1,606 liner services (%)";
 
     ctx.save();
     api.resetScreen();
     api.roundedRectPath(ctx, rect[0], rect[1], rect[2], rect[3], 4);
-    ctx.fillStyle = T.isDark ? "rgba(14, 19, 29, 0.90)" : "rgba(255, 255, 255, 0.92)";
+    ctx.fillStyle = T.isDark ? "rgba(14, 19, 29, 0.90)" : "rgba(255, 255, 255, 0.93)";
     ctx.fill();
     ctx.strokeStyle = T.isDark ? "rgba(148, 163, 184, 0.25)" : "rgba(15, 23, 42, 0.14)";
     ctx.lineWidth = 1;
     ctx.stroke();
 
     ctx.fillStyle = T.blue;
-    ctx.font = `600 12px ${FONT}`;
+    ctx.font = `600 13.5px ${FONT}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
     ctx.fillText(title, rect[0] + 10, rect[1] + 8);
 
-    const bx0 = rect[0] + 12;
-    const by0 = rect[1] + 40;
-    const bwTot = rect[2] - 24;
-    const bhTot = rect[3] - 68;
+    ctx.fillStyle = T.muted;
+    ctx.font = `400 11.5px ${FONT}`;
+    ctx.fillText(subtitle, rect[0] + 10, rect[1] + 25);
+
+    const bx0 = rect[0] + 10;
+    const by0 = rect[1] + 56;
+    const bwTot = rect[2] - 20;
+    const bhTot = rect[3] - 88;
     const colW = bwTot / bins.length;
-    const barW = colW * 0.68;
+    const barW = colW * 0.66;
+
+    // Subtle baseline
+    ctx.strokeStyle = T.gridLine;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(bx0, by0 + bhTot + 0.5);
+    ctx.lineTo(bx0 + bwTot, by0 + bhTot + 0.5);
+    ctx.stroke();
 
     bins.forEach((b, i) => {
-      const h = (b[1] / maxV) * bhTot;
+      const pct = pcts[i];
+      const h = (pct / maxP) * bhTot;
       const x = bx0 + i * colW + (colW - barW) / 2;
       const y = by0 + bhTot - h;
-      const highlight = isFreq ? i === 2 : i >= 3;
-      ctx.fillStyle = highlight ? (isFreq ? T.teal : T.red) : T.blue;
-      ctx.globalAlpha = highlight ? 0.92 : 0.65;
+      const highlight = isFreq ? i === 2 : isCalls ? i >= 1 : i >= 3;
+      ctx.fillStyle = highlight ? (isFreq ? T.teal : isCalls ? T.blue : T.red) : T.isDark ? "#64748b" : "#94a3b8";
+      ctx.globalAlpha = highlight ? 0.92 : 0.72;
       ctx.fillRect(x, y, barW, Math.max(2, h));
       ctx.globalAlpha = 1;
 
-      ctx.fillStyle = T.ink;
-      ctx.font = `600 10.5px ${FONT}`;
+      const pctTxt = pct < 0.5 ? "<1%" : `${Math.round(pct)}%`;
+      ctx.fillStyle = highlight ? T.ink : T.muted;
+      ctx.font = `${highlight ? "600" : "500"} 12px ${FONT}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "bottom";
-      ctx.fillText(String(b[1]), x + barW / 2, y - 2);
+      ctx.fillText(pctTxt, x + barW / 2, y - 3);
 
       ctx.fillStyle = T.muted;
-      ctx.font = `400 10px ${FONT}`;
-      drawMultiline(ctx, b[0], x + barW / 2, by0 + bhTot + 13, 11, "center", "middle");
+      ctx.font = `400 11px ${FONT}`;
+      drawMultiline(ctx, b[0], x + barW / 2, by0 + bhTot + 14, 11.5, "center", "middle");
     });
 
     ctx.restore();

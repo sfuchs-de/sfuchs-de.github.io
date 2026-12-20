@@ -178,13 +178,59 @@
     return t;
   }
 
+  function expandEmptySlideIntros(rawSteps, config, params) {
+    const enabled =
+      params.get("intro") === "0"
+        ? false
+        : params.get("intro") === "1"
+        ? true
+        : !!config.emptySlideIntro;
+    if (!enabled) return rawSteps;
+
+    const out = [];
+    let prevSlideId = null;
+    let prevTitle = null;
+    rawSteps.forEach((s) => {
+      const eligible =
+        !s.isAppendix &&
+        !s.skipEmptyIntro &&
+        s.layout !== "title" &&
+        s.layout !== "agenda" &&
+        !!s.title;
+      const isNewSlide =
+        eligible &&
+        (s.slideId ? s.slideId !== prevSlideId || s.title !== prevTitle : s.title !== prevTitle);
+      if (isNewSlide) {
+        out.push({
+          key: `${s.key}~title`,
+          slideId: s.slideId,
+          layout: "prose",
+          canvas: false,
+          title: s.title,
+          label: "0. Title",
+          start: s.start,
+          end: s.end,
+          print: false,
+          isEmptyIntro: true,
+          noteKey: s.key,
+          links: s.links,
+          copy: "",
+        });
+      }
+      out.push(s);
+      prevSlideId = s.slideId || null;
+      prevTitle = s.title || null;
+    });
+    return out;
+  }
+
   function init() {
     const config = window.DECK_CONFIG || {};
-    const steps = window.DECK_STEPS || [];
+    const params = new URLSearchParams(window.location.search);
+    const steps = expandEmptySlideIntros(window.DECK_STEPS || [], config, params);
     const layer = window.DECK_CANVAS_LAYER || null;
     if (!steps.length) return;
 
-    const params = new URLSearchParams(window.location.search);
     const isPrint = params.get("print") === "1";
     const initialIdx = findStepIndex(steps, window.location.hash);
     let currentTheme = setDocumentTheme(resolveInitialTheme(config, params, isPrint));
@@ -557,18 +603,23 @@
     function renderContents() {
       if (!contentsList) return;
       let sawAppendix = false;
+      let displayNum = 0;
+      const curStep = steps[stepIndex];
       contentsList.innerHTML = steps
         .map((s, i) => {
+          if (s.isEmptyIntro) return "";
           let divider = "";
           if (s.isAppendix && !sawAppendix) {
             sawAppendix = true;
             divider = `<div class="toc-divider">${appendixRangeLabel}</div>`;
           }
+          if (!s.isAppendix) displayNum += 1;
           const timing =
             !s.isAppendix && s.start != null ? window.BQPresenter.formatTime(s.start) : "";
-          const badge = s.isAppendix ? s.appendixNum || s.key.split("/")[0] : i + 1;
+          const badge = s.isAppendix ? s.appendixNum || s.key.split("/")[0] : displayNum;
           const label = s.label ? `${s.title} — ${s.label}` : s.title || s.key;
-          return `${divider}<button class="toc-item ${i === stepIndex ? "current" : ""}" data-jump="${i}">
+          const isCur = i === stepIndex || (curStep && curStep.isEmptyIntro && i === stepIndex + 1);
+          return `${divider}<button class="toc-item ${isCur ? "current" : ""}" data-jump="${i}">
             <span class="toc-num">${badge}</span>
             <span>${label}</span>
             <span class="toc-time">${timing}</span>
@@ -706,6 +757,7 @@
       if (typeof step.renderCopy === "function") {
         copyEl.innerHTML = step.renderCopy(merged, { updateInteractive, goToKey, setView });
         renderMathIn(copyEl);
+        bindEquationSpotlights(copyEl);
         if (typeof step.bindCopy === "function") {
           step.bindCopy(copyEl, merged, { updateInteractive, goToKey, setView });
         }
@@ -759,6 +811,12 @@
 
     function updateInteractive(patch, opts = {}) {
       Object.assign(interactiveState, patch);
+      if (opts.canvasOnly) {
+        const step = steps[stepIndex];
+        const merged = currentMergedState(step);
+        stage.setState(merged, { immediate: !opts.animateCamera });
+        return;
+      }
       refreshInteractiveView({ immediateCamera: !opts.animateCamera });
     }
 

@@ -5,8 +5,9 @@
 window.DECK_CONFIG = {
   id: "flw-gea-2026-interactive-v1",
   title: "Maritime Vulnerabilities and Geopolitical Disruptions in Global Shipping",
-  eyebrow: "FUCHS, LEIBOVICI & WONG · GEA 2026 (WZB BERLIN) · 30 MINUTES",
-  durationMinutes: 30,
+  eyebrow: "FUCHS, LEIBOVICI & WONG · GEA 2026 (WZB BERLIN) · FULL SEMINAR",
+  durationMinutes: 45,
+  emptySlideIntro: true,
   initialInteractive: {
     exposureView: "us_cn",          // "us_cn" | "ratio"
     eezView: "own_foreign",         // "own_foreign" | "blocs"
