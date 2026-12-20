@@ -182,6 +182,21 @@
   bottom: 46px;
 }
 
+/* Compact top-level enum rhythm for 4x2 overview slides (e.g. This paper) */
+.bq-enum.top-level.compact > li {
+  margin-bottom: 20px;
+  line-height: 1.32;
+}
+
+.bq-enum.top-level.compact .bq-sub {
+  margin-top: 7px;
+}
+
+.bq-enum.top-level.compact .bq-sub > li {
+  margin-bottom: 5px;
+  line-height: 1.32;
+}
+
 /* Prose / Theory on-slide detail tabs (same whisper-quiet top-right rail as exhibit!) */
 .bq-stage[data-layout="prose"] #mapControls {
   top: 76px;

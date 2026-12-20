@@ -167,30 +167,33 @@
       end,
       print,
       copy: `
-        <ol class="bq-enum top-level">
+        <ol class="bq-enum top-level compact">
           <li>
-            Measure <span class="c-blue">exposure</span>, <span class="c-teal">detours</span>, and <span class="c-red">vessel rotations</span> from global liner schedules.
+            Measure <span class="c-blue">exposure</span>, <span class="c-teal">detours</span>, and <span class="c-red">rotations</span> from liner schedules.
             <ul class="bq-sub">
-              <li>Most trade crosses foreign/rival waters; rotations link <strong>25–43%</strong> of slots to major straits.</li>
+              <li>Trade crosses <strong>foreign (~80%)</strong> and <strong>rival (22%)</strong> waters.</li>
+              <li>Rotations link <strong>25–43%</strong> of slots to straits.</li>
             </ul>
           </li>
           <li class="${stage < 2 ? "bq-dim" : ""}">
-            Build a spatial GE model with <span class="c-blue">endogenous disaggregated freight markets</span> and <span class="c-red">rotations</span>.
+            Model <span class="c-blue">endogenous disaggregated freight markets</span> and <span class="c-red">rotations</span> in spatial GE.
             <ul class="bq-sub">
-              <li><strong>Indivisible fleets</strong> on closed rotations create <strong>complementarity</strong>, empty backhauls, and shared-fleet ripples.</li>
+              <li><strong>Indivisible fleets</strong> on loops create <strong>complementarity</strong>, empty backhauls, and ripples.</li>
+              <li>Recursive gravity solves in <strong>exact hat algebra</strong> from schedules.</li>
             </ul>
           </li>
           <li class="${stage < 3 ? "bq-dim" : ""}">
-            Validate out of sample on the <strong>2024 Red Sea crisis</strong>.
+            Validate on the <strong>2024 Red Sea crisis</strong>.
             <ul class="bq-sub">
-              <li>Matches rerouting, freight, and cargo &mdash; including off-Suez spillovers &mdash; <strong>rejecting fixed freight</strong>.</li>
+              <li>Matches rerouting, freight, and cargo (<strong>rejecting fixed freight</strong>).</li>
+              <li>Reproduces <strong>off-Suez spillovers</strong> across unexposed lanes.</li>
             </ul>
           </li>
           <li class="${stage < 4 ? "bq-dim" : ""}">
-            Quantify <strong>global closures</strong>, a <strong>Taiwan blockade</strong>, and <strong>counterblockades</strong>.
+            Quantify <strong>global closures</strong>, <strong>Taiwan</strong>, and <strong>counterblockades</strong>.
             <ul class="bq-sub">
-              <li>Supply turns <strong>local shocks into global ripples</strong> &mdash; lifting losses <strong>4–6&times;</strong> (&gt;<strong>$1T</strong>).</li>
-              <li><strong>Taiwan blockade</strong> hits regional hubs; adding <strong>Malacca</strong> flips China &amp; activates <strong>Sunda (~8&times;)</strong>.</li>
+              <li>Supply turns <strong>local shocks into global ripples</strong>: <strong>4–6&times;</strong> losses (&gt;<strong>$1T</strong>).</li>
+              <li><strong>Taiwan</strong> hits hubs; <strong>+ Malacca</strong> flips China, lifts <strong>Sunda ~8&times;</strong>.</li>
             </ul>
           </li>
         </ol>
