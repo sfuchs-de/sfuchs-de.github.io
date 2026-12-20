@@ -1,6 +1,6 @@
 /* ==========================================================================
    GEA 2026 Interactive Presentation — Streamlined 30-Minute Version (v3, Stepped)
-   22 Logical/Print Slides · 52 Clicks · 21:35 Spoken + 8:25 Q&A = 30:00
+   22 Logical/Print Slides · 60 Clicks · 21:35 Spoken + 8:25 Q&A = 30:00
    Fuchs, Leibovici & Wong — Light BQ / Treb Blue-Dot Aesthetic + Live Canvas
    ========================================================================== */
 (function () {
@@ -97,8 +97,8 @@
     `;
   }
 
-  // Stepped Motivation & Questions (3 clicks)
-  function makeQuestionStep({ key, label, start, end, print = false, stage = 3 }) {
+  // Stepped Motivation & Questions (4 clicks)
+  function makeQuestionStep({ key, label, start, end, print = false, stage = 4 }) {
     return {
       key,
       slideId: "question",
@@ -115,16 +115,16 @@
             <strong>Global trade depends on narrow chokepoints &mdash; yet standard models miss why they matter.</strong>
             <ul class="bq-sub">
               <li><strong>&gt;80%</strong> of world trade volume moves by sea (Red Sea, Hormuz, Taiwan); maritime access is <strong>economic power</strong> (Hirschman, 1945).</li>
-              <li><strong>Confusion &amp; model blind spot:</strong> commentary counts trade shares and detours; standard spatial models treat shipping as available in any amount (losses &le; exposure, ~0 spillover to other lanes).</li>
+              <li class="${stage < 2 ? "bq-dim" : ""}"><strong>Confusion &amp; model blind spot:</strong> commentary counts trade shares and detours; standard spatial models treat shipping as available in any amount (losses &le; exposure, ~0 spillover to other lanes).</li>
             </ul>
           </li>
-          <li class="${stage < 2 ? "bq-dim" : ""}">
+          <li class="${stage < 3 ? "bq-dim" : ""}">
             <strong>Economics of chokepoints: they concentrate both <span class="c-blue">cargo demand</span> and <span class="c-red">vessel supply</span>.</strong>
             <ul class="bq-sub">
               <li>With a fixed short-run fleet, detours <strong>leave less shipping to go around</strong> &mdash; raising freight worldwide (even <strong>~5%+</strong> on unexposed U.S. routes in the Red Sea crisis).</li>
             </ul>
           </li>
-          <li class="${stage < 3 ? "bq-dim" : ""}">
+          <li class="${stage < 4 ? "bq-dim" : ""}">
             <strong>Two questions</strong>
             <ol class="bq-enum">
               <li>When does shipping dependence become vulnerability?</li>
@@ -257,10 +257,10 @@
         : `\\textcolor{#007a72}{\\text{exogenous detour}}`;
     const endogLine =
       stage === 2
-        ? `\\hired{+\\,\\textcolor{#b22c2c}{\\text{endog. freight \\& ports (Sec.\\ 2)}}}`
+        ? `\\hired{+\\,\\textcolor{#b22c2c}{\\text{endog. freight \\& ports}}}`
         : stage > 2
-        ? `+\\,\\textcolor{#b22c2c}{\\text{endog. freight \\& ports (Sec.\\ 2)}}`
-        : `\\cdim{+\\,\\textcolor{#b22c2c}{\\text{endog. freight \\& ports (Sec.\\ 2)}}}`;
+        ? `+\\,\\textcolor{#b22c2c}{\\text{endog. freight \\& ports}}`
+        : `\\cdim{+\\,\\textcolor{#b22c2c}{\\text{endog. freight \\& ports}}}`;
     const costTerm = `\\eqpart{cost}{\\underbrace{\\frac{\\partial\\log\\kappa_e}{\\partial\\delta}}_{\\substack{${exogLine}\\\\[2pt] ${endogLine}}}}`;
     const prodPart =
       stage === 3
@@ -280,14 +280,14 @@
         <div data-eq-scope="framework">
           <ul class="bq-list compact">
             <li>
-              <strong>Starting point (exogenous costs):</strong> importers source and route over network <span data-math="(\\mathcal{N},\\mathcal{E})"></span> taking lane costs <span data-math="\\kappa_e"></span> as given (endogenized in Sec.&nbsp;2).
+              <strong>Starting point (exogenous costs):</strong> importers source and route over network <span data-math="(\\mathcal{N},\\mathcal{E})"></span> taking lane costs <span data-math="\\kappa_e"></span> as given (before endogenizing shipping supply).
             </li>
             <li>
               Building on <strong>Allen &amp; Arkolakis (2022)</strong> and <strong>Allen, Fuchs &amp; Wong (2025)</strong>, country <span data-math="m"></span>'s first-order welfare loss is:
               <div class="bq-eq" data-display="true" data-math="\\sum_{e\\in\\mathcal{E}} ${expTerm} \\;\\times\\; ${costTerm} ${prodPart}"></div>
               <ul class="bq-sub">
                 <li data-eq-target="exp"><span class="c-blue" data-math="\\Xi^X_{m,e}"></span>: value of country <span data-math="m"></span>'s purchases routed via lane <span data-math="e"></span>.</li>
-                <li data-eq-target="cost" class="${stage < 2 ? "bq-dim" : ""}"><strong>Chokepoints (Sec.&nbsp;2):</strong> shared fleets &amp; loops turn local detours into global <strong>freight multipliers</strong>.</li>
+                <li data-eq-target="cost" class="${stage < 2 ? "bq-dim" : ""}"><strong>Chokepoints:</strong> shared fleets &amp; loops turn local detours into global <strong>freight multipliers</strong>.</li>
               </ul>
             </li>
             <li data-eq-target="tot" class="${stage < 3 ? "bq-dim" : ""}"><strong>Data roadmap:</strong> measure <span class="c-blue">exposure</span>, <span class="c-teal">geography</span>, and <span class="c-red">shipping supply</span>.</li>
@@ -583,8 +583,8 @@
     };
   }
 
-  // Compact 2-click Quantitative Model Setup slide for v3 (matches A2 with airy BQ spacing)
-  function makeV3SetupStep({ key, label, start, end, print = false, stage = 2 }) {
+  // Compact 4-click Quantitative Model Setup slide for v3 (1 bullet per click)
+  function makeV3SetupStep({ key, label, start, end, print = false, stage = 4 }) {
     return {
       key,
       slideId: "model_setup",
@@ -603,17 +603,17 @@
               <li>Fixed national labor <span data-math="\\bar L_m"></span>, port capacity <span data-math="K_p^P"></span>, and short-run carrier fleets <span class="c-red" data-math="K_h"></span> (home ports <span data-math="n_h"></span>).</li>
             </ul>
           </li>
-          <li>
+          <li class="${stage < 2 ? "bq-dim" : ""}">
             <strong>Demand &amp; production:</strong> CES Armington (<span data-math="\\sigma>1"></span>) and linear labor production <span data-math="Y_i=A_i L_i"></span>.
             <ul class="bq-sub">
               <li>Competitive prices <span data-math="p_i=w_i/A_i"></span>, income <span data-math="y_i=w_i L_i"></span>, and goods clearing <span data-math="y_i=\\sum_d X_{id}"></span>.</li>
             </ul>
           </li>
-          <li class="${stage < 2 ? "bq-dim" : ""}">
+          <li class="${stage < 3 ? "bq-dim" : ""}">
             <strong>Welfare &amp; domestic mobility:</strong> workers move freely within each country, equalizing real welfare:
             <div class="bq-eq compact" data-display="true" data-math="W_m = u_i\\frac{E_i/L_i}{P_i} \\quad (L_i>0), \\qquad \\sum_{i\\in\\mathcal{N}_m} L_i = \\bar L_m."></div>
           </li>
-          <li class="${stage < 2 ? "bq-dim" : ""}">
+          <li class="${stage < 4 ? "bq-dim" : ""}">
             <strong>Shipping link:</strong> delivered prices <span data-math="p_{ij}=p_i\\tau_{ij}"></span> couple <strong class="c-blue">cargo routing</strong> and <strong class="c-red">fixed-fleet vessel supply</strong>.
           </li>
         </ul>
@@ -1342,9 +1342,10 @@
       `,
     },
 
-    makeQuestionStep({ key: "2/motivation", label: "1. Global chokepoints", start: 25, end: 45, print: false, stage: 1 }),
-    makeQuestionStep({ key: "2/mechanism",  label: "2. Demand & supply",    start: 45, end: 65, print: false, stage: 2 }),
-    makeQuestionStep({ key: "2/questions",  label: "3. Two questions",      start: 65, end: 85, print: true,  stage: 3 }),
+    makeQuestionStep({ key: "2/motivation", label: "1. Global chokepoints",     start: 25, end: 36, print: false, stage: 1 }),
+    makeQuestionStep({ key: "2/blindspot",  label: "2. Model blind spot",       start: 36, end: 47, print: false, stage: 2 }),
+    makeQuestionStep({ key: "2/mechanism",  label: "3. Demand & supply",        start: 47, end: 66, print: false, stage: 3 }),
+    makeQuestionStep({ key: "2/questions",  label: "4. Two questions",          start: 66, end: 85, print: true,  stage: 4 }),
 
     makePaperStep({ key: "3/paper-1", label: "1. Schedules & facts",   start: 85,  end: 103, print: false, stage: 1 }),
     makePaperStep({ key: "3/paper-2", label: "2. Multi-stop GE model", start: 103, end: 123, print: false, stage: 2 }),
@@ -1619,31 +1620,31 @@
     },
 
     {
-      key: "9/detours-construct",
+      key: "9/detours-construct-1",
       slideId: "fact3a",
       layout: "exhibit",
       canvas: true,
       title: "Fact 3a: Constructing sea-route detours",
-      label: "Fact 3a · Constructing detours",
+      label: "Fact 3a · 1. Baseline ocean graph",
       start: 455,
-      end: 480,
-      print: true,
+      end: 467,
+      print: false,
       viewsLabel: "Example:",
-      state: { mode: "detour_construct", demoCase: "malacca" },
+      state: { mode: "detour_construct", demoCase: "malacca", showDetour: false },
       views: [
         {
           id: "malacca",
           label: "Malacca (+11%)",
           accent: "red",
-          state: { demoCase: "malacca" },
-          mapHeading: `<span class="map-kicker">Single 100-km cell removal: London Gateway–Yantian via Sunda</span>`,
+          state: { demoCase: "malacca", showDetour: false },
+          mapHeading: `<span class="map-kicker">Baseline shortest sea route on 100-km ocean hex graph: London Gateway–Yantian</span>`,
         },
         {
           id: "suez",
           label: "Suez (+50%)",
           accent: "teal",
           backup: true,
-          state: { demoCase: "suez" },
+          state: { demoCase: "suez", showDetour: true },
           mapHeading: `<span class="map-kicker">Single 100-km cell removal: Rotterdam–Singapore via Cape</span>`,
         },
         {
@@ -1651,7 +1652,7 @@
           label: "Panama (+160%)",
           accent: "amber",
           backup: true,
-          state: { demoCase: "panama" },
+          state: { demoCase: "panama", showDetour: true },
           mapHeading: `<span class="map-kicker">Single 100-km cell removal: Los Angeles–New York via Cape Horn</span>`,
         },
       ],
@@ -1667,7 +1668,63 @@
           <div class="exhibit-bottom">
             <div class="bq-eq compact" data-display="true" data-math="\\Delta_{r,g}^{\\mathrm{geo}} = \\frac{d_r^g - d_r^0}{d_r^0}, \\qquad \\frac{d_r^g}{d_r^0} = 1 + \\Delta_{r,g}^{\\mathrm{geo}}"></div>
             <ul class="bq-list tight">
-              <li><strong>Same port pair <span data-math="r=(i,j)"></span>:</strong> removes one 100-km ocean cell <span data-math="g"></span> holding endpoints fixed (port/hub switching is equilibrium in Sec.&nbsp;2).</li>
+              <li><strong>Same port pair <span data-math="r=(i,j)"></span>:</strong> removes one 100-km ocean cell <span data-math="g"></span> holding endpoints fixed (port and fleet adjustment follows in the model).</li>
+              <li class="${st.showDetour ? "" : "bq-dim"}">${ex}</li>
+            </ul>
+          </div>
+        `;
+      },
+    },
+    {
+      key: "9/detours-construct",
+      slideId: "fact3a",
+      layout: "exhibit",
+      canvas: true,
+      title: "Fact 3a: Constructing sea-route detours",
+      label: "Fact 3a · 2. Remove cell → detour",
+      start: 467,
+      end: 480,
+      print: true,
+      viewsLabel: "Example:",
+      state: { mode: "detour_construct", demoCase: "malacca", showDetour: true },
+      views: [
+        {
+          id: "malacca",
+          label: "Malacca (+11%)",
+          accent: "red",
+          state: { demoCase: "malacca", showDetour: true },
+          mapHeading: `<span class="map-kicker">Single 100-km cell removal: London Gateway–Yantian via Sunda</span>`,
+        },
+        {
+          id: "suez",
+          label: "Suez (+50%)",
+          accent: "teal",
+          backup: true,
+          state: { demoCase: "suez", showDetour: true },
+          mapHeading: `<span class="map-kicker">Single 100-km cell removal: Rotterdam–Singapore via Cape</span>`,
+        },
+        {
+          id: "panama",
+          label: "Panama (+160%)",
+          accent: "amber",
+          backup: true,
+          state: { demoCase: "panama", showDetour: true },
+          mapHeading: `<span class="map-kicker">Single 100-km cell removal: Los Angeles–New York via Cape Horn</span>`,
+        },
+      ],
+      renderCopy: (st) => {
+        const c = st.demoCase || "malacca";
+        const ex =
+          c === "suez"
+            ? `<strong>Example:</strong> closing one <strong>Bab el-Mandeb</strong> cell sends <strong>Rotterdam–Singapore</strong> around the Cape (<strong>+50%</strong> distance).`
+            : c === "panama"
+            ? `<strong>Example:</strong> closing one <strong>Panama</strong> cell sends <strong>Los Angeles–New York</strong> around Cape Horn (<strong>+160%</strong> distance).`
+            : `<strong>Example:</strong> closing one <strong>Malacca</strong> cell sends <strong>London Gateway–Yantian</strong> via <strong>Sunda</strong> (<strong>+11%</strong> distance).`;
+        return `
+          <div class="exhibit-bottom">
+            <div class="bq-eq compact" data-display="true" data-math="\\Delta_{r,g}^{\\mathrm{geo}} = \\frac{d_r^g - d_r^0}{d_r^0}, \\qquad \\frac{d_r^g}{d_r^0} = 1 + \\Delta_{r,g}^{\\mathrm{geo}}"></div>
+            <ul class="bq-list tight">
+              <li><strong>Same port pair <span data-math="r=(i,j)"></span>:</strong> removes one 100-km ocean cell <span data-math="g"></span> holding endpoints fixed (port and fleet adjustment follows in the model).</li>
               <li>${ex}</li>
             </ul>
           </div>
@@ -1684,14 +1741,37 @@
     // 2. STREAMLINED THEORY & DIAGNOSTIC (Slides 11–13 · 9:15 – 13:25 · 9 clicks)
     // =======================================================================
     {
+      key: "11/exog-base",
+      slideId: "intuition",
+      layout: "canvas-top",
+      canvas: true,
+      title: "Intuition: exogenous vs. endogenous ocean freight",
+      label: "1. Exogenous baseline",
+      start: 580,
+      end: 594,
+      print: false,
+      state: { mode: "simple_exog", stage: 2 },
+      copy: `
+        <ul class="bq-list tight" style="margin:0">
+          <li>Origin <span data-math="O"></span> ships to destination <span data-math="D"></span> via preferred chokepoint <span data-math="c"></span> or longer bypasses <span data-math="b_1,b_2"></span>; start with flat exogenous freight <span data-math="\\bar q_c"></span>.</li>
+        </ul>
+        <div class="canvas-bottom-eq">
+          <div class="bq-eq compact" data-display="true" data-math="\\tau_{OD}=\\Bigl(\\sum_{m\\in\\{c,b_1,b_2\\}}\\kappa_m^{-\\theta}\\Bigr)^{-1/\\theta} \\quad \\cdim{\\Longrightarrow\\quad \\mathrm{d}\\log\\tau_{OD} = \\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c}"></div>
+          <ul class="bq-list tight" style="margin:0">
+            <li class="bq-dim" style="margin:0"><strong>Exogenous freight (<span data-math="\\mathrm{d}q_m=0"></span>):</strong> trade cost rises only by <span data-math="\\pi_c"></span> times the physical detour; bypasses stay untouched.</li>
+          </ul>
+        </div>
+      `,
+    },
+    {
       key: "11/exog",
       slideId: "intuition",
       layout: "canvas-top",
       canvas: true,
       title: "Intuition: exogenous vs. endogenous ocean freight",
-      label: "1. Exogenous freight (dq = 0)",
-      start: 555,
-      end: 585,
+      label: "2. Exogenous detour (dq = 0)",
+      start: 594,
+      end: 610,
       print: false,
       state: { mode: "simple_exog", stage: 3 },
       copy: `
@@ -1707,14 +1787,37 @@
       `,
     },
     {
+      key: "11/endog-base",
+      slideId: "intuition",
+      layout: "canvas-top",
+      canvas: true,
+      title: "Intuition: exogenous vs. endogenous ocean freight",
+      label: "3. Fixed closed-loop fleet",
+      start: 610,
+      end: 625,
+      print: false,
+      state: { mode: "simple_endog", stage: 1 },
+      copy: `
+        <ul class="bq-list tight" style="margin:0">
+          <li>Now fix carrier fleet <span class="c-red" data-math="K"></span> on a <strong>closed round-trip loop</strong> (including return leg <span class="c-red" data-math="R"></span>) &mdash; shipping supply slopes upward.</li>
+        </ul>
+        <div class="canvas-bottom-eq">
+          <div class="bq-eq compact" data-display="true" data-math="\\cdim{\\mathrm{d}\\log q_c = \\frac{\\Delta_D - \\Delta_S}{\\varepsilon_D + \\varepsilon_S} > 0 \\quad\\Longrightarrow\\quad \\mathrm{d}\\log\\tau_{OD} = \\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c + \\sum_{m}\\pi_m\\,\\xi_m\\,\\mathrm{d}\\log q_m}"></div>
+          <ul class="bq-list tight" style="margin:0">
+            <li class="bq-dim" style="margin:0"><strong>Complementarity &amp; multiplier:</strong> tying up shared ships amplifies <span data-math="q_c"></span> and spills onto bypasses and return leg <span data-math="R"></span> (<span data-math="q_R\\uparrow"></span>).</li>
+          </ul>
+        </div>
+      `,
+    },
+    {
       key: "11/endog",
       slideId: "intuition",
       layout: "canvas-top",
       canvas: true,
       title: "Intuition: exogenous vs. endogenous ocean freight",
-      label: "2. Fixed fleet & ripples (dq > 0)",
-      start: 585,
-      end: 620,
+      label: "4. Freight jump & ripples (dq > 0)",
+      start: 625,
+      end: 645,
       state: { mode: "simple_endog", stage: 3 },
       renderCopy: (st) => `
         <div class="view-bar interactive-allow" style="margin-bottom:0">
@@ -1740,8 +1843,10 @@
       },
     },
 
-    makeV3SetupStep({ key: "12/setup-1",     label: "Setup · 1. Geography & trade",   start: 620, end: 632, print: false, stage: 1 }),
-    makeV3SetupStep({ key: "12/setup",       label: "Setup · 2. Welfare & shipping",  start: 632, end: 645, print: true,  stage: 2 }),
+    makeV3SetupStep({ key: "12/setup-1",     label: "Setup · 1. Geography",           start: 645, end: 651, print: false, stage: 1 }),
+    makeV3SetupStep({ key: "12/setup-2",     label: "Setup · 2. Demand & output",     start: 651, end: 657, print: false, stage: 2 }),
+    makeV3SetupStep({ key: "12/setup-3",     label: "Setup · 3. Welfare & mobility",  start: 657, end: 664, print: false, stage: 3 }),
+    makeV3SetupStep({ key: "12/setup",       label: "Setup · 4. Shipping link",       start: 664, end: 670, print: true,  stage: 4 }),
 
     makeV3ModelStep({ key: "12/demand",      label: "Model · 1. Cargo demand",        start: 645, end: 675, print: false, stage: 1 }),
     makeV3ModelStep({ key: "12/supply",      label: "Model · 2. Multi-stop supply",   start: 675, end: 710, print: false, stage: 2 }),
@@ -1897,13 +2002,15 @@
         </div>
       `,
     },
-    makeCounterblockadeStep({ key: "18/counterblockade", label: "Counterblockade · Sunda (~8×)", start: 1145, end: 1195, print: true, viewVal: "sunda", showBypasses: true }),
+    makeCounterblockadeStep({ key: "18/counterblockade-frontier", label: "Counterblockade · 1. Frontier",  start: 1195, end: 1218, print: false, viewVal: "frontier", showBypasses: false }),
+    makeCounterblockadeStep({ key: "18/counterblockade",          label: "Counterblockade · 2. Sunda (~8×)", start: 1218, end: 1245, print: true,  viewVal: "sunda",    showBypasses: true }),
 
     // =======================================================================
-    // CONCLUSION (Slide 19 · 19:55 – 20:45 + 9:15 Q&A = 30:00 · 2 clicks)
+    // CONCLUSION (Slide 19 · 20:45 – 21:35 + 8:25 Q&A = 30:00 · 3 clicks)
     // =======================================================================
-    makeConclusionStep({ key: "19/conclusion-1", label: "1. Geography & spillovers", start: 1195, end: 1220, print: false, stage: 2 }),
-    makeConclusionStep({ key: "19/conclusion",   label: "2. Takeaway & next",        start: 1220, end: 1245, print: true,  stage: 3 }),
+    makeConclusionStep({ key: "19/conclusion-1", label: "1. Geography & supply",    start: 1245, end: 1261, print: false, stage: 1 }),
+    makeConclusionStep({ key: "19/conclusion-2", label: "2. Spillovers & Sunda",    start: 1261, end: 1277, print: false, stage: 2 }),
+    makeConclusionStep({ key: "19/conclusion",   label: "3. Takeaway & next",       start: 1277, end: 1295, print: true,  stage: 3 }),
   ];
 
   // Expose interactive backups for streamlined v2 slides (wired into A45–A47 by appendix.js!)

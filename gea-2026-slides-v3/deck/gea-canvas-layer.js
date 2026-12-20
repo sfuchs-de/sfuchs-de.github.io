@@ -2967,6 +2967,7 @@
     const demos = rm && rm.detour_demo;
     if (!demos) return;
     const caseKey = state.demoCase || "malacca";
+    const showDetour = state.showDetour !== false;
     const d = demos[caseKey] || demos.malacca;
     if (!d) return;
 
@@ -3133,18 +3134,20 @@
       // Faint global network underlay
       drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.11 : 0.08, scale: 0.62, cam });
 
-      // Smooth baseline + dashed crimson detour
+      // Smooth baseline + optional dashed crimson detour
       const bInfo = drawScreenPolyline(baseSmooth, projectLocal, {
         color: colBase, width: 2.8, alpha: 0.94, halo: true, frac: Math.min(1, progress * 1.4),
       });
-      const detInfo = drawScreenPolyline(detourSmooth, projectLocal, {
-        color: colDetour, width: 3.1, dash: [8, 5], alpha: 0.96, halo: true, frac: Math.max(0, Math.min(1, (progress - 0.12) * 1.3)),
-      });
+      const detInfo = showDetour
+        ? drawScreenPolyline(detourSmooth, projectLocal, {
+            color: colDetour, width: 3.1, dash: [8, 5], alpha: 0.96, halo: true, frac: Math.max(0, Math.min(1, (progress - 0.12) * 1.3)),
+          })
+        : null;
 
       // Subtle animated baseline & detour ships
       if (!motionPaused && progress > 0.85) {
         const sb = sampleScreenPoly(bInfo, (time * 0.045) % 1);
-        const sd = sampleScreenPoly(detInfo, (time * 0.045 * (d.base_km / d.detour_km)) % 1);
+        const sd = showDetour ? sampleScreenPoly(detInfo, (time * 0.045 * (d.base_km / d.detour_km)) % 1) : null;
         ctx.save();
         api.resetScreen();
         if (sb) drawDirectionalShip(ctx, sb.x, sb.y, sb.ux, sb.uy, 4.0, colBase, T.strokeContrast, 0.96);
@@ -3165,16 +3168,18 @@
       ctx.restore();
 
       // Removed 100-km cell marker on corridor map
-      const [rx, ry] = projectLocal([d.removed.lon, d.removed.lat]);
-      ctx.save();
-      api.resetScreen();
-      hexPath(rx, ry, 6.2);
-      ctx.fillStyle = T.isDark ? "#f8fafc" : "#1e293b";
-      ctx.fill();
-      ctx.strokeStyle = colDetour;
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-      ctx.restore();
+      if (showDetour) {
+        const [rx, ry] = projectLocal([d.removed.lon, d.removed.lat]);
+        ctx.save();
+        api.resetScreen();
+        hexPath(rx, ry, 6.2);
+        ctx.fillStyle = T.isDark ? "#f8fafc" : "#1e293b";
+        ctx.fill();
+        ctx.strokeStyle = colDetour;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Origin & Destination port markers
       const [ox, oy] = projectLocal([d.orig.lon, d.orig.lat]);
@@ -3192,15 +3197,17 @@
       const sVia = `via ${d.via}`;
       ctx.font = `600 12.5px ${FONT}`;
       const wBase = ctx.measureText(sBase).width;
-      const wDet = ctx.measureText(sDet).width;
+      const wDet = showDetour ? ctx.measureText(sDet).width : 0;
       ctx.font = `500 11.5px ${FONT}`;
-      const wVia = ctx.measureText(sVia).width;
+      const wVia = showDetour ? ctx.measureText(sVia).width : ctx.measureText("100-km ocean hex graph").width;
 
       const pad = 12;
       const sep = 18;
       const bx = leftRect[0] + 12;
       const by = leftRect[1] + leftRect[3] - 46;
-      const bw = Math.ceil(pad + wBase + sep + wDet + sep + wVia + pad);
+      const bw = showDetour
+        ? Math.ceil(pad + wBase + sep + wDet + sep + wVia + pad)
+        : Math.ceil(pad + wBase + sep + wVia + pad);
       const bh = 34;
       api.roundedRectPath(ctx, bx, by, bw, bh, 4);
       ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.92)" : "rgba(255,255,255,0.94)";
@@ -3221,17 +3228,23 @@
       ctx.fillText("·", cxK, by + bh / 2);
       cxK += sep / 2;
       ctx.textAlign = "left";
-      ctx.fillStyle = colDetour;
-      ctx.fillText(sDet, cxK, by + bh / 2);
-      cxK += wDet + sep / 2;
-      ctx.fillStyle = T.muted;
-      ctx.textAlign = "center";
-      ctx.fillText("·", cxK, by + bh / 2);
-      cxK += sep / 2;
-      ctx.textAlign = "left";
-      ctx.font = `500 11.5px ${FONT}`;
-      ctx.fillStyle = T.muted;
-      ctx.fillText(sVia, cxK, by + bh / 2);
+      if (showDetour) {
+        ctx.fillStyle = colDetour;
+        ctx.fillText(sDet, cxK, by + bh / 2);
+        cxK += wDet + sep / 2;
+        ctx.fillStyle = T.muted;
+        ctx.textAlign = "center";
+        ctx.fillText("·", cxK, by + bh / 2);
+        cxK += sep / 2;
+        ctx.textAlign = "left";
+        ctx.font = `500 11.5px ${FONT}`;
+        ctx.fillStyle = T.muted;
+        ctx.fillText(sVia, cxK, by + bh / 2);
+      } else {
+        ctx.font = `500 11.5px ${FONT}`;
+        ctx.fillStyle = T.muted;
+        ctx.fillText("100-km ocean hex graph", cxK, by + bh / 2);
+      }
       ctx.restore();
     });
 
@@ -3318,75 +3331,89 @@
     }
     ctx.restore();
 
-    // 4. Baseline (teal-blue) & Detour (dashed crimson) paths cleanly traversing the hex mesh
+    // 4. Baseline (teal-blue) & optional Detour (dashed crimson) paths cleanly traversing the hex mesh
     drawScreenPolyline(baseSmooth, projIn, { color: colBase, width: 3.4, alpha: 0.94, halo: true });
-    drawScreenPolyline(detourSmooth, projIn, { color: colDetour, width: 3.6, dash: [9, 5], alpha: 0.98, halo: true });
+    if (showDetour) {
+      drawScreenPolyline(detourSmooth, projIn, { color: colDetour, width: 3.6, dash: [9, 5], alpha: 0.98, halo: true });
+    }
 
     // 5. Highlighted SINGLE removed 100-km ocean hex cell with crisp X & subtle pulse
     const [rmx, rmy] = projIn([d.removed.lon, d.removed.lat]);
-    if (!motionPaused) {
-      const pulse = (time * 0.45) % 1;
-      hexPath(rmx, rmy, hexRad * (1.05 + pulse * 0.85));
-      ctx.strokeStyle = colDetour;
-      ctx.globalAlpha = (1 - pulse) * 0.55;
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-    hexPath(rmx, rmy, Math.max(10, hexRad * 1.02));
-    ctx.fillStyle = T.isDark ? "#991b1b" : "#1e293b";
-    ctx.fill();
-    ctx.strokeStyle = colDetour;
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-
-    // Crisp white X inside removed hex
-    const xArm = Math.max(4.5, hexRad * 0.34);
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 2.1;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(rmx - xArm, rmy - xArm);
-    ctx.lineTo(rmx + xArm, rmy + xArm);
-    ctx.moveTo(rmx + xArm, rmy - xArm);
-    ctx.lineTo(rmx - xArm, rmy + xArm);
-    ctx.stroke();
-
-    // Clean callout pill inside inset pointing to removed cell
-    const pillLbl = `Removed cell (~100 km)`;
-    ctx.font = `600 12px ${FONT}`;
-    const ptw = ctx.measureText(pillLbl).width + 14;
-    const plx = Math.min(rightRect[0] + rightRect[2] - ptw - 10, Math.max(rightRect[0] + 10, rmx + hexRad + 12));
-    const ply = Math.max(rightRect[1] + 14, rmy - 26);
-    ctx.strokeStyle = colDetour;
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(rmx + hexRad * 0.65, rmy - hexRad * 0.45);
-    ctx.lineTo(plx, ply + 11);
-    ctx.stroke();
-    api.roundedRectPath(ctx, plx, ply, ptw, 22, 3);
-    ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.94)" : "rgba(255,255,255,0.95)";
-    ctx.fill();
-    ctx.strokeStyle = colDetour;
-    ctx.lineWidth = 1.1;
-    ctx.stroke();
-    ctx.fillStyle = colDetour;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(pillLbl, plx + ptw / 2, ply + 11);
-
-    // Label bypass strait inside inset (for Malacca -> Sunda Strait)
-    if (caseKey === "malacca") {
-      const [sx, sy] = projIn([105.7, -6.0]);
-      ctx.font = `600 12px ${FONT}`;
-      const sw = ctx.measureText("Sunda Strait bypass").width + 12;
-      api.roundedRectPath(ctx, sx - sw - 12, sy - 10, sw, 20, 3);
-      ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.90)" : "rgba(255,255,255,0.92)";
+    if (showDetour) {
+      if (!motionPaused) {
+        const pulse = (time * 0.45) % 1;
+        hexPath(rmx, rmy, hexRad * (1.05 + pulse * 0.85));
+        ctx.strokeStyle = colDetour;
+        ctx.globalAlpha = (1 - pulse) * 0.55;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      hexPath(rmx, rmy, Math.max(10, hexRad * 1.02));
+      ctx.fillStyle = T.isDark ? "#991b1b" : "#1e293b";
       ctx.fill();
+      ctx.strokeStyle = colDetour;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Crisp white X inside removed hex
+      const xArm = Math.max(4.5, hexRad * 0.34);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.1;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(rmx - xArm, rmy - xArm);
+      ctx.lineTo(rmx + xArm, rmy + xArm);
+      ctx.moveTo(rmx + xArm, rmy - xArm);
+      ctx.lineTo(rmx - xArm, rmy + xArm);
+      ctx.stroke();
+
+      // Clean callout pill inside inset pointing to removed cell
+      const pillLbl = `Removed cell (~100 km)`;
+      ctx.font = `600 12px ${FONT}`;
+      const ptw = ctx.measureText(pillLbl).width + 14;
+      const plx = Math.min(rightRect[0] + rightRect[2] - ptw - 10, Math.max(rightRect[0] + 10, rmx + hexRad + 12));
+      const ply = Math.max(rightRect[1] + 14, rmy - 26);
+      ctx.strokeStyle = colDetour;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(rmx + hexRad * 0.65, rmy - hexRad * 0.45);
+      ctx.lineTo(plx, ply + 11);
+      ctx.stroke();
+      api.roundedRectPath(ctx, plx, ply, ptw, 22, 3);
+      ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.94)" : "rgba(255,255,255,0.95)";
+      ctx.fill();
+      ctx.strokeStyle = colDetour;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
       ctx.fillStyle = colDetour;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("Sunda Strait bypass", sx - sw / 2 - 12, sy);
+      ctx.fillText(pillLbl, plx + ptw / 2, ply + 11);
+
+      // Label bypass strait inside inset (for Malacca -> Sunda Strait)
+      if (caseKey === "malacca") {
+        const [sx, sy] = projIn([105.7, -6.0]);
+        ctx.font = `600 12px ${FONT}`;
+        const sw = ctx.measureText("Sunda Strait bypass").width + 12;
+        api.roundedRectPath(ctx, sx - sw - 12, sy - 10, sw, 20, 3);
+        ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.90)" : "rgba(255,255,255,0.92)";
+        ctx.fill();
+        ctx.fillStyle = colDetour;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("Sunda Strait bypass", sx - sw / 2 - 12, sy);
+      }
+    } else {
+      // Subtle highlight of target cell g before removal
+      hexPath(rmx, rmy, Math.max(10, hexRad * 1.02));
+      ctx.fillStyle = T.isDark ? "rgba(56,189,248,0.22)" : "rgba(13,107,128,0.16)";
+      ctx.fill();
+      ctx.strokeStyle = colBase;
+      ctx.lineWidth = 2.0;
+      ctx.setLineDash([4, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
     }
 
     ctx.restore(); // end clip rightRect
