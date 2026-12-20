@@ -494,11 +494,13 @@
           </div>
         `).join("");
         return `
-          <ul class="bq-list split-scale">
-            <li>Overlay <em>MSC Irina</em> onto coastal <strong>EEZs</strong> (Spain's view; high seas unshaded).</li>
-            <li><strong>79%</strong> sails inside foreign EEZs<span class="${isBlocs ? "" : "bq-dim"}">; <strong>65%</strong> crosses an opposing UN bloc (Bailey et al., 2017)</span>.</li>
+          <ul class="bq-list split-scale compact">
+            <li><strong>Coastal jurisdictions:</strong> overlay <em>MSC Irina</em>&rsquo;s scheduled loop onto <strong>Exclusive Economic Zones (EEZs)</strong> from Spain&rsquo;s perspective (high seas unshaded).</li>
+            <li><strong>Foreign-water reliance:</strong> <strong>79%</strong> of the voyage sails inside <strong>foreign EEZs</strong> (only <strong>10%</strong> own waters and <strong>11%</strong> open high seas).</li>
+            <li class="${isBlocs ? "" : "bq-dim"}"><strong>Political alignment:</strong> partition coastal states into two <strong>UN voting blocs</strong> (Bailey, Strezhnev &amp; Voeten, 2017).</li>
+            <li class="${isBlocs ? "" : "bq-dim"}"><strong>Rival-bloc transit:</strong> <strong>65%</strong> crosses <strong>opposing-bloc waters</strong> across the Red Sea, South Asia, Malacca, and the South China Sea.</li>
           </ul>
-          <div class="tufte-panel">
+          <div class="tufte-panel compact">
             <div class="tufte-panel-title">${isBlocs ? "MSC Irina route share by UN voting bloc" : "MSC Irina route share by coastal waters"}</div>
             ${barsHtml}
           </div>
@@ -1539,15 +1541,16 @@
         const rhoPct = stInfo.mean_rho_pct != null ? stInfo.mean_rho_pct : lpToPct(stInfo.mean_rho_lp);
         const unCls = stInfo.unexposed_q_lp >= 65 ? "c-red" : stInfo.unexposed_q_lp >= 10 ? "c-amber" : "c-teal";
         return `
-          <ul class="bq-list split-scale" style="margin-bottom:6px">
+          <ul class="bq-list split-scale compact" style="margin-bottom:6px">
             <li>${blurb}</li>
           </ul>
-          <div class="tufte-panel">
+          <div class="tufte-panel compact">
             <div class="tufte-panel-title">${sObj.name}: ${mm.title}</div>
             ${barsHtml}
           </div>
-          <ul class="bq-list split-scale" style="margin-top:16px">
+          <ul class="bq-list split-scale compact" style="margin-top:14px">
             <li><strong>Spread:</strong> shocked routes <strong class="c-red">${fmtPct(dirPct)}</strong>, unexposed oceans <strong class="${unCls}">${fmtPct(unPct)}</strong>, fleet rental <span class="c-blue" data-math="\\Delta\\rho_h"></span> <strong class="c-blue">${fmtPct(rhoPct)}</strong>.</li>
+            <li><strong>Takeaway:</strong> indivisible fleets turn localized chokepoint detours into <strong>synchronized global freight hikes</strong>.</li>
           </ul>
         `;
       },
@@ -1865,9 +1868,11 @@
           }
         }
         return `
-          <ul class="bq-list split-scale">
-            <li><strong>Liner schedules:</strong> <strong>1,606 services</strong>, <strong>5,246 ships</strong>, and <strong>768 ports</strong> paired with <strong>$5.8T</strong> in <strong>BACI 2023</strong> container trade.</li>
-            <li><strong>Weekly closed loops:</strong> <strong>83%</strong> sail weekly (mean <strong>6.4 stops</strong>); <strong>Shanghai</strong> &amp; <strong>Singapore</strong> connect over half of global slots.</li>
+          <ul class="bq-list split-scale compact">
+            <li><strong>Ship schedules:</strong> <strong>1,606 liner services</strong>, <strong>5,246 active ships</strong>, and <strong>768 ports</strong> across global trade lanes.</li>
+            <li><strong>Trade data (BACI 2023):</strong> <strong>$5.8T</strong> in bilateral container flows matched to the port network.</li>
+            <li><strong>Multi-stop rotations:</strong> <strong>83%</strong> sail weekly on closed loops (mean <strong>6.4 stops</strong>; <strong>87%</strong> multi-stop).</li>
+            <li><strong>Hub reach:</strong> <strong>Shanghai (66%)</strong> &amp; <strong>Singapore (59%)</strong> connect over half of global container slots.</li>
           </ul>
           ${histHtml}
         `;
@@ -1893,8 +1898,10 @@
       legend: `<span class="legend-item"><i class="legend-line" style="background:#0091ad;height:3.5px"></i>MSC Irina / MD5 loop</span><span class="legend-item"><i class="legend-swatch" style="background:#0f766e;border-radius:50%"></i>Numbered port call</span><span class="legend-item"><i class="legend-line" style="background:#94a3b8;opacity:.5"></i>Other liner services</span>`,
       copy: `
         <ul class="bq-list split-scale">
-          <li><strong><em>MSC Irina</em> (MD5/Jade):</strong> <strong>13-leg closed loop</strong>, <strong>17 ships</strong>, ~2-month round trip.</li>
-          <li>Aggregating all <strong>1,606 loops</strong> builds the directed global port-to-port network.</li>
+          <li><strong><em>MSC Irina</em> (MD5/Jade):</strong> links <strong>East Asia</strong> (Qingdao, Shanghai, Ningbo, Yantian), <strong>Singapore</strong>, <strong>Suez</strong>, and <strong>Mediterranean</strong> hubs.</li>
+          <li><strong>Fleet commitment:</strong> <strong>13-leg closed rotation</strong> requiring <strong>17 ships</strong> on a <strong>~2-month round trip</strong> to keep weekly calls.</li>
+          <li><strong>Cross-leg complementarity:</strong> delaying one strait ties up the entire <strong>17-ship loop</strong> and tightens slots at every other port.</li>
+          <li><strong>Global ocean graph:</strong> aggregating all <strong>1,606 loops</strong> builds our directed port-to-port shipping network.</li>
         </ul>
       `,
     },
@@ -2424,6 +2431,7 @@
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
+            <li><strong>Out-of-sample test:</strong> feed only carriers&rsquo; observed <strong>82% Suez withdrawal</strong>; vessel redeployment is untargeted.</li>
             <li><strong>Observed AIS shifts:</strong> Suez transits collapse while Cape of Good Hope capacity surges by <strong>83%</strong> of pre-crisis Suez volume.</li>
           </ul>
         </div>
@@ -2447,6 +2455,7 @@
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
+            <li><strong>Out-of-sample test:</strong> feed only carriers&rsquo; observed <strong>82% Suez withdrawal</strong>; vessel redeployment is untargeted.</li>
             <li><strong>Cape redeployment matches:</strong> Cape capacity rises <strong>83%</strong> in AIS data vs. <strong>93%</strong> in the untargeted multi-stop model.</li>
           </ul>
         </div>
