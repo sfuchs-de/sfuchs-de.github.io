@@ -171,6 +171,23 @@
       W[2 * i + 1] = p[1];
     }
 
+    // Pre-project water-consistent multi-point waypoints for coastal & canal edges
+    const EW_raw = rm.EW || {};
+    const EW = {};
+    const ewKeys = Object.keys(EW_raw);
+    for (let k = 0; k < ewKeys.length; k++) {
+      const key = ewKeys[k];
+      const arr = EW_raw[key];
+      if (!arr || arr.length < 4) continue;
+      const proj = new Float32Array(arr.length);
+      for (let j = 0; j < arr.length; j += 2) {
+        const p = api.worldProject([arr[j], arr[j + 1]]);
+        proj[j] = p[0];
+        proj[j + 1] = p[1];
+      }
+      EW[key] = proj;
+    }
+
     const E = rm.E;
     const slotBuckets = [[], [], [], [], [], []];
     const valBuckets = [[], [], [], [], [], []];
@@ -351,6 +368,7 @@
 
     netCache = {
       W,
+      EW,
       E,
       slotBuckets,
       valBuckets,
@@ -846,6 +864,7 @@
   function strokeEdgeBucketWithCam(ctx, dpr, cam, cache, indices, color, pxWidth, alpha, dashPx = null) {
     if (!indices || !indices.length) return;
     const W = cache.W;
+    const EW = cache.EW;
     const E = cache.E;
     ctx.save();
     ctx.setTransform(cam.k * dpr, 0, 0, cam.k * dpr, cam.x * dpr, cam.y * dpr);
@@ -859,11 +878,20 @@
     }
     ctx.beginPath();
     for (let i = 0; i < indices.length; i++) {
-      const e = E[indices[i]];
-      const u2 = e[0] * 2;
-      const v2 = e[1] * 2;
-      ctx.moveTo(W[u2], W[u2 + 1]);
-      ctx.lineTo(W[v2], W[v2 + 1]);
+      const edgeIdx = indices[i];
+      const wp = EW && EW[edgeIdx];
+      if (wp && wp.length >= 4) {
+        ctx.moveTo(wp[0], wp[1]);
+        for (let j = 2; j < wp.length; j += 2) {
+          ctx.lineTo(wp[j], wp[j + 1]);
+        }
+      } else {
+        const e = E[edgeIdx];
+        const u2 = e[0] * 2;
+        const v2 = e[1] * 2;
+        ctx.moveTo(W[u2], W[u2 + 1]);
+        ctx.lineTo(W[v2], W[v2 + 1]);
+      }
     }
     ctx.stroke();
     ctx.restore();
@@ -896,19 +924,16 @@
 
   function drawSegmentedPolyline(api, segs, opts) {
     if (!segs || !segs.length) return;
-    const useGentle = opts && opts.gentleSmooth;
+    // Preserve every water-aligned vertex (never skip coastal waypoints via stride subsampling)
     segs.forEach((pts) => {
-      const p = useGentle ? gentleSmoothPts(pts, opts.stride || 2) : pts;
-      api.drawPolyline(p, opts);
+      api.drawPolyline(pts, opts);
     });
   }
 
   function drawSegmentedPulses(api, segs, opts) {
     if (!segs || !segs.length) return;
-    const useGentle = opts && opts.gentleSmooth;
     segs.forEach((pts) => {
-      const p = useGentle ? gentleSmoothPts(pts, opts.stride || 2) : pts;
-      api.drawFlowPulses(p, opts);
+      api.drawFlowPulses(pts, opts);
     });
   }
 
@@ -2372,6 +2397,25 @@
     const tierForPct = (p) =>
       p < 18 ? 0 : p < 34 ? 1 : p < 48 ? 2 : p < 62 ? 3 : p < 74 ? 4 : p < 83 ? 5 : p < 90 ? 6 : p < 95 ? 7 : 8;
 
+    const EW_raw_rob = rm.EW || {};
+    const addRobEdge = (pth, edgeIdx, x1, y1, x2, y2) => {
+      const wp = EW_raw_rob[edgeIdx];
+      if (wp && wp.length >= 4) {
+        const [rx0, ry0] = robProject(wp[0], wp[1]);
+        pth.moveTo(rx0, ry0);
+        let px = rx0;
+        for (let j = 2; j < wp.length; j += 2) {
+          const [rx, ry] = robProject(wp[j], wp[j + 1]);
+          if (Math.abs(rx - px) > 2.2) pth.moveTo(rx, ry);
+          else pth.lineTo(rx, ry);
+          px = rx;
+        }
+      } else {
+        pth.moveTo(x1, y1);
+        pth.lineTo(x2, y2);
+      }
+    };
+
     for (let idx = 0; idx < E.length; idx++) {
       const e = E[idx];
       const u2 = e[0] * 2;
@@ -2380,19 +2424,16 @@
       if (Math.abs(x2 - x1) > 2.2) continue;
 
       if (e[2] >= 1.5) {
-        baseNet.moveTo(x1, y1);
-        baseNet.lineTo(x2, y2);
+        addRobEdge(baseNet, idx, x1, y1, x2, y2);
       }
 
       const hMaskRob = e[13] || 0;
       if (hMaskRob) {
         for (let h = 0; h < nHubsRob; h++) {
           if (hMaskRob & (1 << (h + nHubsRob))) {
-            hubDirectPaths[h].moveTo(x1, y1);
-            hubDirectPaths[h].lineTo(x2, y2);
+            addRobEdge(hubDirectPaths[h], idx, x1, y1, x2, y2);
           } else if (hMaskRob & (1 << h)) {
-            hubReachPaths[h].moveTo(x1, y1);
-            hubReachPaths[h].lineTo(x2, y2);
+            addRobEdge(hubReachPaths[h], idx, x1, y1, x2, y2);
           }
         }
       }
@@ -2407,8 +2448,7 @@
         const pct = pVals[c][1];
         if (pct < 5) continue;
         const pth = expPaths[pVals[c][0]][tierForPct(pct)];
-        pth.moveTo(x1, y1);
-        pth.lineTo(x2, y2);
+        addRobEdge(pth, idx, x1, y1, x2, y2);
       }
 
       const rCls = e[14] != null ? e[14] : 3;
@@ -2416,12 +2456,10 @@
       if (combP >= 6) {
         const wt = combP < 48 ? 0 : combP < 80 ? 1 : 2;
         const rp = ratioPaths[Math.max(0, Math.min(6, rCls))][wt];
-        rp.moveTo(x1, y1);
-        rp.lineTo(x2, y2);
+        addRobEdge(rp, idx, x1, y1, x2, y2);
         if (combP >= 90 && (rCls <= 1 || rCls >= 5)) {
           const gp = ratioGlow[rCls];
-          gp.moveTo(x1, y1);
-          gp.lineTo(x2, y2);
+          addRobEdge(gp, idx, x1, y1, x2, y2);
         }
       }
     }
@@ -3412,8 +3450,8 @@
     ctx.fillText(`(b) Zoom: ${d.inset_title} (100-km ocean hexes)`, rightRect[0] + rightRect[2] / 2, PANEL_TITLE_Y);
     ctx.restore();
 
-    const baseSmooth = gentleSmoothPts(d.base_pts, 2);
-    const detourSmooth = gentleSmoothPts(d.detour_pts, 2);
+    const baseSmooth = d.base_pts;
+    const detourSmooth = d.detour_pts;
 
     // -----------------------------------------------------------------------
     // PANEL (a): Full Corridor Map
@@ -3836,6 +3874,23 @@
           });
         });
         ctx.restore();
+
+        // Semi-opaque 50m coastline mask so thick strokes slice crisply at shorelines while keeping Suez visible
+        ctx.save();
+        ctx.setTransform(cam.k * dpr, 0, 0, cam.k * dpr, cam.x * dpr, cam.y * dpr);
+        ctx.lineJoin = "round";
+        ctx.globalAlpha = T.isDark ? 0.80 : 0.82;
+        ctx.fillStyle = T.land;
+        for (const c of api.landCache) {
+          for (const p of c.paths) ctx.fill(p);
+        }
+        ctx.globalAlpha = 1.0;
+        ctx.strokeStyle = T.coast;
+        ctx.lineWidth = 0.72 / cam.k;
+        for (const c of api.landCache) {
+          for (const p of c.paths) ctx.stroke(p);
+        }
+        ctx.restore();
       }, { dim });
 
       if (!dim) {
@@ -4073,6 +4128,40 @@
     const underLand =
       mapMode === "irina_eez_live"
         ? (uCtx, uCam) => drawEezUnderlyingAreas(uCtx, uCam, cache, T, (state.eezView || "own_foreign") === "blocs")
+        : mapMode === "taiwan_blockade" &&
+          (state.twView || ((state.twStage != null ? Number(state.twStage) : 2) < 2 ? "zones" : "reroute")) !== "zones" &&
+          window.TAIWAN_BLOCKADE_DATA
+        ? (uCtx, uCam) => {
+            const tw = window.TAIWAN_BLOCKADE_DATA;
+            const bnd = tw.bound_bn || 200;
+            const tealCol = T.isDark ? "#2dd4bf" : "#007a72";
+            const redCol = T.isDark ? "#f87171" : "#b22c2c";
+            uCtx.save();
+            uCtx.strokeStyle = T.isDark ? "rgba(148,163,184,0.22)" : "rgba(148,163,184,0.42)";
+            uCtx.lineWidth = 0.7 / uCam.k;
+            uCtx.beginPath();
+            (tw.arcs_faint || []).forEach((a) => {
+              const p1 = api.worldProject([a[0], a[1]]), p2 = api.worldProject([a[2], a[3]]);
+              uCtx.moveTo(p1[0], p1[1]);
+              uCtx.lineTo(p2[0], p2[1]);
+            });
+            uCtx.stroke();
+
+            uCtx.lineCap = "round";
+            (tw.arcs_shown || []).forEach((a) => {
+              const val = a[4];
+              const p1 = api.worldProject([a[0], a[1]]), p2 = api.worldProject([a[2], a[3]]);
+              const w = 0.65 + 4.1 * Math.sqrt(Math.min(Math.abs(val) / bnd, 1.0));
+              uCtx.strokeStyle = val >= 0 ? tealCol : redCol;
+              uCtx.globalAlpha = val >= 0 ? 0.92 : 0.86;
+              uCtx.lineWidth = w / uCam.k;
+              uCtx.beginPath();
+              uCtx.moveTo(p1[0], p1[1]);
+              uCtx.lineTo(p2[0], p2[1]);
+              uCtx.stroke();
+            });
+            uCtx.restore();
+          }
         : null;
 
     const isHubGrid =
@@ -5389,37 +5478,9 @@
             });
           });
 
-          // 2. Faint background equilibrium arcs
-          ctx.save();
-          api.resetScreen();
-          ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.22)" : "rgba(148,163,184,0.42)";
-          ctx.lineWidth = 0.7;
-          ctx.beginPath();
-          (twData.arcs_faint || []).forEach((a) => {
-            const p1 = api.project([a[0], a[1]]), p2 = api.project([a[2], a[3]]);
-            ctx.moveTo(p1[0], p1[1]);
-            ctx.lineTo(p2[0], p2[1]);
-          });
-          ctx.stroke();
-
-          // 3. Major certified equilibrium cargo adjustment arcs (crimson = falls, teal = rises / diverts east of PH)
-          const bnd = twData.bound_bn || 200;
+          // 2–3. Certified equilibrium cargo adjustment arcs already rendered cleanly under 50m land polygons above
           const tealCol = T.isDark ? "#2dd4bf" : "#007a72";
           const redCol = T.isDark ? "#f87171" : "#b22c2c";
-          ctx.lineCap = "round";
-          (twData.arcs_shown || []).forEach((a) => {
-            const val = a[4];
-            const p1 = api.project([a[0], a[1]]), p2 = api.project([a[2], a[3]]);
-            const w = 0.65 + 4.1 * Math.sqrt(Math.min(Math.abs(val) / bnd, 1.0));
-            ctx.strokeStyle = val >= 0 ? tealCol : redCol;
-            ctx.globalAlpha = val >= 0 ? 0.92 : 0.86;
-            ctx.lineWidth = w;
-            ctx.beginPath();
-            ctx.moveTo(p1[0], p1[1]);
-            ctx.lineTo(p2[0], p2[1]);
-            ctx.stroke();
-          });
-          ctx.restore();
 
           // 4. Subtle animated vessel pulses along real eastern-Philippines rerouting corridors
           if (!motionPaused && twData.pulse_paths && twData.pulse_paths.length) {
