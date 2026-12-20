@@ -175,9 +175,9 @@
             </ul>
           </li>
           <li class="${stage < 2 ? "bq-dim" : ""}">
-            Model <span class="c-blue">endogenous disaggregated freight markets</span> and <span class="c-red">rotations</span> in spatial GE.
+            Build a quantitative model of <span class="c-red">containerized shipping</span> and <span class="c-blue">GE trade</span>.
             <ul class="bq-sub">
-              <li><strong>Indivisible fleets</strong> on loops create <strong>complementarity</strong>, empty backhauls, and ripples.</li>
+              <li><strong>Disaggregated freight markets:</strong> <strong>indivisible fleets</strong> on <strong>rotations</strong> create <strong>complementarity</strong> &amp; backhauls.</li>
               <li>Recursive gravity solves in <strong>exact hat algebra</strong> from schedules.</li>
             </ul>
           </li>
