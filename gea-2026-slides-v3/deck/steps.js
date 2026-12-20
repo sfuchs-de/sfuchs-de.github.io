@@ -460,8 +460,8 @@
         state: { detourFocus: d.key },
         mapHeading: `<span class="map-kicker">${d.label}</span>`,
       })),
-      renderCopy: (st) => {
-        const isFocus = (st.detourFocus || focus) !== "global_risk";
+      renderCopy: (st, opts) => {
+        const isFocus = (opts && opts.isPrint) || (st.detourFocus || focus) !== "global_risk";
         return `
           <div class="exhibit-bottom">
             <ul class="bq-list tight">
@@ -1472,7 +1472,7 @@
       label: "1. Global liner network",
       start: 285,
       end: 300,
-      print: false,
+      print: true,
       resetInteractive: { hubFocus: "grid", rotIdx: 0, portFocus: null },
       viewsLabel: "Layer:",
       state: { mode: "global_network" },
@@ -1481,7 +1481,7 @@
           id: "slots",
           label: "TEU slots",
           state: { netView: "slots" },
-          mapHeading: `<span class="map-kicker">Global containership network &middot; 1,606 scheduled liner services</span><span class="map-meta">Dot density &prop; TEU slots &middot; click any port</span>`,
+          mapHeading: `<span class="map-kicker">Global liner network &middot; 1,606 scheduled services</span><span class="map-meta">Dot density &prop; TEU slots &middot; click port</span>`,
           legend: `<span class="legend-item"><i class="legend-swatch" style="background:#157a4c;border-radius:50%"></i>Ports</span><span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>Ships (&prop; TEU slots)</span><span class="legend-item"><i class="legend-line" style="background:#64748b;opacity:.45"></i>Feeder</span><span class="legend-item"><i class="legend-line" style="background:#3b42c4"></i>Regional</span><span class="legend-item"><i class="legend-line" style="background:#1e1f85;height:4px"></i>Trunk</span>`,
         },
         {
@@ -1675,7 +1675,7 @@
           label: "Global slots",
           backup: true,
           state: { mode: "global_network", netView: "slots" },
-          mapHeading: `<span class="map-kicker">Global containership network &middot; 1,606 scheduled liner services</span><span class="map-meta">Dot density &prop; TEU slots &middot; click any port</span>`,
+          mapHeading: `<span class="map-kicker">Global liner network &middot; 1,606 scheduled services</span><span class="map-meta">Dot density &prop; TEU slots &middot; click port</span>`,
           legend: `<span class="legend-item"><i class="legend-swatch" style="background:#157a4c;border-radius:50%"></i>Ports</span><span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>Ships (&prop; TEU slots)</span><span class="legend-item"><i class="legend-line" style="background:#64748b;opacity:.45"></i>Feeder</span><span class="legend-item"><i class="legend-line" style="background:#3b42c4"></i>Regional</span><span class="legend-item"><i class="legend-line" style="background:#1e1f85;height:4px"></i>Trunk</span>`,
         },
         {

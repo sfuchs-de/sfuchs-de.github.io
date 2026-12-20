@@ -137,12 +137,26 @@
   top: 90px;
   left: 56px;
   right: 56px;
-  bottom: 46px;
+  bottom: 34px;
 }
 
 .bq-stage[data-layout="exhibit"] .exhibit-bottom {
   margin-top: auto;
-  padding-top: 6px;
+  padding-top: 2px;
+}
+
+.bq-stage[data-layout="exhibit"] .exhibit-bottom .bq-eq.compact {
+  font-size: 23px;
+  margin: 2px 0 6px;
+}
+
+.bq-stage[data-layout="exhibit"] .exhibit-bottom .bq-list.tight > li {
+  margin-bottom: 5px;
+  line-height: 1.28;
+}
+
+.bq-stage[data-layout="exhibit"] .exhibit-bottom .bq-list.tight > li:last-child {
+  margin-bottom: 0;
 }
 
 /* Split layout: unified 56px left & right rails + generous right map canvas */
