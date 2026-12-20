@@ -132,13 +132,13 @@
     }
     const top = rows.slice(0, 20);
 
-    const rect = [56, 132, 1488, 578];
-    const plotX = rect[0] + 158;
-    const plotY = rect[1] + 34;
+    const rect = [170, 158, 1260, 494];
+    const plotX = rect[0] + 152;
+    const plotY = rect[1] + 36;
     const plotW = rect[2] - 252;
-    const plotH = rect[3] - 78;
+    const plotH = rect[3] - 74;
     const rowH = plotH / top.length;
-    const barH = Math.min(20, rowH * 0.70);
+    const barH = Math.min(15, rowH * 0.68);
 
     const cOwn = T.isDark ? "#94a3b8" : "#848f9a";
     const cForeign = T.orange;
@@ -241,10 +241,10 @@
     // Global 73-country median summary callout on top-right
     const medText =
       stage === 1
-        ? `73-country median (EEZ share):  Foreign waters = ${ch.median_foreign_pct.toFixed(1)}%`
-        : `73-country medians (EEZ share):  Foreign = ${ch.median_foreign_pct.toFixed(1)}%   ·   Opposing UN bloc = ${ch.median_rival_pct.toFixed(1)}%`;
+        ? `73-country median:  Foreign waters = ${ch.median_foreign_pct.toFixed(1)}%`
+        : `73-country medians:  Foreign = ${ch.median_foreign_pct.toFixed(1)}%  ·  Opposing bloc = ${ch.median_rival_pct.toFixed(1)}%`;
     ctx.fillStyle = T.blue;
-    ctx.font = `600 15px ${FONT}`;
+    ctx.font = `600 14px ${FONT}`;
     ctx.textAlign = "right";
     ctx.textBaseline = "bottom";
     ctx.fillText(medText, plotX + plotW, plotY - 12);
@@ -264,10 +264,10 @@
             { label: "Foreign · opposing UN bloc", color: cRival },
             { label: "High seas", color: cHigh },
           ],
-      plotX + (stage === 1 ? 215 : 275),
-      plotY - 19,
+      plotX + (stage === 1 ? 195 : 262),
+      plotY - 18,
       T,
-      13.5
+      13
     );
 
     ctx.restore();
