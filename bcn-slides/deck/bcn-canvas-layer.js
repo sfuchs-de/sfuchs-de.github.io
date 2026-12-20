@@ -28,6 +28,37 @@
     return a + (b - a) * clamp(t, 0, 1);
   }
 
+  function fmtSignedNum(v, dec = 2, showPlus = false) {
+    const absStr = Math.abs(v).toFixed(dec);
+    if (v < -1e-9) return `−${absStr}`;
+    if (showPlus && v > 1e-9) return `+${absStr}`;
+    return absStr;
+  }
+
+  function drawHaloLabel(ctx, text, x, y, opts, T) {
+    const size = opts.size || 14;
+    const weight = opts.weight || "600";
+    const color = opts.color || T.ink;
+    const align = opts.align || "left";
+    const baseline = opts.baseline || "middle";
+    const dx = opts.dx || 0;
+    const dy = opts.dy || 0;
+    const px = x + dx;
+    const py = y + dy;
+    ctx.save();
+    ctx.font = `${weight} ${size}px ${opts.font || FONT}`;
+    ctx.textAlign = align;
+    ctx.textBaseline = baseline;
+    ctx.lineJoin = "round";
+    ctx.miterLimit = 2;
+    ctx.strokeStyle = T.bg;
+    ctx.lineWidth = opts.haloWidth || 4.6;
+    ctx.strokeText(text, px, py);
+    ctx.fillStyle = color;
+    ctx.fillText(text, px, py);
+    ctx.restore();
+  }
+
   function lerpRgb(c1, c2, t) {
     const u = clamp(t, 0, 1);
     const r = Math.round(c1[0] + (c2[0] - c1[0]) * u);
@@ -771,20 +802,23 @@
       let cx = x;
       if (opts.align === "right") cx = x - total;
       else if (opts.align === "center") cx = x - total * 0.5;
-      ctx.fillStyle = col;
       ctx.textAlign = "left";
       ctx.textBaseline = "alphabetic";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = T.bg;
+      ctx.lineWidth = 4.2;
+      ctx.fillStyle = col;
       ctx.font = `${italic}${wt} ${sz}px ${FONT}`;
-      ctx.fillText(base, cx, y); cx += wBase;
+      ctx.strokeText(base, cx, y); ctx.fillText(base, cx, y); cx += wBase;
       ctx.font = `${italic}${wt} ${subSz}px ${FONT}`;
-      ctx.fillText(sub, cx, y + 4.5); cx += wSub;
+      ctx.strokeText(sub, cx, y + 4.5); ctx.fillText(sub, cx, y + 4.5); cx += wSub;
       if (suffix) {
         ctx.font = `${italic}${wt} ${sz}px ${FONT}`;
-        ctx.fillText(suffix, cx + 1, y); cx += wSuf + 1;
+        ctx.strokeText(suffix, cx + 1, y); ctx.fillText(suffix, cx + 1, y); cx += wSuf + 1;
       }
       if (sub2) {
         ctx.font = `${wt} ${subSz}px ${FONT}`;
-        ctx.fillText(sub2, cx, y + 4.5);
+        ctx.strokeText(sub2, cx, y + 4.5); ctx.fillText(sub2, cx, y + 4.5);
       }
       ctx.restore();
     };
@@ -992,8 +1026,8 @@
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.restore();
-      drawSubTag("E", P.subChar + "0", xPiv + (isGain ? 12 : -12), yPiv + (isGain ? -10 : 22), {
-        align: isGain ? "left" : "right",
+      drawSubTag("E", P.subChar + "0", xPiv - 12, yPiv + (isGain ? 21 : 22), {
+        align: "right",
         size: 17.5,
         weight: "700",
         color: T.red,
@@ -3471,11 +3505,11 @@
 
     // Collision-free direct label placement calibrated per area & panel
     const lblPlacement = {
-      "El Barri Gòtic":     { dx: -10, dy: -8,  align: "right" },
-      "La Barceloneta":     { dx: 8,   dy: 20,  align: "left" },
-      "La Sagrada Família": { dx: -10, dy: 20,  align: "right" },
-      "Nou Barris":         { dx: 10,  dy: -16, align: "left" },
-      "Sant Andreu":        { dx: 10,  dy: 17,  align: "left" },
+      "El Barri Gòtic":     { dx: -10, dy: -10, align: "right" },
+      "La Barceloneta":     { dx: 10,  dy: 20,  align: "left" },
+      "La Sagrada Família": { dx: -2,  dy: 46,  align: "center", leader: true },
+      "Nou Barris":         { dx: 14,  dy: 22,  align: "left",   leader: true },
+      "Sant Andreu":        { dx: 14,  dy: -50, align: "left",   leader: true },
     };
 
     panels.forEach((P, pi) => {
@@ -3486,7 +3520,15 @@
         xLabel: "Survey share wanting less local tourism (%)",
         yLabel: "Log points (July vs. Jan 2018)",
         xTicks: [0, 15, 30, 45, 60],
-        yTicks: P.yRange[0] < -3 ? [-4, -2, 0, 2, 4] : [0, 4, 8, 12],
+        yTicks: P.yRange[0] < -3
+          ? [
+              { v: -4, label: "−4" },
+              { v: -2, label: "−2" },
+              { v: 0,  label: "0" },
+              { v: 2,  label: "2" },
+              { v: 4,  label: "4" },
+            ]
+          : [0, 4, 8, 12],
         pad: { left: 70, right: 20, top: 14, bottom: 52 },
       });
 
@@ -3534,11 +3576,36 @@
 
         if (lblPlacement[r.name]) {
           const cfg = lblPlacement[r.name];
-          const dyAdj = (pi === 1 && r.name === "La Barceloneta") ? -16 : cfg.dy;
-          api.drawScreenLabel(r.name, [px, py], {
-            dx: cfg.dx, dy: dyAdj, align: cfg.align,
-            size: 14, weight: "600", color: T.ink,
-          });
+          let dxAdj = cfg.dx;
+          let dyAdj = cfg.dy;
+          let alignAdj = cfg.align;
+          const isNegSlope = (view === "welfare_flip" && pi === 1) || (view === "naive_compare" && pi === 1);
+          if (isNegSlope && r.name === "La Sagrada Família") {
+            dyAdj = -34;
+          } else if (isNegSlope && r.name === "Sant Andreu") {
+            dyAdj = -24;
+          } else if (view === "costs" || !view) {
+            if (pi === 1 && r.name === "La Sagrada Família") dyAdj = 52;
+            if (pi === 1 && r.name === "Sant Andreu") dyAdj = -54;
+          }
+          if (cfg.leader) {
+            ctx.save();
+            ctx.strokeStyle = T.muted;
+            ctx.globalAlpha = 0.65;
+            ctx.lineWidth = 1.1;
+            const lxEnd = px + dxAdj + (alignAdj === "left" ? -3 : alignAdj === "right" ? 3 : 0);
+            const lyEnd = py + dyAdj + (dyAdj > 0 ? -9 : 9);
+            const ang = Math.atan2(lyEnd - py, lxEnd - px);
+            ctx.beginPath();
+            ctx.moveTo(px + Math.cos(ang) * 7.5, py + Math.sin(ang) * 7.5);
+            ctx.lineTo(lxEnd, lyEnd);
+            ctx.stroke();
+            ctx.restore();
+          }
+          drawHaloLabel(ctx, r.name, px, py, {
+            dx: dxAdj, dy: dyAdj, align: alignAdj,
+            size: 14, weight: "600", color: T.ink, haloWidth: 4.8,
+          }, T);
         }
 
         api.addHitScreenCircle(
@@ -3785,7 +3852,7 @@
         xLabel: "Welfare error without noise (log points)",
         xRange: [-0.108, 0.046],
         ticks: [-0.10, -0.08, -0.06, -0.04, -0.02, 0.00, 0.02, 0.04],
-        fmt: (v) => v.toFixed(2),
+        fmt: (v) => fmtSignedNum(v, 2),
         mode: "clean",
       },
       {
@@ -3794,7 +3861,7 @@
         xLabel: "Welfare error with sampling noise (log points)",
         xRange: [-0.34, 0.34],
         ticks: [-0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.3],
-        fmt: (v) => v.toFixed(1),
+        fmt: (v) => fmtSignedNum(v, 1),
         mode: "noisy",
       },
     ];
@@ -4084,9 +4151,10 @@
     ctx.moveTo(xZ - 7, yInc0); ctx.lineTo(xZ + 7, yInc0);
     ctx.stroke();
     ctx.restore();
-    api.drawScreenLabel("ψ = +0.15 lp (p = 0.93)", [xZ + 12, (yFac0 + yInc0) * 0.5 + 4], {
-      align: "left", size: 15.2, weight: "700", color: T.red, pill: true,
-    });
+    const [psiX, psiY] = ax.toPx(0.02, 4.945);
+    drawHaloLabel(ctx, "ψ = +0.15 lp (p = 0.93)", psiX, psiY, {
+      align: "left", size: 15.5, weight: "700", color: T.red, haloWidth: 5.0,
+    }, T);
 
     // Dashed projection lines to intersection (-0.22, 4.74)
     const [xStar, yStar] = ax.toPx(-0.22, 4.74);
@@ -4111,9 +4179,9 @@
     ctx.stroke();
     ctx.restore();
 
-    api.drawScreenLabel("Crossing: ĉ = −0.22 ⇒ Income = 4.74 lp", [xStar - 10, yStar - 24], {
-      align: "right", size: 15.5, weight: "700", color: T.ink, pill: true,
-    });
+    drawHaloLabel(ctx, "Crossing: ĉ = −0.22 ⇒ Income = 4.74 lp", xStar - 16, yStar - 22, {
+      align: "right", size: 15.5, weight: "700", color: T.ink, haloWidth: 5.0,
+    }, T);
 
     // Interactive hover targets on c=0 gap and c=-0.22 crossing
     api.addHitScreenCircle([xStar, yStar], 18,
@@ -4476,7 +4544,7 @@
       yRange: [0, 104],
       xLabel: "Origin welfare change (log points)",
       yLabel: "Cumulative resident population (%)",
-      xTicks: [-2.5, 0, 2.5, 5, 7.5, 10],
+      xTicks: [{ v: -2.5, label: "−2.5" }, 0, 2.5, 5, 7.5, 10],
       yTicks: [0, 25, 50, 75, 100],
       pad: { left: 72, right: 20, top: 18, bottom: 52 },
     });
@@ -4533,8 +4601,8 @@
 
     const specs = [
       { key: "income",  title: "(a) Origin income (lp)",       range: [1.5, 13.8], ticks: [4, 7, 10, 13] },
-      { key: "cost",    title: "(b) Origin living costs (lp)", range: [1.1, 7.6],  ticks: [2, 4, 6] },
-      { key: "welfare", title: "(c) Origin welfare (lp)",      range: [-0.2, 6.2], ticks: [0, 2, 4, 6] },
+      { key: "cost",    title: "(b) Origin living costs (lp)", range: [1.1, 8.2],  ticks: [2, 4, 6, 8] },
+      { key: "welfare", title: "(c) Origin welfare (lp)",      range: [-0.55, 6.4], ticks: [0, 2, 4, 6] },
     ];
     const colFix = T.blue;
     const colMob = T.teal;
@@ -5029,11 +5097,11 @@
       ctx.font = `600 14.5px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
       ctx.beginPath(); ctx.arc(lx, ly, 4.4, 0, Math.PI * 2);
       ctx.fillStyle = T.bg; ctx.fill(); ctx.strokeStyle = colBlue; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = T.ink; ctx.fillText(`Fixed (r = ${(st.r_fix ?? -0.25).toFixed(2)})`, lx + 12, ly + 1);
+      ctx.fillStyle = T.ink; ctx.fillText(`Fixed (r = ${fmtSignedNum(st.r_fix ?? -0.25, 2)})`, lx + 12, ly + 1);
 
       ctx.beginPath(); ctx.moveTo(lx, ly + 22 - 5); ctx.lineTo(lx + 4.6, ly + 22 + 4); ctx.lineTo(lx - 4.6, ly + 22 + 4); ctx.closePath();
       ctx.fillStyle = T.bg; ctx.fill(); ctx.strokeStyle = colGreen; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = T.ink; ctx.fillText(`Mobile (r = ${(st.r_mob ?? -0.24).toFixed(2)})`, lx + 12, ly + 23);
+      ctx.fillStyle = T.ink; ctx.fillText(`Mobile (r = ${fmtSignedNum(st.r_mob ?? -0.24, 2)})`, lx + 12, ly + 23);
       ctx.restore();
     }
 
@@ -5134,7 +5202,7 @@
 
         if (cLabels[a.name]) {
           const cfg = cLabels[a.name];
-          api.drawScreenLabel(a.name, [px, py], { dx: cfg.dx, dy: cfg.dy, align: cfg.align, size: 13.5, weight: "600", color: T.ink, pill: false });
+          drawHaloLabel(ctx, a.name, px, py, { dx: cfg.dx, dy: cfg.dy, align: cfg.align, size: 13.5, weight: "600", color: T.ink, haloWidth: 4.5 }, T);
         }
         api.addHitScreenCircle([px, py], 10, areaTip(a));
       });
@@ -5168,7 +5236,7 @@
         "Ribera":       { dx: 10,  dy: 2,   align: "left" },
         "Poblenou":     { dx: 10,  dy: -10, align: "left" },
         "Raval":        { dx: 10,  dy: 2,   align: "left" },
-        "Nou Barris":   { dx: -2,  dy: -17, align: "left" },
+        "Nou Barris":   { dx: 0,   dy: -24, align: "left" },
         "Sant Andreu":  { dx: 12,  dy: 17,  align: "left" },
       };
 
@@ -5182,7 +5250,7 @@
 
         if (dLabels[a.name]) {
           const cfg = dLabels[a.name];
-          api.drawScreenLabel(a.name, [px, py], { dx: cfg.dx, dy: cfg.dy, align: cfg.align, size: 13.5, weight: "600", color: T.ink, pill: false });
+          drawHaloLabel(ctx, a.name, px, py, { dx: cfg.dx, dy: cfg.dy, align: cfg.align, size: 13.5, weight: "600", color: T.ink, haloWidth: 4.8 }, T);
         }
         api.addHitScreenCircle([px, py], 10, areaTip(a));
       });

@@ -213,7 +213,7 @@
             {
               html: `<strong>Application.</strong> Quantify tourism incidence in Barcelona.`,
               sub: [
-                `Mean July welfare gain: <strong class="c-blue">+1.73 log points</strong> (${m("+4.74")} income ${m("-\\,3.02")} costs; <strong>98.5%</strong> gain); survey opposition tracks costs (${m("r = +0.84")}).`,
+                `Mean July welfare gain: <strong class="c-blue">+1.73 log points</strong> (${m("+4.74")} income ${m("-\\,3.02")} costs; <strong>98.5%</strong> gain); survey opposition tracks costs <span style="white-space:nowrap">(${m("r = +0.84")})</span>.`,
                 `Extend to amenities, housing, mobility, and two-sided GE bounds; match QSM (${m("r = 0.988")}); optimal uniform <strong>35%</strong> tax (+1.14%&ndash;1.17%).`,
               ],
             },
@@ -1181,7 +1181,9 @@
           <li><strong>2. Group price shares (WLS; fixed ${m("H^m")}):</strong>
             ${eq("\\widehat v_{nt} = \\sum_g H^m_{ni}\\frac{y_i^0}{v_n^0}\\cred{\\kappa_g^S}\\,\\widehat y_{it} + \\alpha_n + \\delta_t + \\text{controls} + e_{nt}", { compact: true })}
           </li>
-          <li><strong>3. Recover prices:</strong> ${m("\\mathrm{d}\\log p_{it} = \\cred{\\kappa_{g(i)}^S}\\,\\mathrm{d}\\log y_{it}")}.</li>
+          <li><strong>3. Recover producer prices:</strong>
+            ${eq("\\mathrm{d}\\log p_{it} = \\cred{\\kappa_{g(i)}^S}\\,\\mathrm{d}\\log y_{it}", { compact: true })}
+          </li>
         </ul>
         <div class="bcn-source">95% conditional intervals; ${m("N = 11{,}460")} tract-months (${m("R^2 = 0.999")}).</div>
       `,
@@ -1694,7 +1696,7 @@
       copy: `
         <ul class="bq-list">
           <li><strong>Method:</strong> consumer and producer envelopes recover local welfare from bilateral card spending without unit prices; ${m("(I - M)^{-1}")} exposures resolve SUTVA <span class="c-muted">(open-source <code>urbanwelfare</code> R &amp; Stata package)</span>.</li>
-          <li><strong>Barcelona incidence:</strong> July tourism raises mean welfare <strong class="c-blue">+1.73 log points</strong> (${m("+4.74")} income ${m("-\\,3.02")} costs; <strong>98.5%</strong> gain); omitting networks inverts the map (${m("r = -0.61")}), and survey opposition tracks living costs (${m("r = +0.84")}).</li>
+          <li><strong>Barcelona incidence:</strong> July tourism raises mean welfare <strong class="c-blue">+1.73 log points</strong> (${m("+4.74")} income ${m("-\\,3.02")} costs; <strong>98.5%</strong> gain); omitting networks inverts the map (${m("r = -0.61")}), and survey opposition tracks living costs <span style="white-space:nowrap">(${m("r = +0.84")})</span>.</li>
           <li><strong>Structure &amp; bounds:</strong> two-sided GE Le Chatelier bounds unite sufficient statistics with the calibrated QSM (${m("r = 0.988")}) and vanish across non-CES cities.</li>
           <li><strong>Policy:</strong> with equal resident transfers, an optimal uniform <strong>35%</strong> tourist tax raises welfare <strong>1.14%&ndash;1.17%</strong> (99.5% of place-specific gains); stated opposition tracks living-cost relief (${m("r = +0.86")}).</li>
         </ul>

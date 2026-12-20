@@ -54,6 +54,12 @@
   padding-bottom: 12px;
 }
 
+.bq-stage[data-layout="prose"] .slide-copy:has(> .bq-table) {
+  justify-content: flex-start;
+  padding-top: 28px;
+  padding-bottom: 12px;
+}
+
 .bcn-theory-line {
   position: relative;
   display: grid;
