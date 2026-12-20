@@ -183,7 +183,42 @@
       items.push({ ti, t, path, cx, cy, rad });
     }
 
-    // Project 10 official Barcelona district boundaries
+    // Project the 10 unmodeled official Barcelona tracts so 0 interior holes remain
+    const unmodeledItems = [];
+    const unmodList = data.unmodeled || [];
+    for (let ui = 0; ui < unmodList.length; ui++) {
+      const t = unmodList[ui];
+      if (customBbox) {
+        if (t.c[0] < minLon - 0.035 || t.c[0] > maxLon + 0.035 || t.c[1] < minLat - 0.035 || t.c[1] > maxLat + 0.035) {
+          continue;
+        }
+      }
+      const path = new Path2D();
+      let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+      for (const ring of t.r) {
+        if (!ring.length) continue;
+        const [x0, y0] = proj(ring[0][0], ring[0][1]);
+        path.moveTo(x0, y0);
+        if (x0 < minX) minX = x0;
+        if (x0 > maxX) maxX = x0;
+        if (y0 < minY) minY = y0;
+        if (y0 > maxY) maxY = y0;
+        for (let i = 1; i < ring.length; i++) {
+          const [xi, yi] = proj(ring[i][0], ring[i][1]);
+          path.lineTo(xi, yi);
+          if (xi < minX) minX = xi;
+          if (xi > maxX) maxX = xi;
+          if (yi < minY) minY = yi;
+          if (yi > maxY) maxY = yi;
+        }
+        path.closePath();
+      }
+      const [cx, cy] = proj(t.c[0], t.c[1]);
+      const rad = clamp(Math.max(maxX - minX, maxY - minY) * 0.42, 4.0, 18);
+      unmodeledItems.push({ t, path, cx, cy, rad });
+    }
+
+    // Project 10 official Barcelona district boundaries (exact WGS84 shared arcs)
     const distPath = new Path2D();
     (data.districts || []).forEach((d) => {
       (d.r || []).forEach((ring) => {
@@ -198,35 +233,46 @@
       });
     });
 
-    // Project optional Mediterranean Sea coastline & major urban arteries from BCN_SPATIAL
-    const sp = window.BCN_SPATIAL && window.BCN_SPATIAL.basemap;
-    let seaPath = null;
-    let arteryPath = null;
-    if (sp && sp.seaPoly && sp.seaPoly.length) {
-      seaPath = new Path2D();
-      const [sx0, sy0] = proj(sp.seaPoly[0][0], sp.seaPoly[0][1]);
-      seaPath.moveTo(sx0, sy0);
-      for (let i = 1; i < sp.seaPoly.length; i++) {
-        const [sxi, syi] = proj(sp.seaPoly[i][0], sp.seaPoly[i][1]);
-        seaPath.lineTo(sxi, syi);
-      }
-      seaPath.closePath();
-    }
-    if (sp && sp.arteries && sp.arteries.length) {
-      arteryPath = new Path2D();
-      sp.arteries.forEach((art) => {
-        if (!art.pts || art.pts.length < 2) return;
-        const [ax0, ay0] = proj(art.pts[0][0], art.pts[0][1]);
-        arteryPath.moveTo(ax0, ay0);
-        for (let i = 1; i < art.pts.length; i++) {
-          const [axi, ayi] = proj(art.pts[i][0], art.pts[i][1]);
-          arteryPath.lineTo(axi, ayi);
+    // Project real Catalan landmass, surrounding metro municipalities, outer city silhouette & 20 survey areas
+    const spRoot = window.BCN_SPATIAL || {};
+    const sp = spRoot.basemap;
+    const buildPathFromRings = (rings) => {
+      if (!rings || !rings.length) return null;
+      const p = new Path2D();
+      rings.forEach((ring) => {
+        if (!ring || ring.length < 3) return;
+        const [x0, y0] = proj(ring[0][0], ring[0][1]);
+        p.moveTo(x0, y0);
+        for (let i = 1; i < ring.length; i++) {
+          const [xi, yi] = proj(ring[i][0], ring[i][1]);
+          p.lineTo(xi, yi);
         }
+        p.closePath();
+      });
+      return p;
+    };
+    const landPath = sp ? buildPathFromRings(sp.landRings) : null;
+    const metroPath = sp ? buildPathFromRings(sp.metroRings) : null;
+    const cityOutlinePath = sp ? buildPathFromRings(sp.cityOutline) : null;
+    let survey20Path = null;
+    if (spRoot.surveyAreas20 && spRoot.surveyAreas20.length) {
+      survey20Path = new Path2D();
+      spRoot.surveyAreas20.forEach((a) => {
+        (a.r || []).forEach((ring) => {
+          if (!ring || ring.length < 3) return;
+          const [x0, y0] = proj(ring[0][0], ring[0][1]);
+          survey20Path.moveTo(x0, y0);
+          for (let i = 1; i < ring.length; i++) {
+            const [xi, yi] = proj(ring[i][0], ring[i][1]);
+            survey20Path.lineTo(xi, yi);
+          }
+          survey20Path.closePath();
+        });
       });
     }
 
     const pxPerKm = scale / 111.32;
-    const entry = { key, items, distPath, seaPath, arteryPath, proj, pxPerKm };
+    const entry = { key, items, unmodeledItems, distPath, landPath, metroPath, cityOutlinePath, survey20Path, proj, pxPerKm };
     tractProjMap.set(key, entry);
     return entry;
   }
@@ -267,91 +313,146 @@
     ctx.save();
     if (useFrame) {
       api.roundedRectPath(ctx, rect[0], rect[1], rect[2], rect[3], 5);
-      // Warm mainland backdrop (Collserola / surrounding metro)
+      // Real Mediterranean Sea water fills entire frame (zero aspect-ratio sea cliffs!)
       ctx.fillStyle = useBasemap
-        ? (api.isDark ? "#131c2e" : "#eef1f4")
+        ? (api.isDark ? "#0b1e33" : "#cfe4f4")
         : (api.isDark ? "#0d1424" : "#f7f9fc");
       ctx.fill();
       ctx.clip();
     }
 
-    // Mediterranean Sea polygon underneath the southeastern coastline
-    if (useBasemap && cache.seaPath) {
-      ctx.fillStyle = api.isDark ? "#0d2238" : "#d4e8f7";
-      ctx.fill(cache.seaPath);
+    // Real official Catalan metropolitan landmass & surrounding municipal context
+    if (useBasemap && cache.landPath) {
+      ctx.fillStyle = api.isDark ? "#141e30" : "#eef0f3";
+      ctx.fill(cache.landPath, "evenodd");
+      // Subtle surrounding municipal boundaries (L'Hospitalet, Badalona, El Prat, Esplugues, Sant Cugat...)
+      if (cache.metroPath) {
+        ctx.strokeStyle = api.isDark ? "rgba(148,163,184,0.14)" : "rgba(100,116,139,0.20)";
+        ctx.lineWidth = opts.bbox ? 0.9 : 0.55;
+        ctx.stroke(cache.metroPath);
+      }
+      // Crisp subtle real Catalan coastline stroke
+      ctx.strokeStyle = api.isDark ? "rgba(125,211,252,0.22)" : "rgba(56,112,158,0.28)";
+      ctx.lineWidth = opts.bbox ? 1.15 : 0.75;
+      ctx.stroke(cache.landPath);
     }
 
     // Subtle cartographic watermarks on full-city maps
     if (useBasemap && !opts.bbox && opts.showGeoLabels !== false) {
-      const [seaX, seaY] = cache.proj(2.212, 41.356);
+      const [seaX, seaY] = cache.proj(2.214, 41.352);
       ctx.save();
       ctx.translate(seaX, seaY);
       ctx.rotate(-0.62);
-      ctx.font = `italic 500 12.5px ${FONT}`;
-      ctx.fillStyle = api.isDark ? "rgba(125,211,252,0.42)" : "rgba(38,94,142,0.46)";
+      ctx.font = `italic 500 12px ${FONT}`;
+      ctx.fillStyle = api.isDark ? "rgba(125,211,252,0.44)" : "rgba(38,94,142,0.52)";
       ctx.textAlign = "center";
       ctx.fillText("Mediterranean Sea", 0, 0);
       ctx.restore();
 
-      const [colX, colY] = cache.proj(2.094, 41.434);
+      const ctxPlaces = [
+        { txt: "Collserola",    lon: 2.096, lat: 41.436, align: "left" },
+        { txt: "L'Hospitalet",  lon: 2.114, lat: 41.366, align: "right" },
+        { txt: "Badalona",      lon: 2.238, lat: 41.448, align: "right" },
+      ];
       ctx.save();
-      ctx.font = `italic 500 11.5px ${FONT}`;
-      ctx.fillStyle = api.isDark ? "rgba(148,163,184,0.40)" : "rgba(100,116,139,0.52)";
-      ctx.textAlign = "left";
-      ctx.fillText("Collserola", Math.max(rect[0] + 10, colX - 18), Math.max(rect[1] + 18, colY));
+      ctx.font = `italic 500 10.6px ${FONT}`;
+      ctx.fillStyle = api.isDark ? "rgba(148,163,184,0.38)" : "rgba(100,116,139,0.52)";
+      ctxPlaces.forEach((pl) => {
+        const [px, py] = cache.proj(pl.lon, pl.lat);
+        const padL = pl.align === "right" ? 64 : 14;
+        const padR = pl.align === "left" ? 64 : 12;
+        if (px > rect[0] + padL && px < rect[0] + rect[2] - padR && py > rect[1] + 18 && py < rect[1] + rect[3] - 18) {
+          ctx.textAlign = pl.align;
+          ctx.fillText(pl.txt, px, py);
+        }
+      });
       ctx.restore();
     }
 
     ctx.globalAlpha = opts.alpha != null ? opts.alpha : 1.0;
     ctx.lineJoin = "round";
-    ctx.lineWidth = opts.bbox ? 0.50 : 0.32;
-    ctx.strokeStyle = api.isDark ? "rgba(12,18,30,0.28)" : "rgba(255,255,255,0.52)";
+    const isDarkRamp = !!opts.darkRamp;
+    const seamCol = isDarkRamp
+      ? "rgba(255,255,255,0.18)"
+      : (api.isDark ? "rgba(10,16,28,0.30)" : "rgba(15,23,42,0.13)");
+    const seamW = opts.bbox ? 0.38 : 0.18;
+
+    // 1. Render the 10 unmodeled official Barcelona tracts first so 0 interior holes remain
+    const unmodFill = isDarkRamp
+      ? (opts.unmodFill || "#252038")
+      : (api.isDark ? "#232e42" : "#dde3ec");
+    for (let i = 0; i < (cache.unmodeledItems || []).length; i++) {
+      const it = cache.unmodeledItems[i];
+      ctx.fillStyle = unmodFill;
+      ctx.fill(it.path, "evenodd");
+      ctx.strokeStyle = unmodFill;
+      ctx.lineWidth = 0.55;
+      ctx.stroke(it.path);
+    }
 
     let highlightedItem = null;
     const hlId = opts.highlightId != null ? String(opts.highlightId) : null;
 
+    // 2. Fill all 1,051 modeled tracts with same-color subpixel seam sealing
     for (let i = 0; i < cache.items.length; i++) {
       const it = cache.items[i];
       if (hlId && String(it.t.id) === hlId) highlightedItem = it;
       if (nonResSet && nonResSet.has(String(it.t.id))) {
         ctx.fillStyle = getPortHatch(ctx, api.isDark);
-        ctx.fill(it.path);
-        ctx.stroke(it.path);
+        ctx.fill(it.path, "evenodd");
       } else {
-        ctx.fillStyle = colorFn(it.t, it.ti);
-        ctx.fill(it.path);
+        const fc = colorFn(it.t, it.ti);
+        ctx.fillStyle = fc;
+        ctx.fill(it.path, "evenodd");
+        ctx.strokeStyle = fc;
+        ctx.lineWidth = 0.55;
         ctx.stroke(it.path);
       }
     }
 
+    // 3. Crisp uniform hairline borders across all 1,061 contiguous tracts
+    ctx.strokeStyle = seamCol;
+    ctx.lineWidth = seamW;
+    for (let i = 0; i < (cache.unmodeledItems || []).length; i++) {
+      ctx.stroke(cache.unmodeledItems[i].path);
+    }
+    for (let i = 0; i < cache.items.length; i++) {
+      ctx.stroke(cache.items[i].path);
+    }
+
     // Subtle muted label inside masked Port / Zona Franca peninsula
     if (nonResSet && !opts.bbox && opts.showGeoLabels !== false) {
-      const [px, py] = cache.proj(2.138, 41.340);
+      const [px, py] = cache.proj(2.138, 41.342);
       ctx.save();
-      ctx.font = `600 10.8px ${FONT}`;
-      ctx.fillStyle = api.isDark ? "rgba(203,213,225,0.72)" : "rgba(71,85,105,0.78)";
+      ctx.font = `600 10.5px ${FONT}`;
+      ctx.fillStyle = api.isDark ? "rgba(203,213,225,0.75)" : "rgba(71,85,105,0.82)";
       ctx.textAlign = "center";
       ctx.fillText("Port / Zona Franca", px, py);
-      ctx.font = `500 9.8px ${FONT}`;
-      ctx.fillText("(0.07% pop.)", px, py + 12);
+      ctx.font = `500 9.6px ${FONT}`;
+      ctx.fillText("(0.07% pop.)", px, py + 11.5);
       ctx.restore();
     }
 
-    // Ultra-subtle Barcelona arterial avenues (Diagonal, Gran Via, Ronda Litoral, Rambla)
-    if (useBasemap && cache.arteryPath && opts.arteries !== false) {
-      ctx.save();
-      ctx.strokeStyle = api.isDark ? "rgba(241,245,249,0.18)" : "rgba(15,23,42,0.15)";
-      ctx.lineWidth = opts.bbox ? 1.55 : 0.85;
-      ctx.lineCap = "round";
-      ctx.stroke(cache.arteryPath);
-      ctx.restore();
-    }
-
-    // Crisp 10-district outer boundaries matching V27 Figure 3
-    if (opts.districts !== false) {
-      ctx.lineWidth = opts.bbox ? 1.9 : 1.25;
-      ctx.strokeStyle = api.isDark ? "rgba(13,19,34,0.82)" : "rgba(255,255,255,0.90)";
+    // Crisp 10-district boundaries (or exact 20 survey-area boundaries when requested)
+    if (opts.surveyAreas20 && cache.survey20Path) {
+      ctx.lineWidth = opts.bbox ? 1.65 : 1.05;
+      ctx.strokeStyle = api.isDark ? "rgba(241,245,249,0.52)" : "rgba(15,23,42,0.46)";
+      ctx.stroke(cache.survey20Path);
+    } else if (opts.districts !== false) {
+      ctx.lineWidth = opts.bbox ? 1.40 : 0.82;
+      ctx.strokeStyle = isDarkRamp
+        ? "rgba(255,255,255,0.44)"
+        : (api.isDark ? "rgba(241,245,249,0.34)" : "rgba(15,23,42,0.30)");
       ctx.stroke(cache.distPath);
+    }
+
+    // Crisp outer Barcelona municipal perimeter so city silhouette pops cleanly off surrounding metro land
+    if (useBasemap && cache.cityOutlinePath) {
+      ctx.lineWidth = opts.bbox ? 1.55 : 1.05;
+      ctx.strokeStyle = isDarkRamp
+        ? "rgba(255,255,255,0.52)"
+        : (api.isDark ? "rgba(203,213,225,0.46)" : "rgba(30,41,59,0.42)");
+      ctx.stroke(cache.cityOutlinePath);
     }
 
     // Active click-selected tract highlight glow
@@ -368,15 +469,15 @@
       ctx.restore();
     }
 
-    // Compact 2 km scale bar + N mark in bottom-right Mediterranean Sea corner
+    // Compact 2 km scale bar + N mark in bottom-right Mediterranean Sea corner (or 500 m micro-scalebar in zoom insets!)
     if (opts.scaleBar && !opts.bbox && cache.pxPerKm > 8) {
       const barKm = cache.pxPerKm * 2 > 110 ? 1 : 2;
       const barPx = cache.pxPerKm * barKm;
       const sx = rect[0] + rect[2] - barPx - 16;
       const sy = rect[1] + rect[3] - 18;
       ctx.save();
-      ctx.strokeStyle = api.isDark ? "rgba(203,213,225,0.72)" : "rgba(30,41,59,0.65)";
-      ctx.fillStyle = api.isDark ? "rgba(203,213,225,0.78)" : "rgba(30,41,59,0.72)";
+      ctx.strokeStyle = api.isDark ? "rgba(203,213,225,0.74)" : "rgba(30,41,59,0.68)";
+      ctx.fillStyle = api.isDark ? "rgba(203,213,225,0.80)" : "rgba(30,41,59,0.76)";
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(sx, sy - 4); ctx.lineTo(sx, sy); ctx.lineTo(sx + barPx, sy); ctx.lineTo(sx + barPx, sy - 4);
@@ -384,13 +485,35 @@
       ctx.font = `600 11.5px ${FONT}`;
       ctx.textAlign = "center";
       ctx.fillText(`${barKm} km`, sx + barPx * 0.5, sy - 7);
-      // Tiny north arrow left of scale bar
       const nx = sx - 16, ny = sy - 2;
       ctx.beginPath();
       ctx.moveTo(nx, ny - 13); ctx.lineTo(nx + 4, ny); ctx.lineTo(nx, ny - 3); ctx.lineTo(nx - 4, ny); ctx.closePath();
       ctx.fill();
       ctx.font = `700 9.5px ${FONT}`;
       ctx.fillText("N", nx, ny - 16);
+      ctx.restore();
+    } else if (opts.miniScaleBar && opts.bbox && cache.pxPerKm > 24) {
+      const barKm = cache.pxPerKm * 0.5 > 36 ? 0.5 : 1.0;
+      const barLbl = barKm < 1 ? "500 m" : "1 km";
+      const barPx = cache.pxPerKm * barKm;
+      const pillW = Math.max(barPx + 18, 56);
+      const bx = rect[0] + rect[2] - pillW - 8;
+      const by = rect[1] + rect[3] - 26;
+      ctx.save();
+      api.roundedRectPath(ctx, bx, by, pillW, 20, 3);
+      ctx.fillStyle = api.isDark ? "rgba(13,20,36,0.76)" : "rgba(255,255,255,0.82)";
+      ctx.fill();
+      const sx = bx + (pillW - barPx) * 0.5;
+      const sy = by + 15.5;
+      ctx.strokeStyle = api.isDark ? "#e2e8f0" : "#1e293b";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 3); ctx.lineTo(sx, sy); ctx.lineTo(sx + barPx, sy); ctx.lineTo(sx + barPx, sy - 3);
+      ctx.stroke();
+      ctx.font = `600 9.8px ${FONT}`;
+      ctx.fillStyle = api.isDark ? "#e2e8f0" : "#1e293b";
+      ctx.textAlign = "center";
+      ctx.fillText(barLbl, sx + barPx * 0.5, sy - 5);
       ctx.restore();
     }
     ctx.restore();
@@ -1608,10 +1731,10 @@
     const data = window.BCN_TRACTS;
     const pw = window.BCN_SPATIAL && window.BCN_SPATIAL.percWave;
     const waveCfg = [
-      { key: "r0",   title: "Round 0 (Direct d): Tourist shock hits central commercial hubs", pal: [[245,244,248],[252,202,164],[242,118,86],[198,46,62],[122,18,46]], darkPal: [[28,36,52],[112,48,54],[186,66,68],[238,108,82],[253,196,136]], col: T.red,  unit: "Direct tourist injection d_i" },
-      { key: "r1",   title: "Round 1 (Γᵥ d): Commuting & ownership carry income to residential tracts", pal: [[242,246,252],[188,214,244],[116,162,222],[54,104,186],[24,48,136]], darkPal: [[26,38,58],[52,82,136],[82,126,204],[124,168,246],[186,214,255]], col: T.blue, unit: "Round-1 income wave (Γᵥ d)_n" },
-      { key: "r2",   title: "Round 2 (M d): Workers re-spend locally across neighborhood shops", pal: [[240,250,248],[172,228,218],[86,188,174],[18,134,124],[8,78,76]], darkPal: [[24,42,46],[36,96,94],[52,158,148],[84,212,196],[168,244,234]], col: T.teal, unit: "Round-2 induced sales (M d)_j" },
-      { key: "full", title: "Full (I − M)⁻¹ d: Citywide sales exposure (€1 direct → €1.32 total)", pal: PAL_MAGMA, darkPal: PAL_MAGMA, col: T.blue, unit: "Full exposure [(I−M)⁻¹ d]_i" },
+      { key: "r0",   title: "Round 0 (Direct d): Tourist shock hits central commercial hubs", pal: [[245,244,248],[252,202,164],[242,118,86],[198,46,62],[122,18,46]], darkPal: [[28,36,52],[112,48,54],[186,66,68],[238,108,82],[253,196,136]], col: T.red,  unit: "Direct tourist injection dᵢ" },
+      { key: "r1",   title: "Round 1 (Γᵥ d): Commuting & ownership carry income to residential tracts", pal: [[242,246,252],[188,214,244],[116,162,222],[54,104,186],[24,48,136]], darkPal: [[26,38,58],[52,82,136],[82,126,204],[124,168,246],[186,214,255]], col: T.blue, unit: "Round-1 income wave (Γᵥ d)ₙ" },
+      { key: "r2",   title: "Round 2 (M d): Workers re-spend locally across neighborhood shops", pal: [[240,250,248],[172,228,218],[86,188,174],[18,134,124],[8,78,76]], darkPal: [[24,42,46],[36,96,94],[52,158,148],[84,212,196],[168,244,234]], col: T.teal, unit: "Round-2 induced sales (M d)ⱼ" },
+      { key: "full", title: "Full (I − M)⁻¹ d: Citywide sales exposure (€1 direct → €1.32 total)", pal: PAL_MAGMA, darkPal: PAL_MAGMA, col: T.blue, unit: "Full exposure [(I − M)⁻¹ d]ᵢ" },
     ];
     const wc = waveCfg[Math.min(maxR, 3)];
     drawTitleText(ctx, wc.title, rectL[0] + 4, rectL[1] - 10, T, "left", 18.5);
@@ -1700,24 +1823,24 @@
         ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.0; ctx.stroke();
         ctx.restore();
 
-        // Compact legend pill top-left inside map
+        // Compact legend pill top-left inside map (generous 316 px width so text never clips!)
         ctx.save();
-        api.roundedRectPath(ctx, mapRect[0] + 12, mapRect[1] + 12, 268, 54, 5);
+        api.roundedRectPath(ctx, mapRect[0] + 12, mapRect[1] + 12, 316, 54, 5);
         ctx.fillStyle = T.pillFill; ctx.fill();
         ctx.strokeStyle = T.borderStrong || T.gridLine; ctx.lineWidth = 1.1; ctx.stroke();
         ctx.font = `700 13.5px ${FONT}`; ctx.fillStyle = wc.col; ctx.textAlign = "left";
         ctx.fillText(wc.unit, mapRect[0] + 22, mapRect[1] + 31);
-        const cg = ctx.createLinearGradient(mapRect[0] + 22, 0, mapRect[0] + 206, 0);
+        const cg = ctx.createLinearGradient(mapRect[0] + 22, 0, mapRect[0] + 214, 0);
         pal.forEach((rgb, i) => cg.addColorStop(i / (pal.length - 1), `rgb(${rgb.join(",")})`));
         ctx.fillStyle = cg;
-        ctx.fillRect(mapRect[0] + 22, mapRect[1] + 40, 184, 10);
-        ctx.font = `500 11.5px ${MONO}`; ctx.fillStyle = T.muted;
-        ctx.fillText(`0 → ${cap.toFixed(1)}+ lp`, mapRect[0] + 212, mapRect[1] + 49);
+        ctx.fillRect(mapRect[0] + 22, mapRect[1] + 40, 192, 10);
+        ctx.font = `500 11.8px ${MONO}`; ctx.fillStyle = T.muted;
+        ctx.fillText(`0 → ${cap.toFixed(1)}+ lp`, mapRect[0] + 222, mapRect[1] + 49);
         ctx.restore();
       }
     }
 
-    // Right: Cumulative €100 Neumann sum bars (click any bar to step wave!)
+    // Right: Cumulative €100 Neumann sum bars — slim Tufte styling (click any bar to step wave!)
     drawTitleText(ctx, "Cumulative city sales per €100 tourist inflow", rectR[0] + 68, rectR[1] - 10, T, "left", 19.5);
     const ax = api.drawAxes(rectR, {
       xRange: [-0.6, 3.6],
@@ -1733,15 +1856,22 @@
     const labels = ["Direct only (d)", "+ Round 1 (Md)", "+ Round 2 (M²d)", "Full (I−M)⁻¹d"];
     cumVals.forEach((v, idx) => {
       const active = idx <= maxR;
+      const isCur = idx === maxR;
       const [bx, by] = ax.toPx(idx, v * progress);
       const [, yBase] = ax.toPx(idx, 0);
-      const barW = 76;
+      const barW = 52;
       ctx.save();
-      api.roundedRectPath(ctx, bx - barW / 2, by, barW, Math.max(2, yBase - by), 4);
-      ctx.fillStyle = idx === maxR ? T.blue : (active ? (api.isDark ? "#4a5e96" : "#8e94d4") : T.gridLine);
-      ctx.fill();
-      ctx.font = `${idx === maxR ? "700" : "500"} 16.5px ${FONT}`;
-      ctx.fillStyle = active ? T.ink : T.muted;
+      api.roundedRectPath(ctx, bx - barW / 2, by, barW, Math.max(2, yBase - by), 1.5);
+      if (isCur) {
+        ctx.fillStyle = T.blue; ctx.fill();
+      } else if (active) {
+        ctx.save(); ctx.globalAlpha = api.isDark ? 0.28 : 0.18; ctx.fillStyle = T.blue; ctx.fill(); ctx.restore();
+        ctx.strokeStyle = T.blue; ctx.lineWidth = 1.9; ctx.stroke();
+      } else {
+        ctx.fillStyle = T.gridLine; ctx.fill();
+      }
+      ctx.font = `${isCur ? "700" : "500"} 15.8px ${MONO}`;
+      ctx.fillStyle = isCur ? T.blue : (active ? T.ink : T.muted);
       ctx.textAlign = "center";
       ctx.fillText(`€${v.toFixed(1)}`, bx, by - 10);
       ctx.restore();
@@ -2520,23 +2650,24 @@
     if (isSplit) {
       const rect = state.mapRect;
       drawBcnChoropleth(api, rect, colorForTract, {
-        alpha: clamp(0.3 + 0.7 * progress, 0, 1),
+        alpha: 0.96,
         tooltipFn: tooltipFor,
+        maskPort: true,
         scaleBar: true,
       });
       let sy = rect[1] + 16;
-      const lx = rect[0] + rect[2] - 252;
+      const lx = rect[0] + rect[2] - 246;
       ctx.save();
-      api.roundedRectPath(ctx, lx - 10, sy - 8, 248, data.sectors.length * 22 + 14, 5);
+      api.roundedRectPath(ctx, lx - 10, sy - 8, 240, data.sectors.length * 22 + 14, 5);
       ctx.fillStyle = T.pillFill; ctx.fill();
-      ctx.strokeStyle = T.gridLine; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = T.borderStrong || T.gridLine; ctx.lineWidth = 1; ctx.stroke();
       ctx.restore();
       data.sectors.forEach((s, i) => {
         ctx.save();
         ctx.fillStyle = secPal[i];
-        api.roundedRectPath(ctx, lx, sy, 14, 14, 3); ctx.fill();
-        ctx.font = `600 13.5px ${FONT}`; ctx.fillStyle = T.ink; ctx.textAlign = "left";
-        ctx.fillText(`${s.short} (κ=${s.kappa.toFixed(2)})`, lx + 20, sy + 11);
+        api.roundedRectPath(ctx, lx, sy, 13, 13, 2); ctx.fill();
+        ctx.font = `600 13.2px ${FONT}`; ctx.fillStyle = T.ink; ctx.textAlign = "left";
+        ctx.fillText(`${s.short} (κ=${s.kappa.toFixed(2)})`, lx + 19, sy + 10.5);
         ctx.restore();
         sy += 22;
       });
@@ -2610,7 +2741,7 @@
       : "B: la Trinitat Vella — Detail (2.5×)";
     drawTitleText(ctx, inBTitle, rectInTop[0] + rectInTop[2] * 0.5, rectInTop[1] - 9, T, "center", 16.5);
     const cacheB = drawBcnChoropleth(api, rectInTop, colorForTract, {
-      bbox: boxB, frame: true, maskPort, highlightId: selId,
+      bbox: boxB, frame: true, maskPort, highlightId: selId, miniScaleBar: true,
       alpha: clamp(0.3 + 0.7 * progress, 0, 1), tooltipFn: tooltipFor, onClickTract: onSelectTract,
     });
     if (cacheB) {
@@ -2618,6 +2749,15 @@
       if (pt) {
         const [px, py] = cacheB.proj(pt[0], pt[1]);
         drawBadge(px, py, selTract ? "★" : "B", selTract ? T.amber : T.blue);
+      }
+      if (!selTract) {
+        const [bx, by] = cacheB.proj(2.198, 41.448);
+        ctx.save();
+        ctx.font = `italic 500 10.2px ${FONT}`;
+        ctx.fillStyle = api.isDark ? "rgba(148,163,184,0.65)" : "rgba(71,85,105,0.68)";
+        ctx.textAlign = "center";
+        ctx.fillText("Riu Besòs", bx, by);
+        ctx.restore();
       }
     }
     if (selTract) {
@@ -2634,10 +2774,28 @@
 
     drawTitleText(ctx, "A: el Barri Gòtic — Detail (2.5×)", rectInBot[0] + rectInBot[2] * 0.5, rectInBot[1] - 9, T, "center", 16.5);
     const cacheA = drawBcnChoropleth(api, rectInBot, colorForTract, {
-      bbox: boxA, frame: true, maskPort, highlightId: selId,
+      bbox: boxA, frame: true, maskPort, highlightId: selId, miniScaleBar: true,
       alpha: clamp(0.3 + 0.7 * progress, 0, 1), tooltipFn: tooltipFor, onClickTract: onSelectTract,
     });
     if (cacheA && lmA) {
+      // Subtle neighborhood orientation tags inside 2.5× Barri Gòtic inset
+      const microLbls = [
+        { txt: "Eixample",    lon: 2.164, lat: 41.391 },
+        { txt: "El Raval",    lon: 2.168, lat: 41.379 },
+        { txt: "Barceloneta", lon: 2.189, lat: 41.379 },
+      ];
+      ctx.save();
+      ctx.font = `italic 600 10.2px ${FONT}`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.lineJoin = "round"; ctx.lineWidth = 3.2;
+      ctx.strokeStyle = api.isDark ? "rgba(13,20,36,0.75)" : "rgba(255,255,255,0.78)";
+      ctx.fillStyle = api.isDark ? "rgba(241,245,249,0.88)" : "rgba(15,23,42,0.78)";
+      microLbls.forEach((m) => {
+        const [mx, my] = cacheA.proj(m.lon, m.lat);
+        ctx.strokeText(m.txt, mx, my);
+        ctx.fillText(m.txt, mx, my);
+      });
+      ctx.restore();
       const [px, py] = cacheA.proj(lmA.lon, lmA.lat);
       drawBadge(px, py, "A", T.red);
     }
@@ -3200,7 +3358,8 @@
           : [[246, 244, 240], [248, 208, 184], [234, 134, 112], [194, 58, 66], [126, 20, 40]];
         const oppStops = [6, 15, 28, 42, 55];
 
-        const mapRect = [56, 142, 650, 514];
+        const mapRect = [56, 142, 650, 476];
+        const selAreaId = state.selectedSurveyAreaId || null;
         drawTitleText(ctx, "(a) 2018 Municipal Survey: Share wanting less tourism (%)", mapRect[0] + 6, mapRect[1] - 10, T, "left", 18.5);
         drawBcnChoropleth(
           api,
@@ -3208,12 +3367,20 @@
           (_t, ti) => {
             const ai = areaIdx[ti];
             const a = tpAreas[ai];
-            return a ? rampColor(a.opp, oppStops, palOpp) : T.land;
+            if (!a) return T.land;
+            const c = rampColor(a.opp, oppStops, palOpp);
+            if (selAreaId && a.id !== selAreaId) return api.isDark ? "#252f42" : "#e6e9ef";
+            return c;
           },
           {
-            alpha: clamp(0.35 + 0.65 * progress, 0, 1),
+            alpha: 1.0,
             maskPort: true,
             scaleBar: true,
+            surveyAreas20: true,
+            onClickTract: (_t, ti) => {
+              const a = tpAreas[areaIdx[ti]];
+              if (a) api.updateInteractive({ selectedSurveyAreaId: selAreaId === a.id ? null : a.id });
+            },
             tooltipFn: (t, ti) => {
               const a = tpAreas[areaIdx[ti]];
               const barri = data.barris[t.b] || "Barcelona";
@@ -3222,15 +3389,29 @@
               return `<b>${a.name} (${a.id})</b>`
                 + `Want less local tourism (2018): <strong>${a.opp.toFixed(1)}%</strong><br>`
                 + (sr ? `Living costs: <strong>+${sr.cost.toFixed(2)} lp</strong> · Income: <strong>+${sr.inc.toFixed(2)} lp</strong><br>` : "")
-                + `<span class="tt-muted">Tract: ${barri}</span>`;
+                + `<span class="tt-muted">Tract: ${barri} · click to highlight area</span>`;
             },
           }
         );
 
-        // Right: Ranked 20-area horizontal bar chart
+        // Compact colorbar beneath Map (a)
+        const cbX = mapRect[0] + 28, cbW = mapRect[2] - 56, cbY = mapRect[1] + mapRect[3] + 14, cbH = 12;
+        ctx.save();
+        const gradS = ctx.createLinearGradient(cbX, 0, cbX + cbW, 0);
+        palOpp.forEach((rgb, i) => gradS.addColorStop(i / (palOpp.length - 1), `rgb(${rgb.join(",")})`));
+        api.roundedRectPath(ctx, cbX, cbY, cbW, cbH, 2.5);
+        ctx.fillStyle = gradS; ctx.fill();
+        ctx.strokeStyle = T.hairline || T.gridLine; ctx.lineWidth = 0.9; ctx.stroke();
+        ctx.font = `500 13px ${MONO}`; ctx.fillStyle = T.muted;
+        ctx.textAlign = "left";   ctx.fillText("6.7% (Sant Andreu)", cbX, cbY + 26);
+        ctx.textAlign = "center"; ctx.fillText("28%", cbX + cbW * 0.45, cbY + 26);
+        ctx.textAlign = "right";  ctx.fillText("54.8% (Barri Gòtic)", cbX + cbW, cbY + 26);
+        ctx.restore();
+
+        // Right: Ranked 20-area slim horizontal Tufte bar chart (click to cross-highlight map!)
         const sorted = [...tpAreas].sort((a, b) => b.opp - a.opp);
         const rRect = [742, 142, 802, 514];
-        drawTitleText(ctx, "(b) Opposition across all 20 reporting areas (6.7% → 54.8%)", rRect[0] + 190, rRect[1] - 10, T, "left", 18.5);
+        drawTitleText(ctx, "(b) Opposition across all 20 reporting areas (click to highlight)", rRect[0] + 190, rRect[1] - 10, T, "left", 18.5);
         const axR = api.drawAxes(rRect, {
           xRange: [0, 62],
           yRange: [-0.6, sorted.length - 0.4],
@@ -3241,19 +3422,28 @@
         });
         sorted.forEach((a, idx) => {
           const yIdx = sorted.length - 1 - idx;
-          const [px, py] = axR.toPx(a.opp * progress, yIdx);
+          const [px, py] = axR.toPx(a.opp, yIdx);
           const [x0] = axR.toPx(0, yIdx);
+          const isSel = selAreaId === a.id;
+          const dimmed = selAreaId && !isSel;
           const col = rampColor(a.opp, oppStops, palOpp);
           ctx.save();
-          ctx.font = `${idx < 4 || idx >= 18 ? "700" : "500"} 13.5px ${FONT}`;
-          ctx.fillStyle = idx < 4 ? T.red : T.ink;
+          if (dimmed) ctx.globalAlpha = 0.32;
+          ctx.font = `${isSel || idx < 4 ? "700" : "500"} 13.5px ${FONT}`;
+          ctx.fillStyle = isSel ? T.blue : (idx < 4 ? T.red : T.ink);
           ctx.textAlign = "right"; ctx.textBaseline = "middle";
           ctx.fillText(a.name, x0 - 10, py);
-          api.roundedRectPath(ctx, x0, py - 7, Math.max(3, px - x0), 14, 3);
+          api.roundedRectPath(ctx, x0, py - 5.5, Math.max(3, px - x0), 11, 1.5);
           ctx.fillStyle = col; ctx.fill();
-          ctx.font = `600 13px ${MONO}`; ctx.fillStyle = T.inkSoft; ctx.textAlign = "left";
+          if (isSel) { ctx.strokeStyle = T.blue; ctx.lineWidth = 1.6; ctx.stroke(); }
+          ctx.font = `${isSel ? "700" : "600"} 13px ${MONO}`; ctx.fillStyle = isSel ? T.blue : T.inkSoft; ctx.textAlign = "left";
           ctx.fillText(`${a.opp.toFixed(1)}%`, px + 7, py + 0.5);
           ctx.restore();
+          api.addHitRect(
+            [rRect[0], py - 10, rRect[2], 20],
+            `<b>${a.name} (${a.id})</b>Opposition share: <strong>${a.opp.toFixed(1)}%</strong><br><span class="tt-muted">Click to highlight on map</span>`,
+            () => api.updateInteractive({ selectedSurveyAreaId: isSel ? null : a.id })
+          );
         });
         return;
       }
@@ -4073,27 +4263,39 @@
     const rectZoom = [652, 142, 600, 520];
     const centerBox = [2.136, 41.366, 2.202, 41.414];
 
-    const cMain = drawBcnChoropleth(api, rectMap, colorDensity, { alpha: clamp(0.35 + 0.65 * progress, 0, 1), tooltipFn: tipDensity, scaleBar: true });
+    const unmodFact1 = api.isDark ? "#232e42" : "#cfd7e2";
+    const cMain = drawBcnChoropleth(api, rectMap, colorDensity, {
+      alpha: clamp(0.35 + 0.65 * progress, 0, 1), tooltipFn: tipDensity, scaleBar: true, darkRamp: true, unmodFill: unmodFact1,
+    });
     if (cMain) {
       const [x0, y0] = cMain.proj(centerBox[0], centerBox[3]);
       const [x1, y1] = cMain.proj(centerBox[2], centerBox[1]);
       ctx.save();
-      ctx.strokeStyle = api.isDark ? "rgba(255,255,255,0.82)" : "rgba(15,23,42,0.75)";
+      ctx.strokeStyle = api.isDark ? "rgba(255,255,255,0.88)" : "rgba(15,23,42,0.82)";
       ctx.lineWidth = 1.6;
       ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      // Clean dashed zoom connectors linking locator frame to 2× City center frame
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = api.isDark ? "rgba(148,163,184,0.45)" : "rgba(71,85,105,0.42)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x1, y0); ctx.lineTo(rectZoom[0], rectZoom[1]);
+      ctx.moveTo(x1, y1); ctx.lineTo(rectZoom[0], rectZoom[1] + rectZoom[3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
       ctx.restore();
     }
 
     drawTitleText(ctx, "City center (2×)", rectZoom[0] + rectZoom[2] * 0.5, rectZoom[1] - 10, T, "center", 19);
     const cZoom = drawBcnChoropleth(api, rectZoom, colorDensity, {
-      bbox: centerBox, frame: true, alpha: clamp(0.35 + 0.65 * progress, 0, 1), tooltipFn: tipDensity,
+      bbox: centerBox, frame: true, miniScaleBar: true, alpha: clamp(0.35 + 0.65 * progress, 0, 1), tooltipFn: tipDensity, darkRamp: true, unmodFill: unmodFact1,
     });
     if (cZoom) {
       const labelCfg = {
-        "Sagrada Família": { dx: 10,  dy: -16, align: "left" },
+        "Sagrada Família": { dx: -10, dy: -16, align: "right" },
         "Casa Batlló":     { dx: -12, dy: -12, align: "right" },
         "La Rambla":       { dx: -12, dy: 4,   align: "right" },
-        "Glòries":         { dx: 12,  dy: 6,   align: "left" },
+        "Glòries":         { dx: 12,  dy: 12,  align: "left" },
         "Maremagnum":      { dx: 12,  dy: 14,  align: "left" },
       };
       (data.refPins || []).forEach((rp) => {
@@ -4109,8 +4311,8 @@
       });
     }
 
-    // Crisp right vertical discrete decile legend (exact Barcelona tract deciles)
-    const legX = 1280, legY = 178;
+    // Crisp right vertical discrete decile legend (exact Barcelona tract deciles + unmodeled swatch)
+    const legX = 1280, legY = 166;
     const binLabels = [
       "0 – 0.5", "0.5 – 1.3", "1.3 – 2.8", "2.8 – 5.0", "5.0 – 9.2",
       "9.2 – 15.1", "15.1 – 28.1", "28.1 – 51.6", "51.6 – 118", "118 – 1,901",
@@ -4126,30 +4328,37 @@
     ctx.fillText("(EUR / sq. m)", legX, legY + 22);
 
     binLabels.forEach((lbl, i) => {
-      const sy = legY + 58 + i * 31;
+      const sy = legY + 54 + i * 30;
       const rgb = magma10[i];
       ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
-      ctx.fillRect(legX, sy, 24, 22);
+      ctx.fillRect(legX, sy, 24, 21);
       ctx.strokeStyle = T.hairline || T.gridLine;
       ctx.lineWidth = 0.8;
-      ctx.strokeRect(legX, sy, 24, 22);
-      ctx.font = `500 15.5px ${MONO}`;
+      ctx.strokeRect(legX, sy, 24, 21);
+      ctx.font = `500 15px ${MONO}`;
       ctx.fillStyle = T.ink;
       ctx.textBaseline = "middle";
-      ctx.fillText(lbl, legX + 34, sy + 11.5);
+      ctx.fillText(lbl, legX + 34, sy + 11);
     });
+    // Subtle unmodeled tract swatch right below deciles
+    const uSy = legY + 54 + binLabels.length * 30 + 6;
+    ctx.fillStyle = unmodFact1;
+    ctx.fillRect(legX, uSy, 24, 18);
+    ctx.strokeStyle = T.hairline || T.gridLine; ctx.lineWidth = 0.8; ctx.strokeRect(legX, uSy, 24, 18);
+    ctx.font = `500 14px ${FONT}`; ctx.fillStyle = T.muted; ctx.textBaseline = "middle";
+    ctx.fillText("Unmodeled", legX + 34, uSy + 9.5);
 
     // Landmark pin legend beneath swatches
-    const pinY = legY + 58 + binLabels.length * 31 + 22;
+    const pinY = uSy + 38;
     [
       { col: "#f59e0b", lbl: "Shopping mall" },
       { col: "#3b82f6", lbl: "Tourist site" },
     ].forEach((p, i) => {
-      const py = pinY + i * 30;
+      const py = pinY + i * 28;
       ctx.beginPath(); ctx.arc(legX + 12, py, 6.2, 0, Math.PI * 2);
       ctx.fillStyle = p.col; ctx.fill();
       ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6; ctx.stroke();
-      ctx.font = `500 16px ${FONT}`;
+      ctx.font = `500 15.5px ${FONT}`;
       ctx.fillStyle = T.ink;
       ctx.textBaseline = "middle";
       ctx.fillText(p.lbl, legX + 34, py + 1);
@@ -4596,8 +4805,8 @@
       showGeoLabels: false,
     });
 
-    // Shared colorbar under maps (a) & (b)
-    const cbX = 180, cbW = 686, cbY = 618, cbH = 13;
+    // Shared colorbar under maps (a) & (b) + clean Unmodeled swatch
+    const cbX = 112, cbW = 668, cbY = 618, cbH = 13;
     ctx.save();
     const grad = ctx.createLinearGradient(cbX, 0, cbX + cbW, 0);
     palTax.forEach((rgb, i) => grad.addColorStop(i / (palTax.length - 1), `rgb(${rgb.join(",")})`));
@@ -4608,6 +4817,13 @@
     ctx.textAlign = "left";   ctx.fillText("20%", cbX, cbY + 29);
     ctx.textAlign = "center"; ctx.fillText("35% (uniform optimum)", cbX + cbW * 0.5, cbY + 29);
     ctx.textAlign = "right";  ctx.fillText("52%+ (producer-price base)", cbX + cbW, cbY + 29);
+    // Unmodeled tract swatch to right of colorbar
+    const ux = cbX + cbW + 26;
+    ctx.fillStyle = api.isDark ? "#232e42" : "#dde3ec";
+    api.roundedRectPath(ctx, ux, cbY, 16, cbH, 2); ctx.fill();
+    ctx.strokeStyle = T.hairline || T.gridLine; ctx.lineWidth = 0.9; ctx.stroke();
+    ctx.font = `500 13px ${FONT}`; ctx.fillStyle = T.muted; ctx.textAlign = "left";
+    ctx.fillText("Unmodeled", ux + 22, cbY + 11);
     ctx.restore();
 
     // Panel (c): Live Spatial Alignment Bubble Scatter with extended ceiling & size legend
@@ -5071,6 +5287,7 @@
           + `Workplace commuting share: <strong>${cPct.toFixed(2)}%</strong>`;
       };
 
+      const unmodCss = `rgb(${P.pal[0][0]},${P.pal[0][1]},${P.pal[0][2]})`;
       const cacheM = drawBcnChoropleth(
         api,
         P.mapRect,
@@ -5080,6 +5297,8 @@
           tooltipFn: tipFn,
           scaleBar: pi === 0,
           showGeoLabels: pi === 0,
+          darkRamp: true,
+          unmodFill: unmodCss,
         }
       );
 
@@ -5099,22 +5318,27 @@
         ctx.lineWidth = 1.5;
         ctx.strokeRect(zx0, zy0, zx1 - zx0, zy1 - zy0);
 
-        // Animated curved flow arcs from home tract to top 6 destinations!
+        // Animated curved flow arcs from home tract to top 6 destinations (with dark contrast halo!)
         P.arcs.forEach((a, ai) => {
           const dt = data.tracts[a.idx];
           if (!dt) return;
           const [dx, dy] = cacheM.proj(dt.c[0], dt.c[1]);
           const dist = Math.hypot(dx - hx, dy - hy);
-          const bend = (ai % 2 === 0 ? -1 : 1) * clamp(dist * 0.22, 12, 34);
+          const bend = (ai % 2 === 0 ? -1 : 1) * clamp(dist * 0.24, 14, 36);
           const mx = (hx + dx) * 0.5 + (-(dy - hy) / Math.max(dist, 1)) * bend;
           const my = (hy + dy) * 0.5 + ((dx - hx) / Math.max(dist, 1)) * bend;
-          const lw = clamp(1.1 + Math.sqrt(a.pct) * 0.9, 1.2, 3.2);
+          const lw = clamp(1.4 + Math.sqrt(a.pct) * 0.95, 1.5, 3.6);
 
           ctx.beginPath();
           ctx.moveTo(hx, hy);
           ctx.quadraticCurveTo(mx, my, dx, dy);
+          ctx.strokeStyle = "rgba(10,15,28,0.45)";
+          ctx.globalAlpha = 0.7;
+          ctx.lineWidth = lw + 2.0;
+          ctx.stroke();
+
           ctx.strokeStyle = P.arcCol;
-          ctx.globalAlpha = 0.68;
+          ctx.globalAlpha = 0.85;
           ctx.lineWidth = lw;
           ctx.stroke();
 
@@ -5122,14 +5346,15 @@
           const u = (time * 0.36 + ai * 0.19) % 1;
           const px = (1 - u) * (1 - u) * hx + 2 * (1 - u) * u * mx + u * u * dx;
           const py = (1 - u) * (1 - u) * hy + 2 * (1 - u) * u * my + u * u * dy;
-          ctx.globalAlpha = 0.96;
-          ctx.beginPath(); ctx.arc(px, py, 3.4, 0, Math.PI * 2);
+          ctx.globalAlpha = 0.98;
+          ctx.beginPath(); ctx.arc(px, py, 3.6, 0, Math.PI * 2);
           ctx.fillStyle = "#ffffff"; ctx.fill();
-          ctx.strokeStyle = P.arcCol; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.strokeStyle = P.arcCol; ctx.lineWidth = 1.6; ctx.stroke();
 
           // Destination endpoint dot
-          ctx.beginPath(); ctx.arc(dx, dy, 3.2, 0, Math.PI * 2);
+          ctx.beginPath(); ctx.arc(dx, dy, 3.5, 0, Math.PI * 2);
           ctx.fillStyle = P.arcCol; ctx.fill();
+          ctx.strokeStyle = "rgba(10,15,28,0.55)"; ctx.lineWidth = 1.0; ctx.stroke();
         });
 
         // Glowing home origin beacon + red tag matching SEA_25min Fact 2
@@ -5137,6 +5362,18 @@
         ctx.beginPath(); ctx.arc(hx, hy, 6.2, 0, Math.PI * 2);
         ctx.fillStyle = P.homeCol; ctx.fill();
         ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.0; ctx.stroke();
+        ctx.restore();
+
+        // Crisp subtle dashed connector from zoom box right edge to Detail (2×) left edge
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = api.isDark ? "rgba(148,163,184,0.48)" : "rgba(71,85,105,0.44)";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(zx1, (zy0 + zy1) * 0.5);
+        ctx.lineTo(P.zoomRect[0] - 2, P.zoomRect[1] + P.zoomRect[3] * 0.45);
+        ctx.stroke();
+        ctx.setLineDash([]);
         ctx.restore();
 
         // Crisp home pill tag
@@ -5163,17 +5400,34 @@
       });
       ctx.restore();
 
-      // Embedded 2× native vector zoom inset (bottom-right of each half)
+      // Embedded 2× native vector zoom inset (bottom-right of each half) with live arcs & 500 m scalebar
       drawTitleText(ctx, "Detail (2×)", P.zoomRect[0] + P.zoomRect[2] * 0.5, P.zoomRect[1] - 7, T, "center", 14.5);
       const cacheZ = drawBcnChoropleth(
         api,
         P.zoomRect,
         (_t, ti) => binColor(P.valMap.get(ti) || 0, P.pal),
-        { bbox: orig.zoomBox, frame: true, alpha: 1.0, tooltipFn: tipFn }
+        { bbox: orig.zoomBox, frame: true, miniScaleBar: true, alpha: 1.0, tooltipFn: tipFn, darkRamp: true, unmodFill: unmodCss }
       );
       if (cacheZ) {
         const [hx, hy] = cacheZ.proj(orig.homeLonLat[0], orig.homeLonLat[1]);
         ctx.save();
+        api.roundedRectPath(ctx, P.zoomRect[0], P.zoomRect[1], P.zoomRect[2], P.zoomRect[3], 5);
+        ctx.clip();
+        // Draw local flow arcs right inside the 2× detail inset
+        P.arcs.forEach((a, ai) => {
+          const dt = data.tracts[a.idx];
+          if (!dt) return;
+          const [dx, dy] = cacheZ.proj(dt.c[0], dt.c[1]);
+          const dist = Math.hypot(dx - hx, dy - hy);
+          const bend = (ai % 2 === 0 ? -1 : 1) * clamp(dist * 0.22, 10, 26);
+          const mx = (hx + dx) * 0.5 + (-(dy - hy) / Math.max(dist, 1)) * bend;
+          const my = (hy + dy) * 0.5 + ((dx - hx) / Math.max(dist, 1)) * bend;
+          ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(mx, my, dx, dy);
+          ctx.strokeStyle = P.arcCol; ctx.globalAlpha = 0.72; ctx.lineWidth = 1.6; ctx.stroke();
+          ctx.beginPath(); ctx.arc(dx, dy, 3.0, 0, Math.PI * 2);
+          ctx.fillStyle = P.arcCol; ctx.globalAlpha = 0.9; ctx.fill();
+        });
+        ctx.globalAlpha = 1;
         ctx.beginPath(); ctx.arc(hx, hy, 5.5, 0, Math.PI * 2);
         ctx.fillStyle = P.homeCol; ctx.fill();
         ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.8; ctx.stroke();
