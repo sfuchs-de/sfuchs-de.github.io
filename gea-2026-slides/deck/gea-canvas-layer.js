@@ -2055,53 +2055,406 @@
 
   /* ==========================================================================
      FULL-WIDTH DUAL EXPOSURE MAPS (#7: U.S. vs China / Ratio / Germany & Japan)
+     Publication-grade Robinson globe projection, 9-tier ribbon-glow sea lanes,
+     real country-specific port trade bubbles, and exact China/U.S. log-ratio.
      ========================================================================== */
+  const ROB_X = [
+    1.0000, 0.9986, 0.9954, 0.9900, 0.9822, 0.9730, 0.9600, 0.9427, 0.9216,
+    0.8962, 0.8679, 0.8350, 0.7986, 0.7597, 0.7186, 0.6732, 0.6213, 0.5722, 0.5322,
+  ];
+  const ROB_Y = [
+    0.0000, 0.0620, 0.1240, 0.1860, 0.2480, 0.3100, 0.3720, 0.4340, 0.4958,
+    0.5571, 0.6176, 0.6769, 0.7346, 0.7903, 0.8435, 0.8936, 0.9394, 0.9761, 1.0000,
+  ];
+  const ROB_LAT_MIN = -58;
+  const ROB_LAT_MAX = 74;
+
+  function robProject(lon, lat) {
+    const clat = Math.max(-89.5, Math.min(89.5, lat));
+    const alat = Math.abs(clat);
+    const i = Math.min(17, Math.floor(alat / 5));
+    const f = (alat - i * 5) / 5;
+    const rx = ROB_X[i] + (ROB_X[i + 1] - ROB_X[i]) * f;
+    const ry = ROB_Y[i] + (ROB_Y[i + 1] - ROB_Y[i]) * f;
+    const x = 0.8487 * ((lon * Math.PI) / 180) * rx;
+    const y = -1.3523 * ry * (clat < 0 ? -1 : 1);
+    return [x, y];
+  }
+
+  let robCache = null;
+
+  function ensureRobCache() {
+    if (robCache) return robCache;
+    const rm = window.REAL_MARITIME;
+    if (!rm || !rm.T || !rm.E) return null;
+
+    // 1. Clipped Robinson globe outline (-58°S to +74°N, matching TeX exposure maps)
+    const outline = new Path2D();
+    for (let la = ROB_LAT_MIN; la <= ROB_LAT_MAX; la += 2) {
+      const [x, y] = robProject(-180, la);
+      if (la === ROB_LAT_MIN) outline.moveTo(x, y);
+      else outline.lineTo(x, y);
+    }
+    for (let lo = -180; lo <= 180; lo += 10) {
+      const [x, y] = robProject(lo, ROB_LAT_MAX);
+      outline.lineTo(x, y);
+    }
+    for (let la = ROB_LAT_MAX; la >= ROB_LAT_MIN; la -= 2) {
+      const [x, y] = robProject(180, la);
+      outline.lineTo(x, y);
+    }
+    for (let lo = 180; lo >= -180; lo -= 10) {
+      const [x, y] = robProject(lo, ROB_LAT_MIN);
+      outline.lineTo(x, y);
+    }
+    outline.closePath();
+
+    const [, yTop] = robProject(0, ROB_LAT_MAX);
+    const [, yBot] = robProject(0, ROB_LAT_MIN);
+    const [xMin] = robProject(-180, 0);
+    const [xMax] = robProject(180, 0);
+
+    // 2. Subtle curved graticule (parallels at -30, 0, 30, 60; meridians every 60°)
+    const graticule = new Path2D();
+    [-30, 0, 30, 60].forEach((la) => {
+      for (let lo = -180; lo <= 180; lo += 6) {
+        const [x, y] = robProject(lo, la);
+        if (lo === -180) graticule.moveTo(x, y);
+        else graticule.lineTo(x, y);
+      }
+    });
+    [-120, -60, 0, 60, 120].forEach((lo) => {
+      for (let la = ROB_LAT_MIN; la <= ROB_LAT_MAX; la += 4) {
+        const [x, y] = robProject(lo, la);
+        if (la === ROB_LAT_MIN) graticule.moveTo(x, y);
+        else graticule.lineTo(x, y);
+      }
+    });
+
+    // 3. Project all world country polygons + home-country highlight masks
+    const landAll = new Path2D();
+    const homePaths = { us: new Path2D(), cn: new Path2D(), de: new Path2D(), jp: new Path2D() };
+    const idToKey = { USA: "us", CHN: "cn", DEU: "de", JPN: "jp" };
+    (window.WORLD_LAND || []).forEach((c) => {
+      const hk = idToKey[c.id] || null;
+      (c.rings || []).forEach((ring) => {
+        if (!ring || ring.length < 3) return;
+        let prevLon = ring[0][0];
+        const [x0, y0] = robProject(ring[0][0], ring[0][1]);
+        landAll.moveTo(x0, y0);
+        if (hk) homePaths[hk].moveTo(x0, y0);
+        for (let i = 1; i < ring.length; i++) {
+          const lo = ring[i][0];
+          const la = ring[i][1];
+          const [x, y] = robProject(lo, la);
+          if (Math.abs(lo - prevLon) > 180) {
+            landAll.moveTo(x, y);
+            if (hk) homePaths[hk].moveTo(x, y);
+          } else {
+            landAll.lineTo(x, y);
+            if (hk) homePaths[hk].lineTo(x, y);
+          }
+          prevLon = lo;
+        }
+        landAll.closePath();
+        if (hk) homePaths[hk].closePath();
+      });
+    });
+
+    // 4. Project all 37,188 ocean vertices into Robinson space & prebuild 9-tier Path2D buckets
+    const T_raw = rm.T;
+    const E = rm.E;
+    const nV = T_raw.length / 2;
+    const R = new Float32Array(T_raw.length);
+    for (let i = 0; i < nV; i++) {
+      const [rx, ry] = robProject(T_raw[i * 2], T_raw[i * 2 + 1]);
+      R[i * 2] = rx;
+      R[i * 2 + 1] = ry;
+    }
+
+    const baseNet = new Path2D();
+    const expPaths = {
+      us: Array.from({ length: 9 }, () => new Path2D()),
+      cn: Array.from({ length: 9 }, () => new Path2D()),
+      de: Array.from({ length: 9 }, () => new Path2D()),
+      jp: Array.from({ length: 9 }, () => new Path2D()),
+    };
+    // 7 ratio color classes x 3 combined-volume width tiers (0=low, 1=mid, 2=high)
+    const ratioPaths = Array.from({ length: 7 }, () => [new Path2D(), new Path2D(), new Path2D()]);
+    const ratioGlow = Array.from({ length: 7 }, () => new Path2D());
+
+    const tierForPct = (p) =>
+      p < 18 ? 0 : p < 34 ? 1 : p < 48 ? 2 : p < 62 ? 3 : p < 74 ? 4 : p < 83 ? 5 : p < 90 ? 6 : p < 95 ? 7 : 8;
+
+    for (let idx = 0; idx < E.length; idx++) {
+      const e = E[idx];
+      const u2 = e[0] * 2;
+      const v2 = e[1] * 2;
+      const x1 = R[u2], y1 = R[u2 + 1], x2 = R[v2], y2 = R[v2 + 1];
+      if (Math.abs(x2 - x1) > 2.2) continue;
+
+      if (e[2] >= 1.5) {
+        baseNet.moveTo(x1, y1);
+        baseNet.lineTo(x2, y2);
+      }
+
+      const pVals = [
+        ["us", e[9] || 0],
+        ["cn", e[10] || 0],
+        ["de", e[11] || 0],
+        ["jp", e[12] || 0],
+      ];
+      for (let c = 0; c < 4; c++) {
+        const pct = pVals[c][1];
+        if (pct < 5) continue;
+        const pth = expPaths[pVals[c][0]][tierForPct(pct)];
+        pth.moveTo(x1, y1);
+        pth.lineTo(x2, y2);
+      }
+
+      const rCls = e[14] != null ? e[14] : 3;
+      const combP = e[15] != null ? e[15] : Math.max(e[9] || 0, e[10] || 0);
+      if (combP >= 6) {
+        const wt = combP < 48 ? 0 : combP < 80 ? 1 : 2;
+        const rp = ratioPaths[Math.max(0, Math.min(6, rCls))][wt];
+        rp.moveTo(x1, y1);
+        rp.lineTo(x2, y2);
+        if (combP >= 90 && (rCls <= 1 || rCls >= 5)) {
+          const gp = ratioGlow[rCls];
+          gp.moveTo(x1, y1);
+          gp.lineTo(x2, y2);
+        }
+      }
+    }
+
+    robCache = {
+      outline,
+      graticule,
+      landAll,
+      homePaths,
+      baseNet,
+      expPaths,
+      ratioPaths,
+      ratioGlow,
+      xMin,
+      xMax,
+      yTop,
+      yBot,
+    };
+    return robCache;
+  }
+
   function drawExposureDual(api, state, meta, cache) {
     const { ctx, dpr, theme: T } = api;
     const rm = window.REAL_MARITIME;
+    const rc = ensureRobCache();
+    if (!rc) return;
+
     const expView = state.expView || "us_cn";
     const dimSecond = !!state.dimSecond;
-    const bounds = [-168, -50, 176, 66];
 
-    // Exact TeX p11 & p12 refined slate-teal (U.S.) & rose-burgundy (China) sequential palettes
+    // 9-tier TeX-faithful sequential ramps (slate-teal U.S., burgundy-rose China, emerald-teal Germany)
     const blueRamp = T.isDark
-      ? ["#334155", "#38bdf8", "#60a5fa", "#93c5fd", "#e0f2fe"]
-      : ["#c5dce6", "#8cbcd0", "#4b91ad", "#1f6685", "#0f3e59"];
+      ? ["#1e3248", "#224666", "#255d87", "#2c79ab", "#3897ce", "#52b4e8", "#7cccf8", "#bae6fd", "#f0f9ff"]
+      : ["#d9e7ee", "#c2dbe6", "#a4cadb", "#82b4cb", "#5c9bb8", "#387f9f", "#1c6384", "#104966", "#083047"];
     const redRamp = T.isDark
-      ? ["#475569", "#fb7185", "#f87171", "#ef4444", "#fecdd3"]
-      : ["#f0cdd4", "#dd97a6", "#c45c73", "#a32b47", "#78122b"];
+      ? ["#3c212c", "#592534", "#79283c", "#9c2d45", "#c13752", "#e15068", "#f47488", "#fda4af", "#ffe4e6"]
+      : ["#f2dde2", "#e8c5ce", "#dda5b4", "#ce8095", "#bc5973", "#a63653", "#8d1c3a", "#71102a", "#52071b"];
     const tealRamp = T.isDark
-      ? ["#334155", "#5eead4", "#2dd4bf", "#14b8a6", "#ccfbf1"]
-      : ["#99f6e4", "#2dd4bf", "#0d9488", "#0f766e", "#115e59"];
-    const widths = [0.65, 1.15, 1.85, 2.65, 3.55];
-    const alphas = [0.35, 0.56, 0.76, 0.90, 0.98];
+      ? ["#193435", "#1c4b4b", "#1d6461", "#1d807a", "#209c93", "#2cb8ac", "#4dd3c5", "#8eeae0", "#d8fbf7"]
+      : ["#d8efe9", "#bce3da", "#96d3c5", "#6bc0ae", "#40aa96", "#1f927e", "#0f7866", "#0b5e50", "#07443a"];
 
-    function drawInlineColorbar(x, y, w, h, ramp, title, ticks) {
+    const tierW = [0.34, 0.46, 0.62, 0.82, 1.08, 1.42, 1.82, 2.30, 2.85];
+    const tierA = [0.24, 0.34, 0.45, 0.57, 0.70, 0.81, 0.90, 0.96, 1.00];
+
+    const divCols = T.isDark
+      ? ["#38bdf8", "#56a8d8", "#7eaec4", "#7b8794", "#df8a9e", "#f05875", "#fb3358"]
+      : ["#0d6182", "#3a84a3", "#7eafc5", "#c4ccd2", "#d2899a", "#b5425f", "#8c1534"];
+
+    function fitRobinson(rect) {
+      const spanX = rc.xMax - rc.xMin;
+      const spanY = rc.yBot - rc.yTop;
+      const k = Math.min(rect[2] / spanX, rect[3] / spanY);
+      const tx = rect[0] + rect[2] / 2 - ((rc.xMin + rc.xMax) / 2) * k;
+      const ty = rect[1] + rect[3] / 2 - ((rc.yTop + rc.yBot) / 2) * k;
+      return {
+        k,
+        tx,
+        ty,
+        project: (lon, lat) => {
+          const [rx, ry] = robProject(lon, lat);
+          return [rx * k + tx, ry * k + ty];
+        },
+      };
+    }
+
+    function drawRobinsonGlobe(rect, { dim = false, homeKey = null, homeTint = null, drawRoutesFn = null } = {}) {
+      const cam = fitRobinson(rect);
       ctx.save();
       api.resetScreen();
-      const grad = ctx.createLinearGradient(x, y, x + w, y);
+      if (dim) ctx.globalAlpha = 0.16;
+
+      // Apply Robinson world-to-screen transform & clip to smooth oval globe
+      ctx.save();
+      ctx.setTransform(cam.k * dpr, 0, 0, cam.k * dpr, cam.tx * dpr, cam.ty * dpr);
+      ctx.clip(rc.outline);
+
+      // Soft ocean wash
+      ctx.fillStyle = T.isDark ? "#0e1726" : "#f2f7fa";
+      ctx.fill(rc.outline);
+
+      // Whisper-soft graticule
+      ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.10)" : "rgba(100,116,139,0.11)";
+      ctx.lineWidth = 0.6 / cam.k;
+      ctx.stroke(rc.graticule);
+
+      // Crisp land polygons
+      ctx.fillStyle = T.isDark ? "#1a2436" : "#e8edf0";
+      ctx.fill(rc.landAll);
+
+      // Subtle home-country tint so audience immediately locks onto panel's focus economy
+      if (homeKey && rc.homePaths[homeKey]) {
+        ctx.fillStyle = homeTint;
+        ctx.fill(rc.homePaths[homeKey]);
+      }
+
+      ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.22)" : "#c5cfd7";
+      ctx.lineWidth = 0.62 / cam.k;
+      ctx.stroke(rc.landAll);
+
+      // Faint baseline maritime network underlay
+      ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.10)" : "rgba(100,116,139,0.09)";
+      ctx.lineWidth = 0.42 / cam.k;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke(rc.baseNet);
+
+      // Country-specific routes
+      if (drawRoutesFn) drawRoutesFn(cam);
+
+      ctx.restore();
+
+      // Delicate outer globe rim
+      ctx.save();
+      ctx.setTransform(cam.k * dpr, 0, 0, cam.k * dpr, cam.tx * dpr, cam.ty * dpr);
+      ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.28)" : "#cbd5de";
+      ctx.lineWidth = 0.9 / cam.k;
+      ctx.stroke(rc.outline);
+      ctx.restore();
+
+      ctx.restore();
+      return cam;
+    }
+
+    function drawVerticalBar(x, y, w, h, ramp, title, ticks, { pointed = false } = {}) {
+      ctx.save();
+      api.resetScreen();
+      ctx.font = `600 12px ${FONT}`;
+      ctx.fillStyle = T.ink;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(title, x + w / 2, y - (pointed ? 16 : 8));
+
+      const grad = ctx.createLinearGradient(0, y + h, 0, y);
       ramp.forEach((col, i) => grad.addColorStop(i / (ramp.length - 1), col));
       ctx.fillStyle = grad;
-      ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = T.pillStroke;
-      ctx.lineWidth = 0.8;
-      ctx.strokeRect(x, y, w, h);
-      ctx.fillStyle = T.inkSoft;
-      ctx.font = `600 11.5px ${FONT}`;
-      ctx.textAlign = "right";
-      ctx.textBaseline = "middle";
-      ctx.fillText(title, x - 8, y + h / 2);
-      ctx.font = `400 11px ${FONT}`;
+      if (pointed) {
+        const tip = 10;
+        ctx.beginPath();
+        ctx.moveTo(x + w / 2, y - tip);
+        ctx.lineTo(x + w, y);
+        ctx.lineTo(x + w, y + h);
+        ctx.lineTo(x + w / 2, y + h + tip);
+        ctx.lineTo(x, y + h);
+        ctx.lineTo(x, y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = T.pillStroke;
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+      } else {
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = T.pillStroke;
+        ctx.lineWidth = 0.7;
+        ctx.strokeRect(x, y, w, h);
+      }
+
+      ctx.font = `500 11.5px ${FONT}`;
       ctx.fillStyle = T.muted;
-      ctx.textBaseline = "top";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
       ticks.forEach((tk) => {
-        ctx.textAlign = tk.t === 0 ? "left" : tk.t === 1 ? "right" : "center";
-        ctx.fillText(tk.label, x + tk.t * w, y + h + 4);
+        const ty = y + h * (1 - tk.t);
+        ctx.fillText(tk.label, x + w + 7, ty);
       });
       ctx.restore();
     }
 
-    function renderExposurePanel(rect, ctyKey, title, ramp, dim, highlightHubs) {
+    function drawPanelLegendRow(cx, y, ctyLabel, ramp, portCol) {
+      ctx.save();
+      api.resetScreen();
+      ctx.font = `500 12px ${FONT}`;
+      ctx.fillStyle = T.inkSoft;
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "right";
+      ctx.fillText("Percentile (color + width)", cx - 22, y);
+
+      let lx = cx - 10;
+      const samples = [
+        { lbl: "10", col: ramp[1], w: 0.7 },
+        { lbl: "50", col: ramp[4], w: 1.4 },
+        { lbl: "90", col: ramp[7], w: 2.8 },
+      ];
+      ctx.textAlign = "left";
+      samples.forEach((s) => {
+        ctx.strokeStyle = s.col;
+        ctx.lineWidth = s.w;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(lx, y);
+        ctx.lineTo(lx + 18, y);
+        ctx.stroke();
+        ctx.fillStyle = T.muted;
+        ctx.fillText(s.lbl, lx + 23, y);
+        lx += 52;
+      });
+
+      const y2 = y + 25;
+      ctx.fillStyle = T.inkSoft;
+      ctx.textAlign = "right";
+      ctx.fillText(`${ctyLabel} port trade (USD bn)`, cx - 22, y2);
+
+      let bx = cx - 4;
+      const bubbles = [
+        { lbl: "100", r: 2.8 },
+        { lbl: "500", r: 5.0 },
+        { lbl: "1,000", r: 7.0 },
+      ];
+      ctx.textAlign = "left";
+      bubbles.forEach((b) => {
+        ctx.beginPath();
+        ctx.arc(bx + b.r, y2, b.r, 0, Math.PI * 2);
+        ctx.fillStyle = portCol;
+        ctx.fill();
+        ctx.strokeStyle = T.strokeContrast;
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        ctx.fillStyle = T.muted;
+        ctx.fillText(b.lbl, bx + b.r * 2 + 5, y2);
+        bx += b.r * 2 + 44;
+      });
+      ctx.restore();
+    }
+
+    function renderExposurePanel(rect, ctyKey, ctyShort, title, ramp, dim) {
+      const globeW = rect[2] - 58;
+      const globeH = Math.round(globeW / 2.275);
+      const globeY = rect[1] + 38;
+      const globeRect = [rect[0], globeY, globeW, globeH];
+      const barX = globeRect[0] + globeRect[2] + 14;
+      const barY = globeY + 18;
+      const barH = globeH - 36;
+
       ctx.save();
       api.resetScreen();
       if (dim) ctx.globalAlpha = 0.16;
@@ -2109,148 +2462,225 @@
       ctx.fillStyle = ctyKey === "cn" ? T.red : ctyKey === "de" ? T.teal : T.blue;
       ctx.textAlign = "center";
       ctx.textBaseline = "bottom";
-      ctx.fillText(title, rect[0] + rect[2] / 2, PANEL_TITLE_Y);
+      ctx.fillText(title, globeRect[0] + globeRect[2] / 2, globeRect[1] - 10);
       ctx.restore();
 
-      const { cam, projectLocal } = drawSubMap(api, rect, bounds, (localCam) => {
-        drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.14 : 0.10, scale: 0.72, cam: localCam });
-        const bkts = cache.expBuckets[ctyKey];
-        for (let b = 0; b < 5; b++) {
-          strokeEdgeBucketWithCam(ctx, dpr, localCam, cache, bkts[b], ramp[b], widths[b], alphas[b]);
-        }
-      }, { dim });
+      const homeTint =
+        ctyKey === "cn"
+          ? (T.isDark ? "rgba(244, 63, 94, 0.16)" : "rgba(163, 43, 71, 0.10)")
+          : ctyKey === "de"
+          ? (T.isDark ? "rgba(45, 212, 191, 0.18)" : "rgba(15, 120, 102, 0.12)")
+          : (T.isDark ? "rgba(56, 189, 248, 0.16)" : "rgba(15, 76, 107, 0.10)");
 
-      if (!dim) {
+      const cam = drawRobinsonGlobe(globeRect, {
+        dim,
+        homeKey: ctyKey,
+        homeTint,
+        drawRoutesFn: (localCam) => {
+          const paths = rc.expPaths[ctyKey];
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          // Soft translucent ribbon glow underneath top 2 tiers for smooth organic maritime trunks
+          for (let b = 7; b <= 8; b++) {
+            ctx.strokeStyle = ramp[b];
+            ctx.lineWidth = (tierW[b] + 3.0) / localCam.k;
+            ctx.globalAlpha = T.isDark ? 0.22 : 0.14;
+            ctx.stroke(paths[b]);
+          }
+          // Crisp 9-tier progressive sea lanes
+          for (let b = 0; b < 9; b++) {
+            ctx.strokeStyle = ramp[b];
+            ctx.lineWidth = tierW[b] / localCam.k;
+            ctx.globalAlpha = tierA[b];
+            ctx.stroke(paths[b]);
+          }
+          ctx.globalAlpha = 1;
+        },
+      });
+
+      // Country-specific emerald port trade bubbles ($B in + out) — hoverable!
+      const portCol = T.isDark ? "#34d399" : "#157a4c";
+      const ePorts = (rm.exp_ports && rm.exp_ports[ctyKey]) || [];
+      if (!dim && ePorts.length) {
         ctx.save();
         api.resetScreen();
-        highlightHubs.forEach((h) => {
-          const [sx, sy] = projectLocal(h.pt);
+        for (let i = ePorts.length - 1; i >= 0; i--) {
+          const ep = ePorts[i];
+          const [sx, sy] = cam.project(ep[2], ep[3]);
+          const rad = Math.max(2.0, Math.min(9.5, 1.15 + Math.sqrt(Math.max(1, ep[4])) * 0.23));
           ctx.beginPath();
-          ctx.arc(sx, sy, 4.4, 0, Math.PI * 2);
-          ctx.fillStyle = ramp[4];
+          ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+          ctx.fillStyle = portCol;
+          ctx.globalAlpha = i < 12 ? 0.94 : 0.78;
           ctx.fill();
           ctx.strokeStyle = T.strokeContrast;
-          ctx.lineWidth = 1.4;
+          ctx.lineWidth = i < 12 ? 1.0 : 0.65;
           ctx.stroke();
-          api.drawScreenLabel(h.label, [sx, sy], {
-            dx: h.dx, dy: h.dy, align: h.align, size: 12, weight: "600", color: T.ink, pill: true,
-          });
-          api.addHitScreenCircle([sx, sy], 11, `<b>${h.label}</b>${h.tip}`);
-        });
+          if (i < 40) {
+            api.addHitScreenCircle(
+              [sx, sy],
+              Math.max(rad + 3.5, 8),
+              `<b>${ep[0]} (${ep[1]})</b>${ctyShort} routed trade: <strong>$${ep[4] >= 100 ? Math.round(ep[4]).toLocaleString() : ep[4].toFixed(1)}B/yr</strong> (in + out)`
+            );
+          }
+        }
         ctx.restore();
-        // Compact inline percentile colorbar matching TeX p11
-        drawInlineColorbar(
-          rect[0] + rect[2] - 190,
-          LEGEND_Y - 10,
-          168,
-          9,
+      }
+
+      if (!dim) {
+        drawVerticalBar(
+          barX,
+          barY,
+          10,
+          barH,
           ramp,
-          "Percentile",
-          [{ t: 0, label: "0" }, { t: 0.5, label: "50" }, { t: 1, label: "100" }]
+          "Pct.",
+          [{ t: 0, label: "0" }, { t: 0.5, label: "50" }, { t: 0.9, label: "90" }, { t: 1, label: "100" }]
+        );
+        drawPanelLegendRow(
+          globeRect[0] + globeRect[2] / 2 + 12,
+          globeRect[1] + globeRect[3] + 28,
+          ctyShort,
+          ramp,
+          portCol
         );
       }
     }
 
     if (expView === "ratio") {
-      const fullRect = FULL_MAP_RECT;
+      const globeRect = [64, 174, 1296, 502];
       ctx.save();
       api.resetScreen();
       ctx.font = `600 ${PANEL_TITLE_SZ}px ${FONT}`;
       ctx.fillStyle = T.blue;
       ctx.textAlign = "center";
       ctx.textBaseline = "bottom";
-      ctx.fillText("China vs. U.S. relative maritime exposure across 10,457 ocean segments", fullRect[0] + fullRect[2] / 2, PANEL_TITLE_Y);
+      ctx.fillText("China vs. U.S. relative maritime exposure", globeRect[0] + globeRect[2] / 2, globeRect[1] - 10);
       ctx.restore();
 
-      const divCols = T.isDark
-        ? ["#38bdf8", "#7dd3fc", "#64748b", "#fda4af", "#f43f5e"]
-        : ["#0f4c6b", "#5c97b3", "#b8c2c7", "#c75d72", "#8a1831"];
-      const divW = [3.2, 2.0, 1.15, 2.0, 3.2];
-      const divA = [0.95, 0.78, 0.45, 0.78, 0.95];
-
-      const { projectLocal } = drawSubMap(api, fullRect, bounds, (localCam) => {
-        drawAllEdgesSubtle(api, cache, { baseAlpha: 0.10, scale: 0.7, cam: localCam });
-        [2, 1, 3, 0, 4].forEach((b) => {
-          strokeEdgeBucketWithCam(ctx, dpr, localCam, cache, cache.ratioBuckets[b], divCols[b], divW[b], divA[b]);
-        });
+      const cam = drawRobinsonGlobe(globeRect, {
+        drawRoutesFn: (localCam) => {
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          const wArr = [0.42, 1.02, 2.25];
+          const aArr = [0.34, 0.66, 0.94];
+          [0, 1, 5, 6].forEach((c) => {
+            ctx.strokeStyle = divCols[c];
+            ctx.lineWidth = 4.6 / localCam.k;
+            ctx.globalAlpha = T.isDark ? 0.18 : 0.11;
+            ctx.stroke(rc.ratioGlow[c]);
+          });
+          const drawOrder = [3, 2, 4, 1, 5, 0, 6];
+          for (let wt = 0; wt < 3; wt++) {
+            ctx.lineWidth = wArr[wt] / localCam.k;
+            ctx.globalAlpha = aArr[wt];
+            for (let k = 0; k < drawOrder.length; k++) {
+              const c = drawOrder[k];
+              ctx.strokeStyle = divCols[c];
+              ctx.stroke(rc.ratioPaths[c][wt]);
+            }
+          }
+          ctx.globalAlpha = 1;
+        },
       });
+
+      const rPorts = (rm.exp_ports && rm.exp_ports.ratio) || [];
+      ctx.save();
+      api.resetScreen();
+      for (let i = rPorts.length - 1; i >= 0; i--) {
+        const rp = rPorts[i];
+        const ub = rp[4], cb = rp[5], tot = ub + cb;
+        const lr = Math.log2((cb + 1) / (ub + 1));
+        const ci = lr <= -2.5 ? 0 : lr <= -1.5 ? 1 : lr <= -0.5 ? 2 : lr < 0.5 ? 3 : lr < 1.5 ? 4 : lr < 2.5 ? 5 : 6;
+        const [sx, sy] = cam.project(rp[2], rp[3]);
+        const rad = Math.max(2.2, Math.min(11.0, 1.2 + Math.sqrt(Math.max(1, tot)) * 0.22));
+        ctx.beginPath();
+        ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+        ctx.fillStyle = divCols[ci];
+        ctx.globalAlpha = 0.92;
+        ctx.fill();
+        ctx.strokeStyle = T.strokeContrast;
+        ctx.lineWidth = i < 14 ? 1.1 : 0.7;
+        ctx.stroke();
+        const ratioTxt =
+          cb >= ub
+            ? `${(cb / Math.max(0.5, ub)).toFixed(1)}× China-heavy`
+            : `${(ub / Math.max(0.5, cb)).toFixed(1)}× U.S.-heavy`;
+        api.addHitScreenCircle(
+          [sx, sy],
+          Math.max(rad + 3.5, 8.5),
+          `<b>${rp[0]} (${rp[1]})</b>China: <strong>$${Math.round(cb).toLocaleString()}B</strong> · U.S.: <strong>$${Math.round(ub).toLocaleString()}B</strong><br>${ratioTxt}`
+        );
+      }
+      ctx.restore();
+
+      drawVerticalBar(
+        1428,
+        226,
+        14,
+        374,
+        divCols,
+        "China / U.S.",
+        [
+          { t: 0,     label: "≤ 1/8" },
+          { t: 1 / 6, label: "1/4" },
+          { t: 2 / 6, label: "1/2" },
+          { t: 0.5,   label: "1" },
+          { t: 4 / 6, label: "2" },
+          { t: 5 / 6, label: "4" },
+          { t: 1,     label: "≥ 8" },
+        ],
+        { pointed: true }
+      );
 
       ctx.save();
       api.resetScreen();
-      const spots = [
-        { pt: [101.4, 2.6],   lbl: "Malacca (China-heavy)",      col: divCols[4], dx: 12, dy: 16, align: "left" },
-        { pt: [43.3, 12.6],   lbl: "Bab el-Mandeb (China-EU)",   col: divCols[4], dx: -12, dy: 18, align: "right" },
-        { pt: [-79.7, 9.1],   lbl: "Panama (U.S.-heavy)",        col: divCols[0], dx: 12, dy: 14, align: "left" },
-        { pt: [-42.0, 40.5],  lbl: "North Atlantic (U.S.-heavy)",col: divCols[0], dx: 0, dy: -16, align: "center" },
-        { pt: [-150.0, 34.0], lbl: "Trans-Pacific (shared)",     col: T.muted,    dx: 0, dy: -16, align: "center" },
-      ];
-      spots.forEach((s) => {
-        const [sx, sy] = projectLocal(s.pt);
-        api.drawScreenLabel(s.lbl, [sx, sy], {
-          dx: s.dx, dy: s.dy, align: s.align, size: 13, weight: "600", color: s.col, pill: true,
-        });
+      const ly = globeRect[1] + globeRect[3] + 24;
+      const cx = globeRect[0] + globeRect[2] / 2;
+      ctx.font = `500 12.5px ${FONT}`;
+      ctx.fillStyle = T.inkSoft;
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "right";
+      ctx.fillText("Routes: combined percentile", cx - 175, ly);
+      let lx = cx - 160;
+      ctx.textAlign = "left";
+      [{ lbl: "10", w: 0.6 }, { lbl: "50", w: 1.3 }, { lbl: "90", w: 2.5 }].forEach((s) => {
+        ctx.strokeStyle = T.inkSoft;
+        ctx.lineWidth = s.w;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.lineTo(lx + 18, ly);
+        ctx.stroke();
+        ctx.fillStyle = T.muted;
+        ctx.fillText(s.lbl, lx + 23, ly);
+        lx += 54;
+      });
+      ctx.fillStyle = T.inkSoft;
+      ctx.fillText("Ports: combined USD bn", lx + 26, ly);
+      let bx = lx + 190;
+      [{ lbl: "100", r: 3.0 }, { lbl: "500", r: 5.2 }, { lbl: "1,000", r: 7.4 }].forEach((b) => {
+        ctx.beginPath();
+        ctx.arc(bx + b.r, ly, b.r, 0, Math.PI * 2);
+        ctx.fillStyle = T.inkSoft;
+        ctx.globalAlpha = 0.72;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = T.muted;
+        ctx.fillText(b.lbl, bx + b.r * 2 + 6, ly);
+        bx += b.r * 2 + 48;
       });
       ctx.restore();
-      // Diverging China / U.S. colorbar matching TeX p12!
-      drawInlineColorbar(
-        680,
-        LEGEND_Y - 10,
-        280,
-        10,
-        divCols,
-        "China / U.S. ratio",
-        [{ t: 0, label: "≤ 1/8 (U.S.)" }, { t: 0.5, label: "1" }, { t: 1, label: "≥ 8 (China)" }]
-      );
     } else if (expView === "de_jp") {
-      renderExposurePanel(
-        DUAL_MAP_LEFT,
-        "de",
-        "(a) Germany · routed container trade exposure",
-        tealRamp,
-        false,
-        [
-          { pt: [4.5, 51.9],   label: "North Sea / Rotterdam", dx: -10, dy: -14, align: "right", tip: "Primary maritime gateway for German container trade." },
-          { pt: [43.3, 12.6],  label: "Suez–Red Sea",          dx: 10,  dy: 14,  align: "left",  tip: "Core Europe–Asia trunk carrying German machinery & auto parts." },
-          { pt: [-50.0, 41.0], label: "Trans-Atlantic",        dx: 0,   dy: -14, align: "center",tip: "Secondary North Atlantic corridor to U.S. East Coast." },
-        ]
-      );
-      renderExposurePanel(
-        DUAL_MAP_RIGHT,
-        "jp",
-        "(b) Japan · routed container trade exposure",
-        blueRamp,
-        false,
-        [
-          { pt: [139.8, 35.5], label: "Tokyo–Yokohama",        dx: 10,  dy: -14, align: "left",  tip: "East Asian maritime anchor." },
-          { pt: [101.4, 2.6],  label: "Malacca Strait",        dx: -10, dy: 16,  align: "right", tip: "High exposure to Indian Ocean & Middle East energy/cargo lanes." },
-          { pt: [-145.0, 38.0],label: "Trans-Pacific",         dx: 0,   dy: -14, align: "center",tip: "Major container link to U.S. West Coast." },
-        ]
-      );
+      const leftBox  = [24, 174, 764, 488];
+      const rightBox = [812, 174, 764, 488];
+      renderExposurePanel(leftBox,  "de", "Germany", "(a) Germany · routed container trade exposure", tealRamp, false);
+      renderExposurePanel(rightBox, "jp", "Japan",   "(b) Japan · routed container trade exposure",   blueRamp, false);
     } else {
-      renderExposurePanel(
-        DUAL_MAP_LEFT,
-        "us",
-        "(a) United States · routed container trade exposure",
-        blueRamp,
-        false,
-        [
-          { pt: [-118.2, 33.7], label: "Los Angeles / LB",  dx: 10,  dy: 14,  align: "left",  tip: "Primary U.S. trans-Pacific gateway (302 ships, 46 services)." },
-          { pt: [-79.7, 9.1],   label: "Panama Canal",      dx: 10,  dy: 14,  align: "left",  tip: "Critical U.S. East Coast ↔ East Asia chokepoint." },
-          { pt: [-42.0, 40.5],  label: "Trans-Atlantic",    dx: 0,   dy: -14, align: "center",tip: "Direct U.S.–Europe maritime artery." },
-        ]
-      );
-      renderExposurePanel(
-        DUAL_MAP_RIGHT,
-        "cn",
-        "(b) China · routed container trade exposure",
-        redRamp,
-        dimSecond,
-        [
-          { pt: [121.5, 31.2],  label: "Shanghai–Ningbo",   dx: -10, dy: -14, align: "right", tip: "World's largest liner cluster (Shanghai: 340 services, 1,862 ships)." },
-          { pt: [101.4, 2.6],   label: "Malacca Strait",    dx: -10, dy: 16,  align: "right", tip: "Dominant chokepoint for China–Europe & China–Indian Ocean trade." },
-          { pt: [43.3, 12.6],   label: "Bab el-Mandeb",     dx: -10, dy: 16,  align: "right", tip: "Primary maritime gateway between China and Europe." },
-        ]
-      );
+      const leftBox  = [24, 174, 764, 488];
+      const rightBox = [812, 174, 764, 488];
+      renderExposurePanel(leftBox,  "us", "U.S.",  "(a) United States · routed container trade exposure", blueRamp, false);
+      renderExposurePanel(rightBox, "cn", "China", "(b) China · routed container trade exposure",         redRamp,  dimSecond);
     }
   }
 
