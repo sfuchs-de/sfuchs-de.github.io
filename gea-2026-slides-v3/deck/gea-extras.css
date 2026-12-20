@@ -182,6 +182,12 @@
   bottom: 46px;
 }
 
+/* Authentic Beamer invisible stepping for Joint Equilibrium TikZ SVG */
+.joint-arch-svg .ja-stage.is-dim {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* Compact top-level enum rhythm for 4x2 overview slides (e.g. This paper) */
 .bq-enum.top-level.compact > li {
   margin-bottom: 20px;

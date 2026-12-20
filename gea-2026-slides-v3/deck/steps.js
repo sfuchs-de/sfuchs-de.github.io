@@ -65,6 +65,252 @@
     return b;
   }
 
+  function jointArchHtml(stage, compact = false) {
+    // Pixel-faithful dual-theme SVG of flw_joint_equilibrium_bq.tex (408pt x 160pt)
+    // Stage 1: Trade & routing block | Stage 2: + Vessel supply block
+    // Stage 3: + Endogenous freight clearing | Stage 4: + Generalized trade costs & feedback
+    const s2 = stage >= 2;
+    const s3 = stage >= 3;
+    const s4 = stage >= 4;
+    const p = `ja${stage}${compact ? "c" : ""}_`;
+    const S = 3.6, OX = 6, OY = 4;
+    const X = (x) => +(OX + S * x).toFixed(1);
+    const Y = (y) => +(OY + S * (160 - y)).toFixed(1);
+
+    function arrowSeg(p1, p2, r1, r2, stroke, width, marker, dash = "") {
+      const dx = p2[0] - p1[0], dy = p2[1] - p1[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      const x1 = +(p1[0] + ux * r1).toFixed(1);
+      const y1 = +(p1[1] + uy * r1).toFixed(1);
+      const x2 = +(p2[0] - ux * r2).toFixed(1);
+      const y2 = +(p2[1] - uy * r2).toFixed(1);
+      const dAttr = dash ? ` stroke-dasharray="${dash}"` : "";
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${width}"${dAttr} marker-end="url(#${p}${marker})"/>`;
+    }
+
+    function diamondPts(cx, cy, rx, ry) {
+      return `${cx},${(cy - ry).toFixed(1)} ${(cx + rx).toFixed(1)},${cy} ${cx},${(cy + ry).toFixed(1)} ${(cx - rx).toFixed(1)},${cy}`;
+    }
+
+    const origin = [X(20), Y(117)];
+    const load   = [X(67), Y(125)];
+    const unload = [X(127), Y(125)];
+    const dest   = [X(174), Y(117)];
+    const altA   = [X(67), Y(104)];
+    const altB   = [X(127), Y(104)];
+
+    const homeA   = [X(237), Y(106)], loadA = [X(225), Y(94)], midA = [X(237), Y(85)], unloadA = [X(249), Y(94)];
+    const homeB   = [X(311), Y(107)], loadB = [X(283), Y(88)], unloadB = [X(319), Y(88)], retB = [X(342), Y(99)];
+    const homeC   = [X(385), Y(106)], loadC = [X(373), Y(94)], midC = [X(385), Y(85)], unloadC = [X(397), Y(94)];
+
+    const calP = `<tspan class="ja-cal">P</tspan><tspan class="ja-math" dy="5" font-size="72%">i</tspan><tspan dy="-5">&#8203;</tspan>`;
+    const calQ = `<tspan class="ja-cal">Q</tspan><tspan class="ja-math" dy="5" font-size="72%">i</tspan><tspan dy="-5">&#8203;</tspan>`;
+
+    return `
+      <div class="joint-arch-wrap${compact ? " is-compact" : ""}">
+        <svg class="joint-arch-svg" viewBox="0 0 1480 584" role="img" aria-label="Two-block joint equilibrium schematic">
+          <defs>
+            <marker id="${p}slate" viewBox="0 0 10 9" refX="7.8" refY="4.5" markerWidth="6.2" markerHeight="5.6" orient="auto-start-reverse">
+              <path d="M0 0.7 L9.4 4.5 L0 8.3 L2.1 4.5 Z" fill="var(--ja-slate-line)"/>
+            </marker>
+            <marker id="${p}blue" viewBox="0 0 10 9" refX="7.8" refY="4.5" markerWidth="6.2" markerHeight="5.6" orient="auto-start-reverse">
+              <path d="M0 0.7 L9.4 4.5 L0 8.3 L2.1 4.5 Z" fill="var(--bq-blue)"/>
+            </marker>
+            <marker id="${p}red" viewBox="0 0 10 9" refX="7.8" refY="4.5" markerWidth="6.2" markerHeight="5.6" orient="auto-start-reverse">
+              <path d="M0 0.7 L9.4 4.5 L0 8.3 L2.1 4.5 Z" fill="var(--bq-red)"/>
+            </marker>
+            <marker id="${p}teal" viewBox="0 0 10 9" refX="7.8" refY="4.5" markerWidth="6.2" markerHeight="5.6" orient="auto-start-reverse">
+              <path d="M0 0.7 L9.4 4.5 L0 8.3 L2.1 4.5 Z" fill="var(--bq-teal)"/>
+            </marker>
+          </defs>
+
+          <g class="ja-stage" data-eq-svg="demand">
+            <rect x="${X(0)}" y="${Y(160)}" width="${(194 * S).toFixed(1)}" height="${(119 * S).toFixed(1)}" rx="11"
+                  fill="var(--ja-trade-fill)" stroke="var(--ja-trade-stroke)" stroke-width="2.4"/>
+            <text x="${X(8)}" y="${Y(149.2)}" font-size="27.5" font-weight="700" fill="var(--bq-blue)">1. Trade &amp; routing block</text>
+
+            ${arrowSeg(origin, load,   21.5, 22.5, "var(--ja-slate-line)", 2.5, "slate")}
+            ${arrowSeg(load,   unload, 22.5, 23.5, "var(--bq-blue)",       4.2, "blue")}
+            ${arrowSeg(unload, dest,   22.5, 22.5, "var(--ja-slate-line)", 2.5, "slate")}
+            ${arrowSeg(origin, altA,   21.5, 10.5, "var(--ja-slate-line)", 2.2, "slate", "7.5,5.5")}
+            ${arrowSeg(altA,   altB,   9.5,  10.5, "var(--ja-slate-line)", 2.2, "slate", "7.5,5.5")}
+            ${arrowSeg(altB,   dest,   9.5,  22.5, "var(--ja-slate-line)", 2.2, "slate", "7.5,5.5")}
+
+            <circle cx="${origin[0]}" cy="${origin[1]}" r="20.5" fill="var(--ja-box-fill)" stroke="var(--ja-slate)" stroke-width="2.2"/>
+            <text x="${origin[0]}" y="${origin[1] + 7.5}" text-anchor="middle" font-size="24" class="ja-math" fill="var(--ja-ink)">o</text>
+
+            <circle cx="${load[0]}" cy="${load[1]}" r="20.5" fill="var(--ja-node-blue-fill)" stroke="var(--bq-blue)" stroke-width="3.0"/>
+            <text x="${load[0]}" y="${load[1] + 7.5}" text-anchor="middle" font-size="24" class="ja-math" fill="var(--ja-ink)">i</text>
+
+            <circle cx="${unload[0]}" cy="${unload[1]}" r="20.5" fill="var(--ja-node-blue-fill)" stroke="var(--bq-blue)" stroke-width="3.0"/>
+            <text x="${unload[0]}" y="${unload[1] + 7.5}" text-anchor="middle" font-size="24" class="ja-math" fill="var(--ja-ink)">j</text>
+
+            <circle cx="${dest[0]}" cy="${dest[1]}" r="20.5" fill="var(--ja-box-fill)" stroke="var(--ja-slate)" stroke-width="2.2"/>
+            <text x="${dest[0]}" y="${dest[1] + 7.5}" text-anchor="middle" font-size="24" class="ja-math" fill="var(--ja-ink)">d</text>
+
+            <circle cx="${altA[0]}" cy="${altA[1]}" r="8.2" fill="var(--ja-box-fill)" stroke="var(--ja-slate-line)" stroke-width="2.0"/>
+            <circle cx="${altB[0]}" cy="${altB[1]}" r="8.2" fill="var(--ja-box-fill)" stroke="var(--ja-slate-line)" stroke-width="2.0"/>
+
+            <text x="${X(7)}"   y="${Y(130.2)}" text-anchor="start"  font-size="22.5" fill="var(--ja-ink)">Origin</text>
+            <text x="${X(187)}" y="${Y(130.2)}" text-anchor="end"    font-size="22.5" fill="var(--ja-ink)">Destination</text>
+            <text x="${X(97)}"  y="${Y(137.4)}" text-anchor="middle" font-size="25" font-weight="700" fill="var(--bq-blue)">Focal leg <tspan class="ja-math" font-weight="500">e = (i, j)</tspan></text>
+            <text x="${X(97)}"  y="${Y(112.4)}" text-anchor="middle" font-size="23" fill="var(--bq-blue)">Routed value ${svgSym("&Xi;", "e", "", "ja-math-up")} (<tspan class="ja-math">&theta;</tspan>)</text>
+            <text x="${X(97)}"  y="${Y(95.2)}"  text-anchor="middle" font-size="21.5" fill="var(--ja-slate)">Alternative route</text>
+
+            <line x1="${X(20)}" y1="${Y(101)}" x2="${X(20)}" y2="${Y(78.6)}" stroke="var(--bq-blue)" stroke-width="2.6" marker-end="url(#${p}blue)"/>
+            <text x="${X(23.5)}" y="${Y(84.8)}" text-anchor="start" font-size="21.5" fill="var(--bq-blue)">Access ${calP}, ${calQ}</text>
+
+            <line x1="${X(174)}" y1="${Y(78)}" x2="${X(174)}" y2="${Y(100.4)}" stroke="var(--bq-blue)" stroke-width="2.6" marker-end="url(#${p}blue)"/>
+            <text x="${X(170.5)}" y="${Y(84.8)}" text-anchor="end" font-size="21.5" fill="var(--bq-blue)">Output, spend ${svgSym("y", "i")}, ${svgSym("E", "i")}</text>
+
+            <rect x="${X(8)}" y="${Y(76.5)}" width="${(84 * S).toFixed(1)}" height="${(23 * S).toFixed(1)}" rx="7"
+                  fill="var(--ja-box-fill)" stroke="var(--bq-blue)" stroke-width="2.3"/>
+            <text x="${X(50)}" y="${Y(68.2)}" text-anchor="middle" font-size="24" font-weight="700" fill="var(--ja-ink)">Goods markets</text>
+            <text x="${X(50)}" y="${Y(57.8)}" text-anchor="middle" font-size="21.5" fill="var(--ja-slate)">Wages ${svgSym("w", "i")}, prices ${svgSym("p", "i")}</text>
+
+            <rect x="${X(102)}" y="${Y(76.5)}" width="${(84 * S).toFixed(1)}" height="${(23 * S).toFixed(1)}" rx="7"
+                  fill="var(--ja-box-fill)" stroke="var(--bq-blue)" stroke-width="2.3"/>
+            <text x="${X(144)}" y="${Y(68.2)}" text-anchor="middle" font-size="24" font-weight="700" fill="var(--ja-ink)">Labor mobility</text>
+            <text x="${X(144)}" y="${Y(57.8)}" text-anchor="middle" font-size="21.5" fill="var(--ja-slate)">Within-country ${svgSym("L&#x0304;", "m")}</text>
+
+            <line x1="${X(93.8)}" y1="${Y(65)}" x2="${X(100.2)}" y2="${Y(65)}" stroke="var(--bq-blue)" stroke-width="2.4"
+                  marker-start="url(#${p}blue)" marker-end="url(#${p}blue)"/>
+
+            <text x="${X(97)}" y="${Y(45.5)}" text-anchor="middle" font-size="21.5" fill="var(--ja-slate)">Sequential cargo routing; port congestion ${svgSym("D", "p")}(${svgSym("&Theta;", "p", "", "ja-math-up")})</text>
+          </g>
+
+          <g class="ja-stage ${s2 ? "" : "is-dim"}" data-eq-svg="supply">
+            <rect x="${X(214)}" y="${Y(160)}" width="${(194 * S).toFixed(1)}" height="${(119 * S).toFixed(1)}" rx="11"
+                  fill="var(--ja-ship-fill)" stroke="var(--ja-ship-stroke)" stroke-width="2.4"/>
+            <text x="${X(222)}" y="${Y(149.2)}" font-size="27.5" font-weight="700" fill="var(--bq-red)">2. Vessel supply block</text>
+
+            <rect x="${X(227)}" y="${Y(142.5)}" width="${(168 * S).toFixed(1)}" height="${(21 * S).toFixed(1)}" rx="7"
+                  fill="var(--ja-box-fill)" stroke="var(--ja-slate-line)" stroke-width="2.2"/>
+            <text x="${X(311)}" y="${Y(134.8)}" text-anchor="middle" font-size="24" font-weight="700" fill="var(--ja-ink)">Fixed carrier fleet ${svgSym("K", "h")}</text>
+            <text x="${X(311)}" y="${Y(125.0)}" text-anchor="middle" font-size="21.5" fill="var(--ja-slate)">Shared across loops (shadow rent ${svgSym("&rho;", "h")})</text>
+
+            ${arrowSeg([X(268), Y(121.5)], homeA, 0, 24.5, "var(--ja-slate-line)", 2.2, "slate", "7.5,5.5")}
+            ${arrowSeg([X(311), Y(121.5)], homeB, 0, 25.5, "var(--bq-red)",        2.6, "red",   "7.5,5.5")}
+            ${arrowSeg([X(354), Y(121.5)], homeC, 0, 24.5, "var(--ja-slate-line)", 2.2, "slate", "7.5,5.5")}
+            <text x="${X(315.5)}" y="${Y(115.2)}" text-anchor="start" font-size="22" fill="var(--bq-red)">${svgSym("W", "he")}, ${svgSym("u", "he")}</text>
+
+            ${arrowSeg(homeA,   loadA,   20, 10, "var(--ja-slate-line)", 2.3, "slate")}
+            ${arrowSeg(loadA,   midA,    9,  10, "var(--ja-slate-line)", 2.3, "slate")}
+            ${arrowSeg(midA,    unloadA, 9,  10, "var(--ja-slate-line)", 2.3, "slate")}
+            ${arrowSeg(unloadA, homeA,   9,  21, "var(--ja-slate-line)", 2.1, "slate", "6.5,5")}
+            <polygon points="${diamondPts(homeA[0], homeA[1], 24, 22)}" fill="var(--ja-box-fill)" stroke="var(--ja-slate)" stroke-width="2.1"/>
+            <text x="${homeA[0]}" y="${homeA[1] + 6}" text-anchor="middle" font-size="20" fill="var(--ja-ink)">${svgSym("n", "h")}</text>
+            <circle cx="${loadA[0]}"   cy="${loadA[1]}"   r="7.8" fill="var(--ja-box-fill)" stroke="var(--ja-slate-line)" stroke-width="1.9"/>
+            <circle cx="${midA[0]}"    cy="${midA[1]}"    r="7.8" fill="var(--ja-box-fill)" stroke="var(--ja-slate-line)" stroke-width="1.9"/>
+            <circle cx="${unloadA[0]}" cy="${unloadA[1]}" r="7.8" fill="var(--ja-box-fill)" stroke="var(--ja-slate-line)" stroke-width="1.9"/>
+            <text x="${X(237)}" y="${Y(75.5)}" text-anchor="middle" font-size="21.5" fill="var(--ja-slate)">Loop 1</text>
+
+            ${arrowSeg(homeB,   loadB,   21, 22.5, "var(--ja-slate-line)", 2.5, "slate")}
+            ${arrowSeg(loadB,   unloadB, 22, 23.5, "var(--bq-red)",        4.2, "red")}
+            ${arrowSeg(unloadB, retB,    21, 21.5, "var(--bq-red)",        3.0, "red")}
+            ${arrowSeg(retB,    homeB,   20, 23.5, "var(--bq-red)",        2.3, "red", "7.5,5.5")}
+            <polygon points="${diamondPts(homeB[0], homeB[1], 25, 23)}" fill="var(--ja-node-red-fill)" stroke="var(--bq-red)" stroke-width="2.8"/>
+            <text x="${homeB[0]}" y="${homeB[1] + 6}" text-anchor="middle" font-size="20.5" fill="var(--ja-ink)">${svgSym("n", "h")}</text>
+
+            <circle cx="${loadB[0]}" cy="${loadB[1]}" r="20.5" fill="var(--ja-node-red-fill)" stroke="var(--bq-red)" stroke-width="3.0"/>
+            <text x="${loadB[0]}" y="${loadB[1] + 7.5}" text-anchor="middle" font-size="24" class="ja-math" fill="var(--ja-ink)">i</text>
+
+            <circle cx="${unloadB[0]}" cy="${unloadB[1]}" r="20.5" fill="var(--ja-node-red-fill)" stroke="var(--bq-red)" stroke-width="3.0"/>
+            <text x="${unloadB[0]}" y="${unloadB[1] + 7.5}" text-anchor="middle" font-size="24" class="ja-math" fill="var(--ja-ink)">j</text>
+
+            <circle cx="${retB[0]}" cy="${retB[1]}" r="18.5" fill="var(--ja-node-red-fill)" stroke="var(--bq-red)" stroke-width="2.5"/>
+            <text x="${retB[0]}" y="${retB[1] + 7}" text-anchor="middle" font-size="22.5" class="ja-math" fill="var(--ja-ink)">k</text>
+
+            <text x="${X(292)}" y="${Y(99.5)}"  text-anchor="end"    font-size="21" fill="var(--ja-ink)">Out</text>
+            <text x="${X(329)}" y="${Y(107.6)}" text-anchor="start"  font-size="21" fill="var(--ja-ink)">Return</text>
+            <text x="${X(306)}" y="${Y(75.2)}"  text-anchor="middle" font-size="24.5" font-weight="700" fill="var(--bq-red)">Link <tspan class="ja-math" font-weight="500">e = (i, j)</tspan></text>
+
+            ${arrowSeg(homeC,   loadC,   20, 10, "var(--ja-slate-line)", 2.3, "slate")}
+            ${arrowSeg(loadC,   midC,    9,  10, "var(--ja-slate-line)", 2.3, "slate")}
+            ${arrowSeg(midC,    unloadC, 9,  10, "var(--ja-slate-line)", 2.3, "slate")}
+            ${arrowSeg(unloadC, homeC,   9,  21, "var(--ja-slate-line)", 2.1, "slate", "6.5,5")}
+            <polygon points="${diamondPts(homeC[0], homeC[1], 24, 22)}" fill="var(--ja-box-fill)" stroke="var(--ja-slate)" stroke-width="2.1"/>
+            <text x="${homeC[0]}" y="${homeC[1] + 6}" text-anchor="middle" font-size="20" fill="var(--ja-ink)">${svgSym("n", "h")}</text>
+            <circle cx="${loadC[0]}"   cy="${loadC[1]}"   r="7.8" fill="var(--ja-box-fill)" stroke="var(--ja-slate-line)" stroke-width="1.9"/>
+            <circle cx="${midC[0]}"    cy="${midC[1]}"    r="7.8" fill="var(--ja-box-fill)" stroke="var(--ja-slate-line)" stroke-width="1.9"/>
+            <circle cx="${unloadC[0]}" cy="${unloadC[1]}" r="7.8" fill="var(--ja-box-fill)" stroke="var(--ja-slate-line)" stroke-width="1.9"/>
+            <text x="${X(385)}" y="${Y(75.5)}" text-anchor="middle" font-size="21.5" fill="var(--ja-slate)">Loop 2</text>
+
+            <line x1="${X(311)}" y1="${Y(72.5)}" x2="${X(311)}" y2="${Y(66.4)}" stroke="var(--bq-red)" stroke-width="2.5" marker-end="url(#${p}red)"/>
+
+            <rect x="${X(220)}" y="${Y(66)}" width="${(182 * S).toFixed(1)}" height="${(21 * S).toFixed(1)}" rx="7"
+                  fill="var(--ja-box-fill)" stroke="var(--bq-red)" stroke-width="2.3"/>
+            <text x="${X(311)}" y="${Y(58.4)}" text-anchor="middle" font-size="24" font-weight="700" fill="var(--bq-red)">Rotational supply ${svgSym("S", "e", "S")} (trip chaining)</text>
+            <text x="${X(311)}" y="${Y(48.6)}" text-anchor="middle" font-size="20.5" fill="var(--ja-slate)">Complements along a loop; substitutes across loops</text>
+          </g>
+
+          <g class="ja-stage ${s3 ? "" : "is-dim"}" data-eq-svg="demand supply cost">
+            <rect x="${X(228)}" y="${Y(23)}" width="${(180 * S).toFixed(1)}" height="${(23 * S).toFixed(1)}" rx="7"
+                  fill="var(--ja-box-fill)" stroke="var(--bq-red)" stroke-width="2.3"/>
+            <text x="${X(318)}" y="${Y(14.8)}" text-anchor="middle" font-size="24" font-weight="700" fill="var(--bq-red)">Endogenous freight ${svgSym("q", "e")}</text>
+            <text x="${X(318)}" y="${Y(4.6)}"  text-anchor="middle" font-size="21.5" fill="var(--ja-slate)">Link market clearing (${svgSym("S", "e", "D")} = ${svgSym("S", "e", "S")})</text>
+
+            <polyline points="${X(172)},${Y(41)} ${X(172)},${Y(28.5)} ${X(262)},${Y(28.5)} ${X(262)},${Y(23.5)}"
+                      fill="none" stroke="var(--bq-blue)" stroke-width="2.6" marker-end="url(#${p}blue)"/>
+            <text x="${X(204)}" y="${Y(32.5)}" text-anchor="middle" font-size="22" fill="var(--bq-blue)">Demand ${svgSym("S", "e", "D")}</text>
+
+            <line x1="${X(311)}" y1="${Y(41)}" x2="${X(311)}" y2="${Y(23.5)}" stroke="var(--bq-red)" stroke-width="2.6" marker-end="url(#${p}red)"/>
+            <text x="${X(316)}" y="${Y(30.6)}" text-anchor="start" font-size="22" fill="var(--bq-red)">Supply ${svgSym("S", "e", "S")}</text>
+
+            <line x1="${X(386)}" y1="${Y(23)}" x2="${X(386)}" y2="${Y(40.5)}" stroke="var(--bq-red)" stroke-width="2.6" marker-end="url(#${p}red)"/>
+            <text x="${X(381)}" y="${Y(30.6)}" text-anchor="end" font-size="22" fill="var(--bq-red)">${svgSym("q", "e")}</text>
+          </g>
+
+          <g class="ja-stage ${s4 ? "" : "is-dim"}" data-eq-svg="cost">
+            <rect x="${X(0)}" y="${Y(23)}" width="${(180 * S).toFixed(1)}" height="${(23 * S).toFixed(1)}" rx="7"
+                  fill="var(--ja-box-fill)" stroke="var(--bq-blue)" stroke-width="2.3"/>
+            <text x="${X(90)}" y="${Y(14.8)}" text-anchor="middle" font-size="24" font-weight="700" fill="var(--bq-blue)">Generalized trade costs ${svgSym("&kappa;", "e")}</text>
+            <text x="${X(90)}" y="${Y(4.6)}"  text-anchor="middle" font-size="21.5" fill="var(--ja-slate)">Sailing ${svgSym("&kappa;&#x0304;", "e")}, port congestion ${svgSym("D", "p")}, freight ${svgSym("q", "e")}</text>
+
+            <line x1="${X(24)}" y1="${Y(23)}" x2="${X(24)}" y2="${Y(40.5)}" stroke="var(--bq-blue)" stroke-width="2.6" marker-end="url(#${p}blue)"/>
+            <text x="${X(29)}" y="${Y(30.6)}" text-anchor="start" font-size="22" fill="var(--bq-blue)">${svgSym("&kappa;", "e")}</text>
+
+            <line x1="${X(105)}" y1="${Y(41)}" x2="${X(105)}" y2="${Y(23.5)}" stroke="var(--bq-teal)" stroke-width="2.6" marker-end="url(#${p}teal)"/>
+            <text x="${X(110)}" y="${Y(30.6)}" text-anchor="start" font-size="21.5" fill="var(--bq-teal)">Port traffic ${svgSym("&Theta;", "p", "", "ja-math-up")}</text>
+
+            <line x1="${X(228)}" y1="${Y(11.5)}" x2="${X(180.6)}" y2="${Y(11.5)}" stroke="var(--bq-red)" stroke-width="2.6" marker-end="url(#${p}red)"/>
+            <text x="${X(204)}" y="${Y(15.8)}" text-anchor="middle" font-size="22" fill="var(--bq-red)">${svgSym("q", "e")} / ${svgSym("v", "e")}</text>
+          </g>
+        </svg>
+      </div>
+    `;
+  }
+
+  function makeV3ArchStep({ key, label, start, end, print = false, stage = 4 }) {
+    const lead =
+      stage === 1
+        ? `<strong>1. Trade &amp; routing:</strong> at given lane costs <span data-math="\\kappa_e"></span>, sourcing, sequential routing, and domestic clearing pin down cargo demand <span class="c-blue" data-math="S_e^D"></span>.`
+        : stage === 2
+        ? `<strong>2. Multi-stop vessel supply:</strong> fixed fleets <span data-math="K_h"></span> allocate indivisible ships across closed rotations (complements on a loop, substitutes across loops) &rarr; <span class="c-red" data-math="S_e^S"></span>.`
+        : stage === 3
+        ? `<strong>3. Disaggregated freight clearing:</strong> clearing every ocean leg (<span data-math="S_e^D = S_e^S"></span>) pins down endogenous freight rates <span class="c-red" data-math="q_e"></span> and fleet rentals <span data-math="\\rho_h"></span>.`
+        : `<strong>4. Closing the fixed point:</strong> endogenous freight <span class="c-red" data-math="q_e/v_e"></span> and port congestion <span class="c-teal" data-math="D_p(\\Theta_p)"></span> feed straight back into generalized trade costs <span class="c-blue" data-math="\\kappa_e"></span>.`;
+    return {
+      key,
+      slideId: "model_arch",
+      layout: "prose",
+      alignTop: true,
+      canvas: false,
+      title: "Model overview: trade, rotations & endogenous freight",
+      label,
+      start,
+      end,
+      print,
+      copy: `
+        <ul class="bq-list tight" style="margin:0 0 10px;min-height:66px">
+          <li style="margin:0">${lead}</li>
+        </ul>
+        ${jointArchHtml(stage, true)}
+      `,
+    };
+  }
+
   function recursiveRoutingSvg() {
     return `
       <svg class="bq-routing-svg" style="width:410px" viewBox="0 0 500 220" aria-label="Sequential port routing diagram">
@@ -2380,13 +2626,18 @@
     makeV3SetupStep({ key: "12/setup-3",     label: "Setup · 3. Welfare & mobility",  start: 657, end: 664, print: false, stage: 3 }),
     makeV3SetupStep({ key: "12/setup",       label: "Setup · 4. Shipping link",       start: 664, end: 670, print: true,  stage: 4 }),
 
-    makeV3DemandStep({   key: "12/demand-cost",    label: "Demand · 1. Leg costs",           start: 680, end: 690, print: false, stage: 1 }),
-    makeV3DemandStep({   key: "12/demand-access",  label: "Demand · 2. Recursive access",    start: 690, end: 700, print: false, stage: 2 }),
-    makeV3DemandStep({   key: "12/demand",         label: "Demand · 3. Link cargo demand",   start: 700, end: 710, print: true,  stage: 3 }),
+    makeV3ArchStep({ key: "12/arch-demand",  label: "Overview · 1. Cargo demand",     start: 670, end: 677, print: false, stage: 1 }),
+    makeV3ArchStep({ key: "12/arch-supply",  label: "Overview · 2. Vessel supply",    start: 677, end: 684, print: false, stage: 2 }),
+    makeV3ArchStep({ key: "12/arch-clear",   label: "Overview · 3. Freight clearing", start: 684, end: 691, print: false, stage: 3 }),
+    makeV3ArchStep({ key: "12/arch",         label: "Overview · 4. Fixed point",      start: 691, end: 698, print: true,  stage: 4 }),
 
-    makeV3SupplyStep({   key: "12/supply-load",    label: "Supply · 1. Loads & leg surplus", start: 710, end: 725, print: false, stage: 1 }),
-    makeV3SupplyStep({   key: "12/supply",         label: "Supply · 2. Loop revenue & rent", start: 725, end: 740, print: false, stage: 2 }),
-    makeV3SupplyStep({   key: "12/supply-gravity", label: "Supply · 3. Supply gravity",      start: 740, end: 755, print: true,  stage: 3 }),
+    makeV3DemandStep({   key: "12/demand-cost",    label: "Demand · 1. Leg costs",           start: 698, end: 708, print: false, stage: 1 }),
+    makeV3DemandStep({   key: "12/demand-access",  label: "Demand · 2. Recursive access",    start: 708, end: 718, print: false, stage: 2 }),
+    makeV3DemandStep({   key: "12/demand",         label: "Demand · 3. Link cargo demand",   start: 718, end: 728, print: true,  stage: 3 }),
+
+    makeV3SupplyStep({   key: "12/supply-load",    label: "Supply · 1. Loads & leg surplus", start: 728, end: 743, print: false, stage: 1 }),
+    makeV3SupplyStep({   key: "12/supply",         label: "Supply · 2. Loop revenue & rent", start: 743, end: 758, print: false, stage: 2 }),
+    makeV3SupplyStep({   key: "12/supply-gravity", label: "Supply · 3. Supply gravity",      start: 758, end: 773, print: true,  stage: 3 }),
 
     makeV3ClearingStep({ key: "12/clearing",       label: "Clearing · 1. Sᴰ = Sˢ",           start: 755, end: 768, print: false, stage: 1 }),
     makeV3ClearingStep({ key: "12/channels",       label: "Clearing · 2. Two channels",      start: 768, end: 781, print: false, stage: 2 }),
