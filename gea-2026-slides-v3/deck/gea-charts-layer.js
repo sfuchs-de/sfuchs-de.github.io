@@ -724,6 +724,10 @@
             api.drawScreenLabel(lm.name, [px, py], {
               dx: lm.dx, dy: lm.dy, align: lm.align, size: 12, weight: "600", color: T.ink, pill: true,
             });
+          } else if (pIdx === 1 && lm.idx === p2.idx_felix) {
+            api.drawScreenLabel("Singapore → Felixstowe", [px, py], {
+              dx: 8, dy: 16, align: "left", size: 11.5, weight: "600", color: T.blue, pill: true,
+            });
           }
         });
       }

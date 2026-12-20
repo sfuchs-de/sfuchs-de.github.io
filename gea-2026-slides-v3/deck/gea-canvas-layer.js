@@ -1088,13 +1088,93 @@
       ctx.restore();
     }
 
-    const bypassW = isEndog && stage >= 3 ? 2.2 + shock * 0.9 : 2.0;
+    const hasShock = isEndog ? stage >= 2 : stage >= 3;
+    const bypassW = hasShock ? (isEndog ? 2.2 + shock * 0.9 : 2.5) : 2.0;
     arrow(O, B1, T.teal, bypassW);
     arrow(B1, D, T.teal, bypassW);
     arrow(O, B2, T.teal, bypassW);
     arrow(B2, D, T.teal, bypassW);
-    arrow(O, C, T.blue, 3.8);
-    arrow(C, D, T.blue, 3.8);
+
+    if (hasShock) {
+      // Curved detour lengthening bow around disruption on corridor O → c (corridor stays open with +Δd_c)
+      const dxOC = C[0] - O[0], dyOC = C[1] - O[1];
+      const lenOC = Math.hypot(dxOC, dyOC);
+      const ux = dxOC / lenOC, uy = dyOC / lenOC;
+      const sx = O[0] + ux * 26, sy = O[1] + uy * 26;
+      const ex = C[0] - ux * 28, ey = C[1] - uy * 28;
+      const mx = (sx + ex) / 2, my = (sy + ey) / 2;
+      const bow = (36 + 20 * shock) * Math.max(0.25, progress);
+      const cx = mx, cy = my - bow;
+      const detourCol = isEndog ? T.red : T.blue;
+
+      ctx.save();
+      // Faint dashed original straight route
+      ctx.strokeStyle = T.muted;
+      ctx.globalAlpha = 0.42;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Small disruption hazard marker on the direct chord (not a full-closure X)
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = detourCol;
+      ctx.beginPath();
+      ctx.arc(mx, my, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = detourCol;
+      ctx.beginPath();
+      ctx.arc(mx, my, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Active longer detour arc bowing around the disruption into c
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = detourCol;
+      ctx.fillStyle = detourCol;
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(cx, cy, ex, ey);
+      ctx.stroke();
+
+      // Arrowhead aligned with Bézier end tangent (ex - cx, ey - cy)
+      const ang = Math.atan2(ey - cy, ex - cx);
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - 11 * Math.cos(ang - 0.38), ey - 11 * Math.sin(ang - 0.38));
+      ctx.lineTo(ex - 11 * Math.cos(ang + 0.38), ey - 11 * Math.sin(ang + 0.38));
+      ctx.closePath();
+      ctx.fill();
+
+      // Crisp "+Δd detour" pill neatly tucked below the direct chord
+      const detourLbl = isEndog && Math.abs(shock - 1.0) > 0.02
+        ? `detour (${shock.toFixed(1)}× Δd)`
+        : "detour (+Δd)";
+      ctx.font = `600 13px ${FONT}`;
+      const tw = ctx.measureText(detourLbl).width + 14;
+      ctx.fillStyle = T.bg;
+      ctx.globalAlpha = 0.92;
+      ctx.beginPath();
+      ctx.roundRect(mx - tw / 2, my + 11, tw, 20, 4);
+      ctx.fill();
+      ctx.strokeStyle = detourCol;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = detourCol;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(detourLbl, mx, my + 21);
+      ctx.restore();
+    } else {
+      arrow(O, C, T.blue, 3.8);
+    }
+    arrow(C, D, T.blue, 3.6);
 
     if (isEndog) {
       ctx.save();
@@ -1126,22 +1206,6 @@
         ctx.fillText("Return leg R (vessels must return home)", lx + lw / 2, ly + 410);
       }
       ctx.restore();
-
-      if (stage >= 2) {
-        const mx = (O[0] + C[0]) / 2, my = O[1];
-        ctx.beginPath();
-        ctx.arc(mx, my, 10, 0, Math.PI * 2);
-        ctx.fillStyle = T.bg;
-        ctx.fill();
-        ctx.strokeStyle = T.red;
-        ctx.lineWidth = 1.8;
-        ctx.stroke();
-        ctx.font = `700 14px ${FONT}`;
-        ctx.fillStyle = T.red;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("×", mx, my);
-      }
     }
 
     function node(pt, base, sub, { fill = T.bg, stroke = T.ink, text = T.ink, r = 22, dbl = false } = {}) {
@@ -1183,19 +1247,27 @@
 
     ctx.textAlign = "center";
     ctx.fillStyle = T.teal;
-    ctx.fillText(isEndog && stage >= 3 ? "diverted cargo" : "bypass", B1[0], B1[1] - 32);
+    ctx.font = `500 15.5px ${FONT}`;
+    if (isEndog && stage >= 3) {
+      ctx.fillText("diverted cargo (bypasses: q↑)", B1[0], B1[1] - 32);
+    } else if (!isEndog && hasShock) {
+      ctx.fillText("diverted cargo (q̄ unchanged)", B1[0], B1[1] - 32);
+    } else {
+      ctx.fillText("bypass", B1[0], B1[1] - 32);
+    }
     if (!isEndog || stage < 3) ctx.fillText("bypass", B2[0], B2[1] + 32);
 
-    if (isEndog && stage >= 2) {
-      ctx.fillStyle = T.blue;
+    if (hasShock) {
+      const shockTxtCol = isEndog ? T.red : T.blue;
+      ctx.fillStyle = shockTxtCol;
       ctx.font = `600 15.5px ${FONT}`;
       ctx.textAlign = "right";
-      ctx.fillText("d", C[0] - 24, C[1] - 38);
-      drawMathSym(ctx, C[0] - 14, C[1] - 38, "d", { sub: "c", size: 16, color: T.blue, bold: true, align: "center" });
-      ctx.fillStyle = T.blue;
-      ctx.font = `600 15px ${FONT}`;
+      ctx.fillText("longer trip:", C[0] + 6, C[1] - 38);
+      drawMathSym(ctx, C[0] + 16, C[1] - 38, "d", { sub: "c", size: 16, color: shockTxtCol, bold: true, align: "center" });
+      ctx.fillStyle = shockTxtCol;
+      ctx.font = `600 15.5px ${FONT}`;
       ctx.textAlign = "left";
-      ctx.fillText("> 0", C[0] + 2, C[1] - 38);
+      ctx.fillText("↑", C[0] + 29, C[1] - 38);
     } else {
       ctx.fillStyle = T.blue;
       ctx.font = `600 15px ${FONT}`;
@@ -1453,8 +1525,9 @@
         ctx.font = `500 14.5px ${FONT}`;
         ctx.fillStyle = T.red;
         ctx.textAlign = "left";
-        ctx.fillText("Excess demand", ax0 + 412, q1Y + 4);
-        ctx.fillText("bids up freight", ax0 + 412, q1Y + 23);
+        const exLblY = Math.min(q1Y + 4, ay0 - 182);
+        ctx.fillText("Excess demand", ax0 + 412, exLblY);
+        ctx.fillText("bids up freight", ax0 + 412, exLblY + 19);
       }
     }
 

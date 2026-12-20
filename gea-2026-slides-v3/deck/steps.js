@@ -1953,7 +1953,8 @@
       start: 580,
       end: 594,
       print: false,
-      state: { mode: "simple_exog", stage: 2 },
+      resetInteractive: { shockSize: 1.0 },
+      state: { mode: "simple_exog", stage: 2, shockSize: 1.0 },
       copy: `
         <ul class="bq-list tight" style="margin:0">
           <li>Origin <span data-math="O"></span> ships to destination <span data-math="D"></span> via preferred chokepoint <span data-math="c"></span> or longer bypasses <span data-math="b_1,b_2"></span>; start with flat exogenous freight <span data-math="\\bar q_c"></span>.</li>
@@ -1976,7 +1977,8 @@
       start: 594,
       end: 610,
       print: false,
-      state: { mode: "simple_exog", stage: 3 },
+      resetInteractive: { shockSize: 1.0 },
+      state: { mode: "simple_exog", stage: 3, shockSize: 1.0 },
       copy: `
         <ul class="bq-list tight" style="margin:0">
           <li>Origin <span data-math="O"></span> ships to destination <span data-math="D"></span> via preferred chokepoint <span data-math="c"></span> or longer bypasses <span data-math="b_1,b_2"></span>; start with flat exogenous freight <span data-math="\\bar q_c"></span>.</li>
@@ -1999,6 +2001,7 @@
       start: 610,
       end: 625,
       print: false,
+      resetInteractive: { shockSize: 1.0 },
       state: { mode: "simple_endog", stage: 1 },
       copy: `
         <ul class="bq-list tight" style="margin:0">
@@ -2029,8 +2032,8 @@
           </ul>
           <div class="ctrl-card" style="padding:5px 12px;white-space:nowrap;flex-shrink:0">
             <span class="ctrl-label">Detour shock:</span>
-            <input class="ctrl-slider" style="width:110px" type="range" id="shockSlider" min="0.4" max="1.4" step="0.1" value="${st.shockSize || 1.0}">
-            <span class="ctrl-readout" style="min-width:44px">${((st.shockSize || 1.0) * 100).toFixed(0)}%</span>
+            <input class="ctrl-slider" style="width:110px" type="range" id="shockSlider" min="0.4" max="1.4" step="0.05" value="${st.shockSize != null ? st.shockSize : 1.0}">
+            <span class="ctrl-readout" id="shockReadout" style="min-width:44px">${((st.shockSize != null ? st.shockSize : 1.0) * 100).toFixed(0)}%</span>
           </div>
         </div>
         <div class="canvas-bottom-eq">
@@ -2042,7 +2045,14 @@
       `,
       bindCopy: (root, st, { updateInteractive }) => {
         const s = root.querySelector("#shockSlider");
-        if (s) s.oninput = (e) => updateInteractive({ shockSize: Number(e.target.value) });
+        const r = root.querySelector("#shockReadout");
+        if (s) {
+          s.oninput = (e) => {
+            const v = Number(e.target.value);
+            if (r) r.textContent = `${(v * 100).toFixed(0)}%`;
+            updateInteractive({ shockSize: v }, { canvasOnly: true });
+          };
+        }
       },
     },
 

@@ -759,6 +759,12 @@
 
     function updateInteractive(patch, opts = {}) {
       Object.assign(interactiveState, patch);
+      if (opts.canvasOnly) {
+        const step = steps[stepIndex];
+        const merged = currentMergedState(step);
+        stage.setState(merged, { immediate: !opts.animateCamera });
+        return;
+      }
       refreshInteractiveView({ immediateCamera: !opts.animateCamera });
     }
 
