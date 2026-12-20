@@ -84,6 +84,8 @@
     "10/loops":             [{ label: "Empty backhauls", key: "A21/be_empty_backhaul" }, { label: "Supply-gravity PPML", key: "A22/be_supply_gravity" }],
     "11/exog":              [{ label: "3-channel S&D", key: "A45/mechanism_sd" }, { label: "4-panel intuition", key: "A25/v6_bk_simple_spillovers" }],
     "11/endog":             [{ label: "3-channel S&D", key: "A45/mechanism_sd" }, { label: "4-panel intuition", key: "A25/v6_bk_simple_spillovers" }],
+    "12/setup-1":           [{ label: "Households & firms", key: "A23/v6_quantitative_setup" }, { label: "Full model map", key: "A24/cl_model_map_full" }],
+    "12/setup":             [{ label: "Households & firms", key: "A23/v6_quantitative_setup" }, { label: "Full model map", key: "A24/cl_model_map_full" }],
     "12/demand":            [{ label: "Demand details (A3)", key: "A3/v6_gea_demand_problem" }, { label: "Recursive routing (A4)", key: "A4/v6_recursive_routing" }],
     "12/supply":            [{ label: "Flexible loading (A5)", key: "A5/v6_gea_supply_loading" }, { label: "Recursive loops (A6)", key: "A6/v6_gea_supply_assumptions" }, { label: "Fleet envelope", key: "A27/v6_supply_envelope" }],
     "12/clearing":          [{ label: "Two gravity systems", key: "A28/be_two_gravity" }, { label: "Equilibrium def.", key: "A7/v6_gea_equilibrium_def" }, { label: "Hat algebra", key: "A29/v6_hat_algebra" }],

@@ -583,6 +583,44 @@
     };
   }
 
+  // Compact 2-click Quantitative Model Setup slide for v3 (matches A2 with airy BQ spacing)
+  function makeV3SetupStep({ key, label, start, end, print = false, stage = 2 }) {
+    return {
+      key,
+      slideId: "model_setup",
+      layout: "prose",
+      canvas: false,
+      title: "Quantitative model: setup",
+      label,
+      start,
+      end,
+      print,
+      copy: `
+        <ul class="bq-list">
+          <li>
+            <strong>Geography:</strong> <span data-math="M"></span> countries with domestic ports <span data-math="\\mathcal{N}_m"></span> on directed maritime graph <span data-math="\\mathcal{G}=(\\mathcal{N},\\mathcal{E})"></span>.
+            <ul class="bq-sub">
+              <li>Fixed national labor <span data-math="\\bar L_m"></span>, port capacity <span data-math="K_p^P"></span>, and short-run carrier fleets <span class="c-red" data-math="K_h"></span> (home ports <span data-math="n_h"></span>).</li>
+            </ul>
+          </li>
+          <li>
+            <strong>Demand &amp; production:</strong> CES Armington (<span data-math="\\sigma>1"></span>) and linear labor production <span data-math="Y_i=A_i L_i"></span>.
+            <ul class="bq-sub">
+              <li>Competitive prices <span data-math="p_i=w_i/A_i"></span>, income <span data-math="y_i=w_i L_i"></span>, and goods clearing <span data-math="y_i=\\sum_d X_{id}"></span>.</li>
+            </ul>
+          </li>
+          <li class="${stage < 2 ? "bq-dim" : ""}">
+            <strong>Welfare &amp; domestic mobility:</strong> workers move freely within each country, equalizing real welfare:
+            <div class="bq-eq compact" data-display="true" data-math="W_m = u_i\\frac{E_i/L_i}{P_i} \\quad (L_i>0), \\qquad \\sum_{i\\in\\mathcal{N}_m} L_i = \\bar L_m."></div>
+          </li>
+          <li class="${stage < 2 ? "bq-dim" : ""}">
+            <strong>Shipping link:</strong> delivered prices <span data-math="p_{ij}=p_i\\tau_{ij}"></span> couple <strong class="c-blue">cargo routing</strong> and <strong class="c-red">fixed-fleet vessel supply</strong>.
+          </li>
+        </ul>
+      `,
+    };
+  }
+
   // Compact 4-click unified Model slide for v3 (merges Cargo Demand + Multi-Stop Vessel Supply + Clearing)
   function makeV3ModelStep({ key, label, start, end, print = false, stage = 4 }) {
     const demPart =
@@ -1702,10 +1740,13 @@
       },
     },
 
-    makeV3ModelStep({ key: "12/demand",      label: "Model · 1. Cargo demand",        start: 620, end: 650, print: false, stage: 1 }),
-    makeV3ModelStep({ key: "12/supply",      label: "Model · 2. Multi-stop supply",   start: 650, end: 685, print: false, stage: 2 }),
-    makeV3ModelStep({ key: "12/clearing",    label: "Model · 3. Symmetric clearing",  start: 685, end: 715, print: false, stage: 3 }),
-    makeV3ModelStep({ key: "12/calibration", label: "Model · 4. Exact hat algebra",   start: 715, end: 735, print: true,  stage: 4 }),
+    makeV3SetupStep({ key: "12/setup-1",     label: "Setup · 1. Geography & trade",   start: 620, end: 632, print: false, stage: 1 }),
+    makeV3SetupStep({ key: "12/setup",       label: "Setup · 2. Welfare & shipping",  start: 632, end: 645, print: true,  stage: 2 }),
+
+    makeV3ModelStep({ key: "12/demand",      label: "Model · 1. Cargo demand",        start: 645, end: 675, print: false, stage: 1 }),
+    makeV3ModelStep({ key: "12/supply",      label: "Model · 2. Multi-stop supply",   start: 675, end: 710, print: false, stage: 2 }),
+    makeV3ModelStep({ key: "12/clearing",    label: "Model · 3. Symmetric clearing",  start: 710, end: 740, print: false, stage: 3 }),
+    makeV3ModelStep({ key: "12/calibration", label: "Model · 4. Exact hat algebra",   start: 740, end: 760, print: true,  stage: 4 }),
 
     makeDiagStep({ key: "13/diag-a",     label: "Prop. 2 · 1. Direct (6%)",        start: 735, end: 758, print: false, revealed: 1 }),
     makeDiagStep({ key: "13/diag-b",     label: "Prop. 2 · 2. +Capacity (77%)",    start: 758, end: 780, print: false, revealed: 2 }),
