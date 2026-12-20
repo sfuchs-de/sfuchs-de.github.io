@@ -902,8 +902,10 @@ body.is-fullscreen .bq-stage {
 }
 
 /* Inline code spans */
-.bq-stage code {
+.bq-stage code,
+.presenter-shell code {
   font-family: var(--font-mono);
+  font-style: normal;
   font-size: 0.84em;
   padding: 1px 5px;
   border-radius: 3px;
@@ -2209,12 +2211,12 @@ body.is-fullscreen .bq-stage {
   right: var(--margin-x);
   bottom: 52px;
   z-index: 15;
-  background: var(--bq-surface-elevated);
+  background: var(--bq-bg);
   border: 1px solid var(--bq-border-strong);
-  border-left: 3px solid var(--bq-blue);
-  border-radius: 3px;
+  border-left: 3.5px solid var(--bq-blue);
+  border-radius: 4px;
   padding: 14px 20px;
-  box-shadow: var(--bq-shadow-card);
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.18);
   display: none;
 }
 
@@ -2425,17 +2427,18 @@ dialog#contents::backdrop {
 body.speaker-view {
   background: var(--bq-surface);
   color: var(--bq-ink);
-  overflow: auto;
+  overflow: hidden;
 }
 
 .presenter-shell {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  max-width: 1120px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-width: 1140px;
   margin: 0 auto;
-  padding: 20px 28px;
-  gap: 18px;
+  padding: 18px 28px;
+  gap: 14px;
 }
 
 .presenter-top {
@@ -2443,54 +2446,85 @@ body.speaker-view {
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  padding-bottom: 14px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--bq-hairline);
+}
+
+.presenter-head-left {
+  min-width: 0;
+  flex: 1;
 }
 
 .presenter-title {
   margin: 0;
-  font-size: 24px;
-  font-weight: 400;
+  font-size: 22px;
+  font-weight: 500;
   color: var(--bq-blue);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .presenter-cue {
   margin-top: 4px;
-  font-size: 15px;
+  font-size: 14.5px;
   color: var(--bq-muted);
 }
 
 .presenter-clock-box {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.presenter-clock-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-right: 4px;
 }
 
 #presenterClock {
   font-family: var(--font-mono);
-  font-size: 32px;
+  font-size: 30px;
+  line-height: 1.05;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--bq-ink);
 }
 
+.presenter-pace {
+  font-size: 11.5px;
+  font-weight: 600;
+  margin-top: 2px;
+  color: var(--bq-muted);
+}
+.presenter-pace.is-ok     { color: var(--bq-teal); }
+.presenter-pace.is-ahead  { color: var(--bq-blue); }
+.presenter-pace.is-behind { color: var(--bq-red); }
+
 .presenter-main {
+  min-height: 0;
   background: var(--bq-bg);
   border: 1px solid var(--bq-hairline);
   border-radius: 4px;
-  padding: 24px 28px;
+  padding: 20px 26px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
+  overflow: hidden;
 }
 
 .presenter-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .presenter-kicker {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2498,30 +2532,41 @@ body.speaker-view {
 }
 
 .presenter-status {
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 10px;
   color: var(--bq-muted);
+  background: var(--bq-surface);
 }
+.presenter-status.is-ok    { color: var(--bq-teal); background: var(--bq-teal-soft); }
+.presenter-status.is-saved { color: var(--bq-blue); background: var(--bq-blue-soft); }
+.presenter-status.is-warn  { color: var(--bq-amber); background: var(--bq-amber-soft); }
 
 #presenterText {
   flex: 1;
-  font-size: 23px;
-  line-height: 1.55;
+  min-height: 0;
+  font-size: 22px;
+  line-height: 1.54;
   color: var(--bq-ink);
   overflow-y: auto;
+  padding-right: 6px;
 }
 
 #presenterEditor {
   display: none;
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  min-height: 240px;
   font-family: var(--font-sans);
-  font-size: 18px;
+  font-size: 17px;
   line-height: 1.5;
   padding: 12px;
   background: var(--bq-surface);
   color: var(--bq-ink);
   border: 1px solid var(--bq-border-strong);
   border-radius: 4px;
+  resize: none;
 }
 
 .presenter-bottom {
@@ -2531,8 +2576,15 @@ body.speaker-view {
   gap: 16px;
   padding-top: 10px;
   border-top: 1px solid var(--bq-hairline);
-  font-size: 16px;
+  font-size: 15.5px;
   color: var(--bq-muted);
+}
+
+.presenter-next {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Presenter buttons get subtle borders since presenter is an operator console */

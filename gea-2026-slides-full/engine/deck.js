@@ -597,9 +597,25 @@
         else if (cmd === "prev") goTo(stepIndex - 1);
         else if (cmd === "first") goTo(0);
         else if (cmd === "last") goTo(steps.length - 1);
-        else if (cmd === "clock") toggleClock();
+        else if (cmd === "backup") {
+          if (hasAppendix) toggleBackup();
+        } else if (cmd && cmd.startsWith("view:")) {
+          const curStep = steps[stepIndex];
+          const vIdx = parseInt(cmd.slice(5), 10);
+          if (curStep && curStep.views && curStep.views[vIdx]) {
+            setView(curStep.views[vIdx].id);
+          }
+        } else if (cmd === "clock") toggleClock();
         else if (cmd === "resetClock") resetClock();
         else if (cmd === "theme") toggleTheme();
+      },
+      onNotesUpdated: (stepKey) => {
+        const cur = steps[stepIndex];
+        if (inlineNotesBody && cur && (!stepKey || cur.key === stepKey)) {
+          inlineNotesBody.innerHTML = window.BQNotes.renderHtml(
+            window.BQNotes.getNote(config.id || "default", cur)
+          );
+        }
       },
     });
 
@@ -833,6 +849,7 @@
         inlineNotesBody.innerHTML = window.BQNotes.renderHtml(
           window.BQNotes.getNote(config.id || "default", step)
         );
+        inlineNotesBody.scrollTop = 0;
       }
 
       try {
@@ -930,42 +947,47 @@
       }
     }
 
-    // Wire UI buttons
-    if (prevBtn) prevBtn.onclick = () => goTo(stepIndex - 1);
-    if (nextBtn) nextBtn.onclick = () => goTo(stepIndex + 1);
+    // Wire UI buttons (blur after click so Spacebar never re-triggers a toolbar button)
+    if (prevBtn) prevBtn.onclick = () => { goTo(stepIndex - 1); prevBtn.blur(); };
+    if (nextBtn) nextBtn.onclick = () => { goTo(stepIndex + 1); nextBtn.blur(); };
     const contentsBtn = document.getElementById("contentsBtn");
     if (contentsBtn && contentsDlg) {
       contentsBtn.onclick = () => {
         renderContents();
         contentsDlg.showModal();
+        contentsBtn.blur();
       };
     }
     const closeContentsBtn = document.getElementById("closeContentsBtn");
     if (closeContentsBtn && contentsDlg) {
       closeContentsBtn.onclick = () => contentsDlg.close();
     }
-    if (backupBtn) backupBtn.onclick = toggleBackup;
-    if (themeBtn) themeBtn.onclick = () => toggleTheme();
+    if (backupBtn) backupBtn.onclick = () => { toggleBackup(); backupBtn.blur(); };
+    if (themeBtn) themeBtn.onclick = () => { toggleTheme(); themeBtn.blur(); };
     if (notesBtn && notesDrawer) {
       notesBtn.onclick = () => {
         notesDrawer.classList.toggle("open");
         notesBtn.classList.toggle("active", notesDrawer.classList.contains("open"));
+        notesBtn.blur();
       };
+      notesDrawer.addEventListener("click", (ev) => ev.stopPropagation());
     }
     const closeNotesBtn = document.getElementById("closeNotesBtn");
     if (closeNotesBtn && notesDrawer && notesBtn) {
       closeNotesBtn.onclick = () => {
         notesDrawer.classList.remove("open");
         notesBtn.classList.remove("active");
+        closeNotesBtn.blur();
       };
     }
     const presenterBtn = document.getElementById("presenterBtn");
-    if (presenterBtn) presenterBtn.onclick = () => presenter.open();
+    if (presenterBtn) presenterBtn.onclick = () => { presenter.open(); presenterBtn.blur(); };
     const fullscreenBtn = document.getElementById("fullscreenBtn");
     if (fullscreenBtn) {
       fullscreenBtn.onclick = () => {
         if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
         else document.exitFullscreen().catch(() => {});
+        fullscreenBtn.blur();
       };
     }
     if (motionBtn) {
@@ -973,6 +995,7 @@
         motionPaused = !motionPaused;
         stage.setMotionPaused(motionPaused);
         syncMotionButton();
+        motionBtn.blur();
       };
     }
 
@@ -1031,6 +1054,12 @@
         if (!motionBtn) return;
         ev.preventDefault();
         motionBtn.click();
+      } else if (ev.key === "Escape") {
+        if (notesDrawer && notesDrawer.classList.contains("open")) {
+          ev.preventDefault();
+          notesDrawer.classList.remove("open");
+          if (notesBtn) notesBtn.classList.remove("active");
+        }
       } else if (ev.key >= "1" && ev.key <= "9") {
         const curStep = steps[stepIndex];
         const vIdx = parseInt(ev.key, 10) - 1;
@@ -1086,7 +1115,7 @@
     stage.start();
     goTo(initialIdx, { immediate: true });
     const initView = params.get("view");
-    if (initView) setView(initView);
+    if (initView) setView(initView, { animateCamera: false });
     window.__BQ_READY = true;
     window.__BQ_DIAG = () => ({
       ready: true,
