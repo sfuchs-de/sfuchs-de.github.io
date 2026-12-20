@@ -115,7 +115,7 @@
             <strong>Global trade depends on narrow chokepoints &mdash; yet standard models miss why they matter.</strong>
             <ul class="bq-sub">
               <li><strong>&gt;80%</strong> of world trade volume moves by sea (Red Sea, Hormuz, Taiwan); maritime access is <strong>economic power</strong> (Hirschman, 1945).</li>
-              <li class="${stage < 2 ? "bq-dim" : ""}"><strong>Confusion &amp; model blind spot:</strong> commentary counts trade shares and detours; standard spatial models treat shipping as available in any amount (losses &le; exposure, ~0 spillover to other lanes).</li>
+              <li class="${stage < 2 ? "bq-dim" : ""}"><strong>Standard view:</strong> commentary stops at trade shares and detours; standard spatial models assume unconstrained shipping capacity, confining losses to directly exposed routes.</li>
             </ul>
           </li>
           <li class="${stage < 3 ? "bq-dim" : ""}">
@@ -1343,7 +1343,7 @@
     },
 
     makeQuestionStep({ key: "2/motivation", label: "1. Global chokepoints",     start: 25, end: 36, print: false, stage: 1 }),
-    makeQuestionStep({ key: "2/blindspot",  label: "2. Model blind spot",       start: 36, end: 47, print: false, stage: 2 }),
+    makeQuestionStep({ key: "2/blindspot",  label: "2. Standard view",          start: 36, end: 47, print: false, stage: 2 }),
     makeQuestionStep({ key: "2/mechanism",  label: "3. Demand & supply",        start: 47, end: 66, print: false, stage: 3 }),
     makeQuestionStep({ key: "2/questions",  label: "4. Two questions",          start: 66, end: 85, print: true,  stage: 4 }),
 
