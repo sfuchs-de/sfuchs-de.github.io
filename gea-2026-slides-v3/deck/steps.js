@@ -112,18 +112,16 @@
       copy: `
         <ul class="bq-list">
           <li>
-            <strong>Global trade depends on a few maritime chokepoints.</strong>
+            <strong>Global trade depends on narrow chokepoints.</strong>
             <ul class="bq-sub">
-              <li>Over 80% of world trade by volume moves by sea through narrow passages.</li>
-              <li>Recent shocks (Red Sea, Hormuz) and geopolitical risks (Taiwan Strait) put these routes in focus.</li>
-              <li>Control over maritime access is also a source of economic power (Hirschman, 1945).</li>
+              <li><strong>&gt;80%</strong> of world trade volume moves by sea (Red Sea, Hormuz, Taiwan).</li>
+              <li>Maritime access is a source of <strong>economic power</strong> (Hirschman, 1945).</li>
             </ul>
           </li>
           <li class="${stage < 2 ? "bq-dim" : ""}">
             <strong>Chokepoints concentrate both cargo demand and vessel supply.</strong>
             <ul class="bq-sub">
-              <li>Local detours tie up a fixed global fleet and raise freight rates worldwide.</li>
-              <li>Vulnerability depends on shared fleets and routes, not just direct passage exposure.</li>
+              <li>Local detours tie up a fixed global fleet and lift freight rates worldwide.</li>
             </ul>
           </li>
           <li class="${stage < 3 ? "bq-dim" : ""}">
@@ -155,28 +153,25 @@
           <li>
             Derive a <strong>sufficient statistic</strong> for maritime vulnerability (Prop.&nbsp;2).
             <ul class="bq-sub">
-              <li><strong>Exogenous trade costs:</strong> welfare loss <span data-math="\\approx"></span> <span class="c-blue">trade exposure</span> <span data-math="\\times"></span> <span class="c-red">cost response</span> <span data-math="+"></span> <span class="c-blue">producer prices</span>.</li>
+              <li>Welfare loss <span data-math="\\approx"></span> <span class="c-blue">exposure</span> <span data-math="\\times"></span> <span class="c-red">cost response</span> <span data-math="+"></span> <span class="c-blue">producer prices</span>.</li>
             </ul>
           </li>
           <li class="${stage < 2 ? "bq-dim" : ""}">
-            Measure <span class="c-blue">exposure</span>, <span class="c-teal">detours</span>, and <span class="c-red">vessel loops</span> from global containership schedules.
+            Measure <span class="c-blue">exposure</span>, <span class="c-teal">detours</span>, and <span class="c-red">vessel loops</span> from global liner schedules.
             <ul class="bq-sub">
-              <li><strong>Foreign dependence is pervasive:</strong> most maritime trade crosses foreign waters, including rival geopolitical blocs.</li>
-              <li><strong>Chokepoints are highly connected:</strong> multi-stop loops place <strong>a quarter to nearly half</strong> of world slots near major chokepoints.</li>
+              <li>Most trade crosses foreign/rival waters; loops link <strong>25–43%</strong> of slots to major straits.</li>
             </ul>
           </li>
           <li class="${stage < 3 ? "bq-dim" : ""}">
-            Endogenize <span class="c-blue">cargo routing</span> and <span class="c-red">multi-stop fleet supply</span> in a quantitative spatial model.
+            Endogenize <span class="c-blue">cargo routing</span> and <span class="c-red">multi-stop fleet supply</span> in spatial GE.
             <ul class="bq-sub">
-              <li>Local detours cascade across shared fleets and loops when both demand and supply are inelastic.</li>
-              <li><strong>Red Sea validation:</strong> matches untargeted rerouting, freight, and cargo — rejecting fixed-freight models.</li>
+              <li><strong>Red Sea validation:</strong> matches rerouting, freight, and cargo — rejects fixed freight.</li>
             </ul>
           </li>
           <li class="${stage < 4 ? "bq-dim" : ""}">
             Quantify <strong>global closures</strong>, a <strong>Taiwan blockade</strong>, and <strong>counterblockades</strong>.
             <ul class="bq-sub">
-              <li><strong>Shipping supply multiplies losses 4–6&times;</strong> and flips chokepoint rankings past <strong>$1 trillion</strong>.</li>
-              <li><strong>Selective blockades</strong> hit Taiwan and nearby hubs; adding <strong>Malacca</strong> flips China and activates dormant <strong>Sunda (~8&times;)</strong>.</li>
+              <li>Supply lifts losses <strong>4–6&times;</strong> (&gt;<strong>$1T</strong>); adding <strong>Malacca</strong> flips China &amp; activates <strong>Sunda (~8&times;)</strong>.</li>
             </ul>
           </li>
         </ol>
@@ -244,8 +239,7 @@
           </tbody>
         </table>
         <ul class="bq-list compact">
-          <li class="${dimUs ? "bq-dim" : ""}"><strong class="c-blue">Spatial trade meets vessel supply:</strong> embeds <strong>multi-stop cargo routing</strong> and <strong>port congestion</strong> with <strong class="c-red">fixed round-trip fleets</strong> in global GE.</li>
-          <li class="${dimUs ? "bq-dim" : ""}"><strong class="c-red">Core theoretical contribution:</strong> tractable <strong>indivisible, rotational liner supply</strong> &mdash; complementary legs, flexible loading, empty backhauls, and shared fleet rentals.</li>
+          <li class="${dimUs ? "bq-dim" : ""}"><strong class="c-red">Our contribution:</strong> combines <strong class="c-blue">multi-stop cargo routing &amp; port congestion</strong> with <strong class="c-red">indivisible, round-trip liner fleets</strong> (flexible loading, empty backhauls, shared rentals) in spatial GE.</li>
         </ul>
       `,
     };
@@ -286,21 +280,17 @@
         <div data-eq-scope="framework">
           <ul class="bq-list compact">
             <li>
-              <strong>Starting point (exogenous trade costs, as in prior literature):</strong>
-              <ul class="bq-sub">
-                <li>Countries trade over a maritime network <span data-math="(\\mathcal{N},\\mathcal{E})"></span> taking lane costs <span data-math="\\kappa_e"></span> as given; we endogenize <span data-math="\\kappa_e"></span> in Section&nbsp;2.</li>
-                <li>Importers choose where to buy and which route to take; a small disruption <span data-math="\\delta"></span> shifts lane costs <span data-math="\\kappa_e"></span> and producer prices.</li>
-              </ul>
+              <strong>Starting point (exogenous costs):</strong> importers source and route over network <span data-math="(\\mathcal{N},\\mathcal{E})"></span> taking lane costs <span data-math="\\kappa_e"></span> as given (endogenized in Sec.&nbsp;2).
             </li>
             <li>
               Building on <strong>Allen &amp; Arkolakis (2022)</strong> and <strong>Allen, Fuchs &amp; Wong (2025)</strong>, country <span data-math="m"></span>'s first-order welfare loss is:
               <div class="bq-eq" data-display="true" data-math="\\sum_{e\\in\\mathcal{E}} ${expTerm} \\;\\times\\; ${costTerm} ${prodPart}"></div>
               <ul class="bq-sub">
-                <li data-eq-target="exp"><span class="c-blue" data-math="\\Xi^X_{m,e}"></span>: value of country <span data-math="m"></span>'s purchases routed through lane <span data-math="e"></span> (direct physical exposure).</li>
-                <li data-eq-target="cost" class="${stage < 2 ? "bq-dim" : ""}"><strong>What makes chokepoints special (Sec.&nbsp;2):</strong> they concentrate <em>both</em> <span class="c-blue">demand</span> and <span class="c-red">vessel supply</span> — complementarity across shared fleets and loops creates large <strong>freight multipliers</strong> even on lanes with <em>no physical detour</em>.</li>
+                <li data-eq-target="exp"><span class="c-blue" data-math="\\Xi^X_{m,e}"></span>: value of country <span data-math="m"></span>'s purchases routed via lane <span data-math="e"></span>.</li>
+                <li data-eq-target="cost" class="${stage < 2 ? "bq-dim" : ""}"><strong>Chokepoints (Sec.&nbsp;2):</strong> shared fleets &amp; loops turn local detours into global <strong>freight multipliers</strong>.</li>
               </ul>
             </li>
-            <li data-eq-target="tot" class="${stage < 3 ? "bq-dim" : ""}">First in the data, we measure <span class="c-blue">exposure</span>, <span class="c-teal">geography</span>, and <span class="c-red">shipping supply</span>.</li>
+            <li data-eq-target="tot" class="${stage < 3 ? "bq-dim" : ""}"><strong>Data roadmap:</strong> measure <span class="c-blue">exposure</span>, <span class="c-teal">geography</span>, and <span class="c-red">shipping supply</span>.</li>
           </ul>
         </div>
       `,
@@ -361,8 +351,8 @@
           </ul></div>`;
         }
         return `<div class="exhibit-bottom"><ul class="bq-list tight">
-          <li><strong>U.S.:</strong> trans-Pacific, Panama, and North Atlantic gateways.${dimCn ? "" : " &nbsp;<strong>China:</strong> intra-Asian hubs, Malacca, and Asia–Europe corridors."}</li>
-          <li class="${dimCn ? "bq-dim" : ""}">Countries are exposed to disruptions <strong>far from their own ports</strong> &mdash; asymmetric dependence diverges sharply from bilateral trade.</li>
+          <li><strong>U.S.:</strong> trans-Pacific, Panama, North Atlantic.${dimCn ? "" : " &nbsp;<strong>China:</strong> intra-Asia, Malacca, Asia–Europe."}</li>
+          <li class="${dimCn ? "bq-dim" : ""}"><strong>Asymmetric dependence:</strong> chokepoint exposure sits far from home ports and diverges from bilateral trade.</li>
         </ul></div>`;
       },
     };
@@ -395,9 +385,8 @@
         const isBlocs = (st.eezView || resetView) === "blocs";
         return `
           <ul class="bq-list split-scale">
-            <li>Overlay <em>MSC Irina</em> (Yantian &rarr; Singapore &rarr; Valencia) onto coastal <strong>Exclusive Economic Zones (EEZs)</strong>.</li>
-            <li><strong>Coastal transit:</strong> nearly <strong>80%</strong> of the voyage sails inside foreign countries' EEZs rather than open high seas.</li>
-            <li class="${isBlocs ? "" : "bq-dim"}"><strong>Political alignment (Bailey et al., 2017):</strong> almost <strong>two-thirds</strong> crosses waters of an opposing UN voting bloc.</li>
+            <li>Overlay <em>MSC Irina</em> onto coastal <strong>EEZs</strong> (Spain's view).</li>
+            <li><strong>~80%</strong> sails inside foreign EEZs; <span class="${isBlocs ? "" : "bq-dim"}"><strong>~65%</strong> crosses an opposing UN bloc.</span></li>
           </ul>
           <div class="kpi-strip">
             ${
@@ -452,8 +441,8 @@
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
-            <li>Close one ocean cell <span data-math="g"></span> at a time and measure the shortest sea-distance detour <span data-math="\\Delta_{r,g}^{\\mathrm{geo}}=(d_r^g-d_r^0)/d_r^0"></span>.</li>
-            <li><strong>13&times; higher long-detour risk</strong> near chokepoints: busy lanes can have tiny detours (Taiwan, <strong>+4%</strong>) or massive ones (Malacca, <strong>&gt;200%</strong>; Panama, <strong>&gt;600%</strong>).</li>
+            <li>Close one ocean cell <span data-math="g"></span> at a time &rarr; shortest detour <span data-math="\\Delta_{r,g}^{\\mathrm{geo}}=(d_r^g-d_r^0)/d_r^0"></span>.</li>
+            <li><strong>13&times; higher detour risk</strong> near chokepoints: Taiwan <strong>+4%</strong> vs. Malacca <strong>&gt;200%</strong>, Panama <strong>&gt;600%</strong>.</li>
           </ul>
         </div>
       `,
@@ -495,8 +484,8 @@
         return `
           <div class="exhibit-bottom">
             <ul class="bq-list tight">
-              <li><strong>Ships sail multi-stop loops</strong> linking distant ports, transmitting shocks far beyond the directly closed strait.</li>
-              <li class="${hm < 3 ? "bq-dim" : ""}"><strong>High connectivity:</strong> <strong>25–43%</strong> of world container slots sit within three port calls of Suez, Malacca, or Taiwan (vs. <strong>&lt;1%</strong> elsewhere).</li>
+              <li><strong>Multi-stop loops</strong> link distant ports far beyond the closed strait.</li>
+              <li class="${hm < 3 ? "bq-dim" : ""}"><strong>25–43%</strong> of world container slots sit within <strong>3 calls</strong> of Suez, Malacca, or Taiwan (vs. <strong>&lt;1%</strong> elsewhere).</li>
             </ul>
           </div>
         `;
@@ -644,15 +633,15 @@
         <div data-eq-scope="v3model">
           <ul class="bq-list deriv">
             <li>
-              <strong class="c-blue">Cargo demand (<span data-math="S_e^D"></span>):</strong> CES sourcing + sequential Fr&eacute;chet(<span data-math="\\theta_R=\\theta"></span>) routing collapse into port access <span data-math="(\\mathcal{P}_i,\\mathcal{Q}_j)"></span> with <span data-math="\\kappa_e=\\bar\\kappa_e D_i D_j(1+\\textcolor{#b22c2c}{q_e}/v_e)"></span>:
+              <strong class="c-blue">Cargo demand (<span data-math="S_e^D"></span>):</strong> CES + sequential Fr&eacute;chet(<span data-math="\\theta_R=\\theta"></span>) routing &rarr; port access <span data-math="(\\mathcal{P}_i,\\mathcal{Q}_j)"></span>, <span data-math="\\kappa_e=\\bar\\kappa_e D_i D_j(1+\\textcolor{#b22c2c}{q_e}/v_e)"></span>:
               <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}_i = \\frac{y_i}{\\mathcal{Q}_i} + \\sum_k \\kappa_{ki}^{-\\theta}\\mathcal{P}_k, \\qquad \\mathcal{Q}_j = \\frac{E_j}{\\mathcal{P}_j} + \\sum_k \\kappa_{jk}^{-\\theta}\\mathcal{Q}_k."></div>
             </li>
             <li class="${stage < 2 ? "bq-dim" : ""}">
-              <strong class="c-red">Multi-stop vessel supply (<span data-math="S_e^S"></span>):</strong> fixed fleets <span data-math="K_h"></span> choose closed loops (Gumbel <span data-math="\\varphi"></span>) and flexible slot loads <span data-math="u_{he}\\in(0,1)"></span> (Fr&eacute;chet <span data-math="\\zeta>1"></span>); Hotelling's lemma collapses cycles into symmetric vessel access <span data-math="(\\mathcal{P}^S_{h,i},\\mathcal{Q}^S_{h,j})"></span> and charter rent <span class="c-red" data-math="\\rho_h(q)"></span>:
+              <strong class="c-red">Vessel supply (<span data-math="S_e^S"></span>):</strong> fixed fleets <span data-math="K_h"></span> pick closed loops (<span data-math="\\varphi"></span>) &amp; loads <span data-math="u_{he}"></span> (<span data-math="\\zeta>1"></span>) &rarr; vessel access <span data-math="(\\mathcal{P}^S,\\mathcal{Q}^S)"></span>, rent <span class="c-red" data-math="\\rho_h(q)"></span>:
               <div class="bq-eq compact" data-display="true" data-math="W_{he}=a_{he}\\exp\\!\\bigl(\\varphi[R_{he}/\\rho_h-d_e]\\bigr), \\qquad \\mathcal{Q}^S_{h,n_h}(q/\\rho_h)-1=\\bar\\Psi_h, \\qquad u_{he}=(q_e/R_{he})^\\zeta."></div>
             </li>
             <li class="${stage < 3 ? "bq-dim" : ""}">
-              <strong>Symmetric link clearing (<span data-math="S_e^D = S_e^S"></span>):</strong> equating cargo slots and vessel capacity clears every directed lane:
+              <strong>Symmetric link clearing (<span data-math="S_e^D = S_e^S"></span>):</strong>
               <div class="bq-eq-wrap"><div class="bq-eq boxed compact" data-display="true" data-math="${demPart} \\;=\\; ${supPart}"></div></div>
               ${explainHtml}
             </li>
@@ -1248,8 +1237,8 @@
         return `
           <div class="exhibit-bottom">
             <ul class="bq-list tight">
-              <li><strong>Primary straits flip China:</strong> adding <strong>Malacca</strong> turns China's net welfare negative across nearly every retaliatory coalition.</li>
-              <li class="${isSunda ? "" : "bq-dim"}"><strong>Dormant straits activate:</strong> <strong>Sunda</strong> barely matters alone, but its bite jumps <strong>~8&times;</strong> once Malacca closes — driven by terms of trade and fleet loops.</li>
+              <li><strong>Malacca flips China:</strong> adding Malacca turns China's welfare negative across nearly every coalition.</li>
+              <li class="${isSunda ? "" : "bq-dim"}"><strong>Dormant straits activate:</strong> <strong>Sunda</strong> jumps <strong>~8&times;</strong> once Malacca closes (fleet loops + terms of trade).</li>
             </ul>
           </div>
         `;
@@ -1271,22 +1260,10 @@
       print,
       copy: `
         <ul class="bq-list">
-          <li>
-            <strong>Geography and shipping supply drive maritime vulnerability:</strong>
-            <ul class="bq-sub">
-              <li>Losses are largest where ships have no nearby alternative.</li>
-              <li>Longer loops tie up shared fleets, so losses grow and spread worldwide.</li>
-            </ul>
-          </li>
-          <li class="${stage < 2 ? "bq-dim" : ""}">
-            <strong>Who loses, and multiple disruptions:</strong>
-            <ul class="bq-sub">
-              <li>Exposure misses third-country spillovers; small economies near chokepoints lose the most for their size.</li>
-              <li>Losses compound when the alternatives close too, activating dormant chokepoints like Sunda.</li>
-            </ul>
-          </li>
-          <li class="${stage < 3 ? "bq-dim" : ""}"><strong>Exposure is not vulnerability:</strong> it also depends on the alternatives — for both cargo and ships.</li>
-          <li class="${stage < 3 ? "bq-dim" : ""}"><strong>Next steps:</strong> endogenous long-run shipbuilding and strategic attack–defense games on networks.</li>
+          <li><strong>Geography &amp; shipping supply:</strong> missing bypasses and tied-up fleets multiply and spread losses worldwide.</li>
+          <li class="${stage < 2 ? "bq-dim" : ""}"><strong>Spillovers &amp; compounding:</strong> connected third-country hubs lose heavily; joint closures activate dormant straits (Sunda ~8&times;).</li>
+          <li class="${stage < 3 ? "bq-dim" : ""}"><strong>Exposure is not vulnerability:</strong> it depends on alternatives for <strong>both cargo and ships</strong>.</li>
+          <li class="${stage < 3 ? "bq-dim" : ""}"><strong>Next steps:</strong> long-run shipbuilding and strategic attack–defense on networks.</li>
         </ul>
       `,
     };
@@ -1422,8 +1399,8 @@
       ],
       copy: `
         <ul class="bq-list split-scale">
-          <li><strong>Registry &amp; schedules:</strong> global container liner schedules paired with <strong>$5.8T</strong> of bilateral container trade.</li>
-          <li><strong>Multi-stop network:</strong> most services run weekly on closed loops; mega-hubs like Shanghai and Singapore connect over half of global capacity.</li>
+          <li>Global liner schedules paired with <strong>$5.8T</strong> in bilateral container trade.</li>
+          <li>Weekly closed loops; <strong>Shanghai &amp; Singapore</strong> connect over half of global slots.</li>
         </ul>
         <div class="kpi-strip">
           <div class="kpi-box"><div class="kpi-label">Liner services</div><div class="kpi-num c-blue">1,606</div></div>
@@ -1447,8 +1424,8 @@
       legend: `<span class="legend-item"><i class="legend-line" style="background:#0091ad;height:3.5px"></i>MSC Irina / MD5 loop</span><span class="legend-item"><i class="legend-swatch" style="background:#0f766e;border-radius:50%"></i>Numbered port call</span><span class="legend-item"><i class="legend-line" style="background:#94a3b8;opacity:.5"></i>Other liner services</span>`,
       copy: `
         <ul class="bq-list split-scale">
-          <li><strong>Example — <em>MSC Irina</em> (MD5/Jade):</strong> a <strong>13-leg closed loop</strong> (<strong>17 ultra-large ships</strong>, ~2-month round trip) linking East Asia, Singapore, India, and the Mediterranean.</li>
-          <li>Summing vessel capacity <span data-math="\\times"></span> sailings across all liner loops builds the global directed port-to-port shipping network.</li>
+          <li><strong><em>MSC Irina</em> (MD5/Jade):</strong> <strong>13-leg closed loop</strong>, <strong>17 ships</strong>, ~2-month round trip.</li>
+          <li>Aggregating all <strong>1,606 loops</strong> builds the directed global port-to-port network.</li>
         </ul>
       `,
     },
@@ -1540,9 +1517,8 @@
         }
         return `
           <ul class="bq-list split-scale">
-            <li><strong>Trade &amp; traffic:</strong> assign bilateral container trade onto scheduled services subject to vessel slot capacity (<span class="c-blue" data-math="F_e \\le T_e"></span>).</li>
-            <li>Recovers country-lane exposure <span class="c-blue" data-math="\\Xi^X_{m,e}"></span> and fits held-out U.S. shipment records.</li>
-            <li><strong>Two-thirds of world container traffic</strong> crosses just eight chokepoints &mdash; led by the Taiwan Strait and Malacca.</li>
+            <li>Assign bilateral trade onto schedules (<span class="c-blue" data-math="F_e \\le T_e"></span>) &rarr; exposure <span class="c-blue" data-math="\\Xi^X_{m,e}"></span> (fits held-out Panjiva).</li>
+            <li><strong>Two-thirds of world container traffic</strong> crosses eight chokepoints &mdash; led by Taiwan &amp; Malacca.</li>
           </ul>
         `;
       },
@@ -1572,8 +1548,8 @@
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
-            <li><strong>Foreign waters:</strong> nearly <strong>80%</strong> of the median country's maritime footprint lies inside foreign EEZs.</li>
-            <li class="bq-dim"><strong>Rival waters:</strong> roughly <strong>one-fifth (22%)</strong> crosses opposing UN-bloc waters &mdash; friendshoring does not eliminate transit through rival jurisdictions.</li>
+            <li><strong>Foreign waters:</strong> nearly <strong>80%</strong> of the median country's footprint lies inside foreign EEZs.</li>
+            <li class="bq-dim"><strong>Rival waters:</strong> <strong>22%</strong> crosses opposing UN-bloc waters &mdash; friendshoring cannot bypass rival seas.</li>
           </ul>
         </div>
       `,
@@ -1597,8 +1573,8 @@
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
-            <li><strong>Foreign waters:</strong> nearly <strong>80%</strong> of the median country's maritime footprint lies inside foreign EEZs.</li>
-            <li><strong>Rival waters:</strong> roughly <strong>one-fifth (22%)</strong> crosses opposing UN-bloc waters &mdash; friendshoring does not eliminate transit through rival jurisdictions.</li>
+            <li><strong>Foreign waters:</strong> nearly <strong>80%</strong> of the median country's footprint lies inside foreign EEZs.</li>
+            <li><strong>Rival waters:</strong> <strong>22%</strong> crosses opposing UN-bloc waters &mdash; friendshoring cannot bypass rival seas.</li>
           </ul>
         </div>
       `,
@@ -1752,8 +1728,8 @@
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
-            <li><strong>Ranking reversal:</strong> direct exposure puts <strong>Gibraltar</strong> and <strong>Malacca</strong> first; full multi-stop GE lifts <strong>Bab el-Mandeb</strong> &amp; <strong>Malacca</strong> past <strong>$1T</strong> (<strong>4–6&times;</strong>).</li>
-            <li class="bq-dim"><strong>Multi-stop loops matter:</strong> trip chaining doubles major chokepoint losses and lifts <strong>Panama 6&times;</strong>.</li>
+            <li><strong>Ranking flip:</strong> full GE lifts <strong>Bab el-Mandeb &amp; Malacca</strong> past <strong>$1T</strong> (<strong>4–6&times;</strong> direct exposure).</li>
+            <li class="bq-dim"><strong>Multi-stop loops:</strong> double major chokepoint losses and lift <strong>Panama 6&times;</strong>.</li>
           </ul>
         </div>
       `,
@@ -1772,8 +1748,8 @@
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
-            <li><strong>Ranking reversal:</strong> direct exposure puts <strong>Gibraltar</strong> and <strong>Malacca</strong> first; full multi-stop GE lifts <strong>Bab el-Mandeb</strong> &amp; <strong>Malacca</strong> past <strong>$1T</strong> (<strong>4–6&times;</strong>).</li>
-            <li><strong>Multi-stop loops matter:</strong> trip chaining doubles major chokepoint losses and lifts <strong>Panama 6&times;</strong>.</li>
+            <li><strong>Ranking flip:</strong> full GE lifts <strong>Bab el-Mandeb &amp; Malacca</strong> past <strong>$1T</strong> (<strong>4–6&times;</strong> direct exposure).</li>
+            <li><strong>Multi-stop loops:</strong> double major chokepoint losses and lift <strong>Panama 6&times;</strong>.</li>
           </ul>
         </div>
       `,
@@ -1818,8 +1794,8 @@
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
-            <li><strong>Taiwan loses ~11%</strong> and neighboring Asian hubs (<strong>Hong Kong ~8%</strong>, Philippines, Vietnam) absorb heavy spillovers through shared loops.</li>
-            <li><strong>Exempt China gains slightly</strong> via trade diversion; tighter regional fleet loops halve this gain.</li>
+            <li><strong>Taiwan loses ~11%</strong>; nearby hubs (<strong>Hong Kong ~8%</strong>, Philippines, Vietnam) absorb loop spillovers.</li>
+            <li><strong>Exempt China gains slightly</strong>; regional fleet loops halve this gain.</li>
           </ul>
         </div>
       `,
