@@ -325,6 +325,29 @@
       rot && rot.segs ? buildLoopTrack(rot.segs, { smoothStride: 2 }) : null
     );
 
+    // Precompute projected Path2D objects for all 123 underlying 200-nm coastal EEZ zones (excluding high seas)
+    const eezAreaPaths = { 0: new Path2D(), 1: new Path2D(), 2: new Path2D(), 4: new Path2D(), all: new Path2D() };
+    const rawAreas = (rm.irina_eez && rm.irina_eez.areas) || [];
+    for (let i = 0; i < rawAreas.length; i++) {
+      const cat = rawAreas[i][0];
+      const rings = rawAreas[i][2];
+      const targetPath = eezAreaPaths[cat] || eezAreaPaths[4];
+      for (let r = 0; r < rings.length; r++) {
+        const ring = rings[r];
+        if (!ring || ring.length < 3) continue;
+        const p0 = api.worldProject(ring[0]);
+        targetPath.moveTo(p0[0], p0[1]);
+        eezAreaPaths.all.moveTo(p0[0], p0[1]);
+        for (let k = 1; k < ring.length; k++) {
+          const pk = api.worldProject(ring[k]);
+          targetPath.lineTo(pk[0], pk[1]);
+          eezAreaPaths.all.lineTo(pk[0], pk[1]);
+        }
+        targetPath.closePath();
+        eezAreaPaths.all.closePath();
+      }
+    }
+
     netCache = {
       W,
       E,
@@ -344,8 +367,39 @@
       fleetTracks,
       irinaTrack,
       topRotTracks,
+      eezAreaPaths,
     };
     return netCache;
+  }
+
+  function drawEezUnderlyingAreas(ctx, cam, cache, T, isBlocs) {
+    const ep = cache && cache.eezAreaPaths;
+    if (!ep) return;
+    ctx.save();
+    ctx.lineJoin = "round";
+    if (!isBlocs) {
+      // Own EEZ (Spain) = cool slate-gray; all Foreign EEZs = soft coastal teal-blue; High Seas = unshaded ocean
+      ctx.fillStyle = T.isDark ? "rgba(56, 189, 248, 0.22)" : "#cde1ea";
+      ctx.fill(ep[1]);
+      ctx.fill(ep[2]);
+      ctx.fill(ep[4]);
+      ctx.fillStyle = T.isDark ? "rgba(148, 163, 184, 0.34)" : "#b9c2c9";
+      ctx.fill(ep[0]);
+    } else {
+      // UN Political Blocs: Own = slate-gray, Same bloc = teal-blue, Opposing bloc = rose-coral, High Seas = unshaded
+      ctx.fillStyle = T.isDark ? "rgba(148, 163, 184, 0.14)" : "#dce2e6";
+      ctx.fill(ep[4]);
+      ctx.fillStyle = T.isDark ? "rgba(56, 189, 248, 0.24)" : "#cde1ea";
+      ctx.fill(ep[1]);
+      ctx.fillStyle = T.isDark ? "rgba(248, 113, 113, 0.25)" : "#efcecb";
+      ctx.fill(ep[2]);
+      ctx.fillStyle = T.isDark ? "rgba(148, 163, 184, 0.34)" : "#b9c2c9";
+      ctx.fill(ep[0]);
+    }
+    ctx.strokeStyle = T.isDark ? "rgba(148, 163, 184, 0.30)" : "#9fb0b8";
+    ctx.lineWidth = 0.72 / cam.k;
+    ctx.stroke(ep.all);
+    ctx.restore();
   }
 
   function sampleLoopTrack(track, phase01) {
@@ -2218,6 +2272,11 @@
       };
     }
 
+    const underLand =
+      mapMode === "irina_eez_live"
+        ? (uCtx, uCam) => drawEezUnderlyingAreas(uCtx, uCam, cache, T, (state.eezView || "own_foreign") === "blocs")
+        : null;
+
     // Frameless TeX-faithful ocean canvas (blends seamlessly into pure white / obsidian slide bg)
     api.drawBaseMap({
       oceanFill: T.ocean,
@@ -2225,6 +2284,7 @@
       coastStroke: T.coast,
       graticule: null,
       choropleth,
+      underLand,
       clipRect: mapRect,
       radius: 0,
     });
@@ -2731,44 +2791,49 @@
       }
 
     // =========================================================================
-    // D. FACT 2 LIVE 162-CELL MSC IRINA EEZ & UN BLOC OVERLAY (#8/eez-irina)
+    // D. FACT 2 LIVE MSC IRINA COASTAL EEZ & UN BLOC OVERLAY (#8/eez-irina)
+    //    Shades all 123 underlying 200-nm EEZ areas; excludes open high seas
     // =========================================================================
     } else if (mapMode === "irina_eez_live") {
-      drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.24 : 0.20, scale: 0.8 });
       const eez = rm.irina_eez;
       if (eez && eez.cells) {
         const isBlocs = (state.eezView || "own_foreign") === "blocs";
         const pathPts = eez.cells.map((c) => [c[0], c[1]]);
-        api.drawPolyline(pathPts, { color: T.muted, width: 1.5, alpha: 0.42, smooth: false });
+        // Subtle dashed track line bridges open-ocean high-seas stretches cleanly without coloring them
+        api.drawPolyline(pathPts, {
+          color: T.isDark ? "#94a3b8" : "#465e67",
+          width: 1.45,
+          alpha: 0.62,
+          dash: [4, 4],
+          smooth: false,
+        });
 
         const colorForCat = (cat) => {
           if (!isBlocs) {
-            if (cat === 0) return T.isDark ? "#94a3b8" : "#7c8791";
-            if (cat === 3) return T.faint;
-            return T.orange;
+            if (cat === 0) return T.isDark ? "#94a3b8" : "#59666f";
+            return T.isDark ? "#38bdf8" : "#1c7392";
           } else {
-            if (cat === 0) return T.isDark ? "#cbd5e1" : "#7c8791";
-            if (cat === 1) return T.isDark ? "#38bdf8" : "#1d6f8a";
-            if (cat === 2) return T.isDark ? "#f87171" : "#b5453c";
-            return T.isDark ? "#475569" : "#cbd5e1";
+            if (cat === 0) return T.isDark ? "#cbd5e1" : "#59666f";
+            if (cat === 1) return T.isDark ? "#38bdf8" : "#1c7392";
+            return T.isDark ? "#f87171" : "#b5453c";
           }
         };
         const labelForCat = (cat) => {
           if (!isBlocs) {
-            return cat === 0 ? "Own EEZ (China / Spain)" : cat === 3 ? "Open high seas" : "Foreign EEZ";
+            return cat === 0 ? "Own EEZ (Spain)" : "Foreign EEZ (coastal waters)";
           }
-          if (cat === 0) return "Own EEZ (China / Spain)";
+          if (cat === 0) return "Own EEZ (Spain)";
           if (cat === 1) return "Foreign EEZ · Same UN voting bloc";
-          if (cat === 2) return "Foreign EEZ · Opposing UN voting bloc";
-          return "Open high seas (international waters)";
+          return "Foreign EEZ · Opposing UN voting bloc";
         };
 
         const nShow = Math.max(1, Math.round(eez.cells.length * Math.min(1, progress * 1.15)));
         for (let i = 0; i < nShow; i++) {
           const c = eez.cells[i];
+          if (c[2] === 3) continue; // Exclude open high seas from colored markers
           const pt = [c[0], c[1]];
-          api.drawDot(pt, 4.2, { fill: colorForCat(c[2]), stroke: T.strokeContrast, strokeWidth: 0.9, alpha: 0.95 });
-          const sovText = c[3] ? `${c[3]} EEZ` : "High seas";
+          api.drawDot(pt, 4.1, { fill: colorForCat(c[2]), stroke: T.strokeContrast, strokeWidth: 0.9, alpha: 0.96 });
+          const sovText = c[3] ? `${c[3]} EEZ` : "Coastal EEZ";
           api.addHitCircle(pt, 9, `<b>Cell ${i + 1}/162: ${sovText}</b>${labelForCat(c[2])}`);
         }
 

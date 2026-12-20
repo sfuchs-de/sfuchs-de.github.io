@@ -302,6 +302,7 @@
           coastStroke = T.coast,
           graticule = T.graticule,
           choropleth = null,
+          underLand = null,
           clipRect = null,
           radius = 6,
         } = opts;
@@ -333,6 +334,10 @@
             ctx.lineTo(180, mercY(lat));
             ctx.stroke();
           }
+        }
+
+        if (typeof underLand === "function") {
+          underLand(ctx, camera);
         }
 
         ctx.lineJoin = "round";

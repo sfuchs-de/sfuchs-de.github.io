@@ -383,13 +383,13 @@
       state: { mode: "irina_eez_live" },
       renderMapHeading: (st) => {
         const isBlocs = (st.eezView || resetView) === "blocs";
-        return `<span class="map-kicker">MSC Irina (162 cells) &middot; ${isBlocs ? "UN Political Blocs" : "Own vs. Foreign EEZs"}</span><span class="map-meta">Hover any cell for sovereign</span>`;
+        return `<span class="map-kicker">MSC Irina &middot; ${isBlocs ? "Coastal EEZ Areas by UN Bloc" : "Own vs. Foreign Coastal EEZ Areas"} (relative to Spain)</span><span class="map-meta">High seas unshaded · hover route</span>`;
       },
       renderLegend: (st) => {
         const isBlocs = (st.eezView || resetView) === "blocs";
         return isBlocs
-          ? `<span class="legend-item"><i class="legend-swatch" style="background:#7c8791;border-radius:50%"></i>Own EEZ (16)</span><span class="legend-item"><i class="legend-swatch" style="background:#1d6f8a;border-radius:50%"></i>Same UN bloc (23)</span><span class="legend-item"><i class="legend-swatch" style="background:#b5453c;border-radius:50%"></i>Opposing bloc (105)</span><span class="legend-item"><i class="legend-swatch" style="background:#cbd5e1;border-radius:50%;border:1px solid #94a3b8"></i>High seas (18)</span>`
-          : `<span class="legend-item"><i class="legend-swatch" style="background:#1e40af;border-radius:50%"></i>Own EEZ (16)</span><span class="legend-item"><i class="legend-swatch" style="background:#c2410c;border-radius:50%"></i>Foreign EEZ (128)</span><span class="legend-item"><i class="legend-swatch" style="background:#64748b;border-radius:50%"></i>High seas (18)</span>`;
+          ? `<span class="legend-item"><i class="legend-swatch" style="background:#b9c2c9;border:1px solid #59666f"></i>Own EEZ (16)</span><span class="legend-item"><i class="legend-swatch" style="background:#cde1ea;border:1px solid #1c7392"></i>Same UN bloc (23)</span><span class="legend-item"><i class="legend-swatch" style="background:#efcecb;border:1px solid #b5453c"></i>Opposing bloc (105)</span><span class="legend-item" style="opacity:.7">High seas excluded</span>`
+          : `<span class="legend-item"><i class="legend-swatch" style="background:#b9c2c9;border:1px solid #59666f"></i>Own EEZ (16)</span><span class="legend-item"><i class="legend-swatch" style="background:#cde1ea;border:1px solid #1c7392"></i>Foreign EEZ (128)</span><span class="legend-item" style="opacity:.7">High seas excluded</span>`;
       },
       renderCopy: (st) => {
         const isBlocs = (st.eezView || resetView) === "blocs";
@@ -405,7 +405,7 @@
                 ? `<div class="kpi-box"><div class="kpi-label">Opposing bloc</div><div class="kpi-num c-red">64.8%</div></div>
                    <div class="kpi-box"><div class="kpi-label">Same bloc</div><div class="kpi-num c-teal">14.2%</div></div>
                    <div class="kpi-box"><div class="kpi-label">Own / High seas</div><div class="kpi-num c-blue">21.0%</div></div>`
-                : `<div class="kpi-box"><div class="kpi-label">Foreign EEZ</div><div class="kpi-num c-red">79.0%</div></div>
+                : `<div class="kpi-box"><div class="kpi-label">Foreign EEZ</div><div class="kpi-num c-teal">79.0%</div></div>
                    <div class="kpi-box"><div class="kpi-label">Own EEZ</div><div class="kpi-num c-blue">9.9%</div></div>
                    <div class="kpi-box"><div class="kpi-label">High seas</div><div class="kpi-num c-muted">11.1%</div></div>`
             }
@@ -414,8 +414,8 @@
       },
       renderControls: (st) => {
         const v = st.eezView || resetView;
-        return `<div class="ctrl-card"><span class="ctrl-label">Color cells by:</span><span class="ctrl-group">
-          <button class="ctrl-btn ${v === "own_foreign" ? "active" : ""}" data-eez="own_foreign">Own / Foreign / High Seas</button>
+        return `<div class="ctrl-card"><span class="ctrl-label">Color EEZs by:</span><span class="ctrl-group">
+          <button class="ctrl-btn ${v === "own_foreign" ? "active is-teal" : ""}" data-eez="own_foreign">Own vs. Foreign EEZ</button>
           <button class="ctrl-btn ${v === "blocs" ? "active is-red" : ""}" data-eez="blocs">UN Political Blocs</button>
         </span></div>`;
       },
