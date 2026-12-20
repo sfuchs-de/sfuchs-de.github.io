@@ -1243,7 +1243,7 @@
           </div>
           <div>
             <div class="bq-author-name">Fernando Leibovici</div>
-            <div class="bq-author-affil">FRB St. Louis</div>
+            <div class="bq-author-affil">FRB Dallas &amp; SMU</div>
           </div>
           <div>
             <div class="bq-author-name">Woan Foong Wong</div>
@@ -1252,7 +1252,7 @@
         </div>
         <div class="bq-title-venue">GEA 2026 Annual Conference · WZB Berlin · December 21, 2026</div>
         <div class="bq-title-footnote">
-          Views are those of the authors and do not necessarily reflect those of the Federal Reserve Bank of Atlanta, the Federal Reserve Bank of St. Louis, or the Federal Reserve System.
+          Views are those of the authors and do not necessarily reflect those of the Federal Reserve Bank of Atlanta, the Federal Reserve Bank of Dallas, or the Federal Reserve System.
         </div>
       `,
     },

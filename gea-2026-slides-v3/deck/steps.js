@@ -1,6 +1,6 @@
 /* ==========================================================================
-   GEA 2026 Interactive Presentation — Tight 30-Minute Version (v2, Stepped)
-   24 Logical/Print Slides · 71 Clicks · 26:45 Spoken + 3:15 Q&A = 30:00
+   GEA 2026 Interactive Presentation — Streamlined 30-Minute Version (v3, Stepped)
+   22 Logical/Print Slides · 52 Clicks · 21:35 Spoken + 8:25 Q&A = 30:00
    Fuchs, Leibovici & Wong — Light BQ / Treb Blue-Dot Aesthetic + Live Canvas
    ========================================================================== */
 (function () {
@@ -112,16 +112,16 @@
       copy: `
         <ul class="bq-list">
           <li>
-            <strong>Global trade depends on narrow chokepoints.</strong>
+            <strong>Global trade depends on narrow chokepoints &mdash; yet standard models miss why they matter.</strong>
             <ul class="bq-sub">
               <li><strong>&gt;80%</strong> of world trade volume moves by sea (Red Sea, Hormuz, Taiwan); maritime access is <strong>economic power</strong> (Hirschman, 1945).</li>
-              <li><strong>Confusion around chokepoints:</strong> commentary focuses on raw trade shares and physical detours &mdash; with <strong>little economics</strong>.</li>
+              <li><strong>Confusion &amp; model blind spot:</strong> commentary counts trade shares and detours; standard spatial models treat shipping as available in any amount (losses &le; exposure, ~0 spillover to other lanes).</li>
             </ul>
           </li>
           <li class="${stage < 2 ? "bq-dim" : ""}">
             <strong>Economics of chokepoints: they concentrate both <span class="c-blue">cargo demand</span> and <span class="c-red">vessel supply</span>.</strong>
             <ul class="bq-sub">
-              <li>Detours tie up a fixed global fleet &mdash; multiplying and spreading freight hikes worldwide.</li>
+              <li>With a fixed short-run fleet, detours <strong>leave less shipping to go around</strong> &mdash; raising freight worldwide (even <strong>~5%+</strong> on unexposed U.S. routes in the Red Sea crisis).</li>
             </ul>
           </li>
           <li class="${stage < 3 ? "bq-dim" : ""}">
@@ -151,27 +151,27 @@
       copy: `
         <ol class="bq-enum top-level">
           <li>
-            Derive a <strong>sufficient statistic</strong> for maritime vulnerability (Prop.&nbsp;2).
+            Measure <span class="c-blue">exposure</span>, <span class="c-teal">detours</span>, and <span class="c-red">multi-stop vessel loops</span> from global liner schedules.
             <ul class="bq-sub">
-              <li>Welfare loss <span data-math="\\approx"></span> <span class="c-blue">exposure</span> <span data-math="\\times"></span> <span class="c-red">cost response</span> <span data-math="+"></span> <span class="c-blue">producer prices</span>.</li>
+              <li>Most trade crosses foreign/rival waters; rotations link <strong>25–43%</strong> of slots to major straits.</li>
             </ul>
           </li>
           <li class="${stage < 2 ? "bq-dim" : ""}">
-            Measure <span class="c-blue">exposure</span>, <span class="c-teal">detours</span>, and <span class="c-red">vessel loops</span> from global liner schedules.
+            Build a spatial GE model with <span class="c-blue">cargo routing</span> and <span class="c-red">multi-stop fleet supply</span>.
             <ul class="bq-sub">
-              <li>Most trade crosses foreign/rival waters; loops link <strong>25–43%</strong> of slots to major straits.</li>
+              <li>Captures shared fleets, empty backhauls, and trip chaining; yields a first-order decomposition (<strong>Prop.&nbsp;2</strong>).</li>
             </ul>
           </li>
           <li class="${stage < 3 ? "bq-dim" : ""}">
-            Endogenize <span class="c-blue">cargo routing</span> and <span class="c-red">multi-stop fleet supply</span> in spatial GE.
+            Validate out of sample on the <strong>2024 Red Sea crisis</strong>.
             <ul class="bq-sub">
-              <li><strong>Red Sea validation:</strong> matches rerouting, freight, and cargo — rejects fixed freight.</li>
+              <li>Matches rerouting, freight, and cargo &mdash; including off-Suez freight spillovers &mdash; <strong>rejecting fixed freight</strong>.</li>
             </ul>
           </li>
           <li class="${stage < 4 ? "bq-dim" : ""}">
             Quantify <strong>global closures</strong>, a <strong>Taiwan blockade</strong>, and <strong>counterblockades</strong>.
             <ul class="bq-sub">
-              <li>Supply lifts losses <strong>4–6&times;</strong> (&gt;<strong>$1T</strong>); adding <strong>Malacca</strong> flips China &amp; activates <strong>Sunda (~8&times;)</strong>.</li>
+              <li>Supply lifts losses <strong>4–6&times;</strong> (&gt;<strong>$1T</strong>) globally; adding <strong>Malacca</strong> flips China &amp; activates <strong>Sunda (~8&times;)</strong>.</li>
             </ul>
           </li>
         </ol>
@@ -1000,8 +1000,8 @@
           <div class="exhibit-bottom">
             <div class="bq-eq compact" data-display="true" data-math="y_{ct}^{s,k} = \\gamma_c^{s,k} + \\Lambda_{ct}^{s,k} + \\textcolor{#3333b3}{\\pi_k^s}\\,Z_c^0\\,\\operatorname{Post}_t + u_{ct}^{s,k}"></div>
             <ul class="bq-list tight">
-              <li class="${step < 2 ? "bq-dim" : ""}"><strong>Full multi-stop model:</strong> matches rerouting, freight, and cargo drops &mdash; <strong>passing ACD (2025) <em>J</em>-tests</strong>.</li>
-              <li class="${step < 3 ? "bq-dim" : ""}"><strong>Fixed freight &amp; elastic supply:</strong> underpredict rerouting and miss freight &mdash; <strong>fixed freight is formally rejected</strong>.</li>
+              <li class="${step < 2 ? "bq-dim" : ""}"><strong>Full multi-stop model:</strong> matches rerouting, freight &amp; cargo (<strong>passes ACD <em>J</em>-tests</strong>) and captures off-Suez freight spillovers (<strong>~5%+</strong> on unexposed U.S. routes, <code>A37</code>).</li>
+              <li class="${step < 3 ? "bq-dim" : ""}"><strong>Fixed freight &amp; elastic supply:</strong> predict <strong>~0</strong> off-Suez spillover and miss rerouting &mdash; <strong>fixed freight is formally rejected</strong>.</li>
             </ul>
           </div>
         `;
@@ -1328,7 +1328,7 @@
           </div>
           <div>
             <div class="bq-author-name">Fernando Leibovici</div>
-            <div class="bq-author-affil">FRB St. Louis</div>
+            <div class="bq-author-affil">FRB Dallas &amp; SMU</div>
           </div>
           <div>
             <div class="bq-author-name">Woan Foong Wong</div>
@@ -1337,7 +1337,7 @@
         </div>
         <div class="bq-title-venue">GEA 2026 Annual Conference · WZB Berlin · December 21, 2026</div>
         <div class="bq-title-footnote">
-          Views are those of the authors and do not necessarily reflect those of the Federal Reserve Bank of Atlanta, the Federal Reserve Bank of St. Louis, or the Federal Reserve System.
+          Views are those of the authors and do not necessarily reflect those of the Federal Reserve Bank of Atlanta, the Federal Reserve Bank of Dallas, or the Federal Reserve System.
         </div>
       `,
     },
@@ -1346,10 +1346,10 @@
     makeQuestionStep({ key: "2/mechanism",  label: "2. Demand & supply",    start: 45, end: 65, print: false, stage: 2 }),
     makeQuestionStep({ key: "2/questions",  label: "3. Two questions",      start: 65, end: 85, print: true,  stage: 3 }),
 
-    makePaperStep({ key: "3/paper-1", label: "1. Sufficient statistic", start: 85,  end: 103, print: false, stage: 1 }),
-    makePaperStep({ key: "3/paper-2", label: "2. Schedules & facts",    start: 103, end: 123, print: false, stage: 2 }),
-    makePaperStep({ key: "3/paper-3", label: "3. Model & Red Sea",      start: 123, end: 143, print: false, stage: 3 }),
-    makePaperStep({ key: "3/paper",   label: "4. Counterfactuals",      start: 143, end: 165, print: true,  stage: 4 }),
+    makePaperStep({ key: "3/paper-1", label: "1. Schedules & facts",   start: 85,  end: 103, print: false, stage: 1 }),
+    makePaperStep({ key: "3/paper-2", label: "2. Multi-stop GE model", start: 103, end: 123, print: false, stage: 2 }),
+    makePaperStep({ key: "3/paper-3", label: "3. Red Sea validation",  start: 123, end: 143, print: false, stage: 3 }),
+    makePaperStep({ key: "3/paper",   label: "4. Counterfactuals",     start: 143, end: 165, print: true,  stage: 4 }),
 
     makeQuadrantStep({ key: "4/quadrant-lit", label: "1. Existing literature", start: 165, end: 190, print: false, stage: 1 }),
     makeQuadrantStep({ key: "4/quadrant",     label: "2. Our contribution",    start: 190, end: 220, print: true,  stage: 2 }),
