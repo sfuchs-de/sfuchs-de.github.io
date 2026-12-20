@@ -19,11 +19,11 @@
   ];
 
   const DETOURS = [
-    { key: "global_risk", short: "Global risk",    label: "Global detour severity (2,225 ocean cells)" },
-    { key: "hex_31929",   short: "Bab el-Mandeb",  label: "Bab el-Mandeb → Cape (+4,256 nm)" },
-    { key: "hex_40348",   short: "Malacca",        label: "Malacca → Sunda (+1,102 nm) / Lombok" },
-    { key: "hex_14594",   short: "Panama",         label: "Panama → Cape Horn (+8,645 nm)" },
-    { key: "taiwan",      short: "Taiwan",         label: "Taiwan → East of Taiwan (+174 nm)" },
+    { key: "global_risk", short: "Global risk",    label: "Global detour severity across ocean cells" },
+    { key: "hex_31929",   short: "Bab el-Mandeb",  label: "Bab el-Mandeb → Cape of Good Hope" },
+    { key: "hex_40348",   short: "Malacca",        label: "Malacca → Sunda / Lombok bypass" },
+    { key: "hex_14594",   short: "Panama",         label: "Panama → Cape Horn bypass" },
+    { key: "taiwan",      short: "Taiwan",         label: "Taiwan → East of Taiwan bypass" },
   ];
 
   const HOP_CHOKES = [
@@ -159,24 +159,24 @@
             </ul>
           </li>
           <li class="${stage < 2 ? "bq-dim" : ""}">
-            Measure <span class="c-blue">exposure</span>, <span class="c-teal">detours</span>, and <span class="c-red">vessel loops</span> from <strong>1,606 ship schedules</strong> ($5.8T trade, 768 ports).
+            Measure <span class="c-blue">exposure</span>, <span class="c-teal">detours</span>, and <span class="c-red">vessel loops</span> from global containership schedules.
             <ul class="bq-sub">
-              <li><strong>Foreign dependence is pervasive:</strong> median trade spends <strong>77.8%</strong> in foreign EEZs (<strong>22.1%</strong> rival bloc).</li>
-              <li><strong>Chokepoints are highly connected:</strong> multi-stop loops place <strong>25–43%</strong> of world slots within three calls of Suez, Malacca, or Taiwan.</li>
+              <li><strong>Foreign dependence is pervasive:</strong> most maritime trade crosses foreign waters, including rival geopolitical blocs.</li>
+              <li><strong>Chokepoints are highly connected:</strong> multi-stop loops place <strong>a quarter to nearly half</strong> of world slots near major chokepoints.</li>
             </ul>
           </li>
           <li class="${stage < 3 ? "bq-dim" : ""}">
             Endogenize <span class="c-blue">cargo routing</span> and <span class="c-red">multi-stop fleet supply</span> in a quantitative spatial model.
             <ul class="bq-sub">
-              <li>Local detours cascade across shared fleets and loops when <strong>both demand and supply elasticities are low</strong>.</li>
-              <li><strong>Red Sea validation:</strong> passes <strong>Ad&atilde;o–Costinot–Donaldson (2025) <em>J</em>-tests</strong>, rejecting fixed freight; exposure alone fits <strong>6%</strong> vs. <strong>97%</strong> for Prop.&nbsp;2.</li>
+              <li>Local detours cascade across shared fleets and loops when both demand and supply are inelastic.</li>
+              <li><strong>Red Sea validation:</strong> matches untargeted rerouting, freight, and cargo — rejecting fixed-freight models.</li>
             </ul>
           </li>
           <li class="${stage < 4 ? "bq-dim" : ""}">
             Quantify <strong>global closures</strong>, a <strong>Taiwan blockade</strong>, and <strong>counterblockades</strong>.
             <ul class="bq-sub">
-              <li><strong>Shipping supply multiplies losses 4–6&times; and flips rankings:</strong> Bab el-Mandeb and Malacca top <strong>$1T</strong>; shared fleets and loops drive <strong>&gt;90%</strong> of freight costs.</li>
-              <li><strong>Selective blockades shift who loses:</strong> Taiwan loses <strong>10.8 pp</strong> while China gains modestly; <strong>Taiwan + Malacca</strong> flips China and lifts <strong>Sunda ~8&times;</strong>.</li>
+              <li><strong>Shipping supply multiplies losses 4–6&times;</strong> and flips chokepoint rankings past <strong>$1 trillion</strong>.</li>
+              <li><strong>Selective blockades</strong> hit Taiwan and nearby hubs; adding <strong>Malacca</strong> flips China and activates dormant <strong>Sunda (~8&times;)</strong>.</li>
             </ul>
           </li>
         </ol>
@@ -327,7 +327,7 @@
           id: "us_cn",
           label: "U.S. & China",
           state: { expView: "us_cn" },
-          mapHeading: `<span class="map-kicker">Routed container-trade percentiles across all 10,457 ocean segments</span>`,
+          mapHeading: `<span class="map-kicker">Routed container-trade percentiles across global ocean lanes</span>`,
         },
         {
           id: "ratio",
@@ -388,26 +388,26 @@
       renderLegend: (st) => {
         const isBlocs = (st.eezView || resetView) === "blocs";
         return isBlocs
-          ? `<span class="legend-item"><i class="legend-swatch" style="background:#b9c2c9;border:1px solid #59666f"></i>Own EEZ (16)</span><span class="legend-item"><i class="legend-swatch" style="background:#cde1ea;border:1px solid #1c7392"></i>Same UN bloc (23)</span><span class="legend-item"><i class="legend-swatch" style="background:#efcecb;border:1px solid #b5453c"></i>Opposing bloc (105)</span><span class="legend-item" style="opacity:.7">High seas excluded</span>`
-          : `<span class="legend-item"><i class="legend-swatch" style="background:#b9c2c9;border:1px solid #59666f"></i>Own EEZ (16)</span><span class="legend-item"><i class="legend-swatch" style="background:#cde1ea;border:1px solid #1c7392"></i>Foreign EEZ (128)</span><span class="legend-item" style="opacity:.7">High seas excluded</span>`;
+          ? `<span class="legend-item"><i class="legend-swatch" style="background:#b9c2c9;border:1px solid #59666f"></i>Own EEZ</span><span class="legend-item"><i class="legend-swatch" style="background:#cde1ea;border:1px solid #1c7392"></i>Same UN bloc</span><span class="legend-item"><i class="legend-swatch" style="background:#efcecb;border:1px solid #b5453c"></i>Opposing bloc</span><span class="legend-item" style="opacity:.7">High seas excluded</span>`
+          : `<span class="legend-item"><i class="legend-swatch" style="background:#b9c2c9;border:1px solid #59666f"></i>Own EEZ</span><span class="legend-item"><i class="legend-swatch" style="background:#cde1ea;border:1px solid #1c7392"></i>Foreign EEZ</span><span class="legend-item" style="opacity:.7">High seas excluded</span>`;
       },
       renderCopy: (st) => {
         const isBlocs = (st.eezView || resetView) === "blocs";
         return `
           <ul class="bq-list split-scale">
-            <li>Overlay <em>MSC Irina</em> (Yantian &rarr; Singapore &rarr; Valencia) onto coastal <strong>Exclusive Economic Zones (EEZs)</strong> across <strong>162</strong> 100-km ocean cells.</li>
-            <li><strong>Coastal transit:</strong> <strong>79%</strong> of the voyage sails inside <strong>20 foreign countries' EEZs</strong> rather than open high seas.</li>
-            <li class="${isBlocs ? "" : "bq-dim"}"><strong>Political alignment (Bailey et al., 2017):</strong> <strong>65%</strong> of cells cross waters of an opposing UN voting bloc.</li>
+            <li>Overlay <em>MSC Irina</em> (Yantian &rarr; Singapore &rarr; Valencia) onto coastal <strong>Exclusive Economic Zones (EEZs)</strong>.</li>
+            <li><strong>Coastal transit:</strong> nearly <strong>80%</strong> of the voyage sails inside foreign countries' EEZs rather than open high seas.</li>
+            <li class="${isBlocs ? "" : "bq-dim"}"><strong>Political alignment (Bailey et al., 2017):</strong> almost <strong>two-thirds</strong> crosses waters of an opposing UN voting bloc.</li>
           </ul>
           <div class="kpi-strip">
             ${
               isBlocs
-                ? `<div class="kpi-box"><div class="kpi-label">Opposing bloc</div><div class="kpi-num c-red">64.8%</div></div>
-                   <div class="kpi-box"><div class="kpi-label">Same bloc</div><div class="kpi-num c-teal">14.2%</div></div>
-                   <div class="kpi-box"><div class="kpi-label">Own / High seas</div><div class="kpi-num c-blue">21.0%</div></div>`
-                : `<div class="kpi-box"><div class="kpi-label">Foreign EEZ</div><div class="kpi-num c-teal">79.0%</div></div>
-                   <div class="kpi-box"><div class="kpi-label">Own EEZ</div><div class="kpi-num c-blue">9.9%</div></div>
-                   <div class="kpi-box"><div class="kpi-label">High seas</div><div class="kpi-num c-muted">11.1%</div></div>`
+                ? `<div class="kpi-box"><div class="kpi-label">Opposing bloc</div><div class="kpi-num c-red">65%</div></div>
+                   <div class="kpi-box"><div class="kpi-label">Same bloc</div><div class="kpi-num c-teal">14%</div></div>
+                   <div class="kpi-box"><div class="kpi-label">Own / High seas</div><div class="kpi-num c-blue">21%</div></div>`
+                : `<div class="kpi-box"><div class="kpi-label">Foreign EEZ</div><div class="kpi-num c-teal">79%</div></div>
+                   <div class="kpi-box"><div class="kpi-label">Own EEZ</div><div class="kpi-num c-blue">10%</div></div>
+                   <div class="kpi-box"><div class="kpi-label">High seas</div><div class="kpi-num c-muted">11%</div></div>`
             }
           </div>
         `;
@@ -452,8 +452,8 @@
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
-            <li>Close one 100-km ocean cell <span data-math="g"></span> at a time and measure sea-distance detour <span data-math="\\Delta_{r,g}^{\\mathrm{geo}}=(d_r^g-d_r^0)/d_r^0"></span> across all <strong>2,225</strong> ocean cells.</li>
-            <li><strong>13&times; higher long-detour risk</strong> near chokepoints: similar traffic yields short detours at Taiwan (+4%) vs. massive ones at Malacca (+236%) &amp; Panama (+642%).</li>
+            <li>Close one ocean cell <span data-math="g"></span> at a time and measure the shortest sea-distance detour <span data-math="\\Delta_{r,g}^{\\mathrm{geo}}=(d_r^g-d_r^0)/d_r^0"></span>.</li>
+            <li><strong>13&times; higher long-detour risk</strong> near chokepoints: busy lanes can have tiny detours (Taiwan, <strong>+4%</strong>) or massive ones (Malacca, <strong>&gt;200%</strong>; Panama, <strong>&gt;600%</strong>).</li>
           </ul>
         </div>
       `,
@@ -485,9 +485,9 @@
           const rm = window.REAL_MARITIME;
           const hm = st.hopMax != null ? Number(st.hopMax) : 3;
           const hs = rm && rm.hop_summary && rm.hop_summary[c.key];
-          const pct = hs ? hs[`h${hm}`].toFixed(1) : "25.1";
+          const pct = hs ? Math.round(hs[`h${hm}`]) : 25;
           const waveLbl = hm === 0 ? "direct crossing" : `within ${hm} rotation call${hm > 1 ? "s" : ""}`;
-          return `<span class="map-kicker">${c.label}: ${pct}% of world slots ${waveLbl}</span>`;
+          return `<span class="map-kicker">${c.label}: ~${pct}% of world slots ${waveLbl}</span>`;
         },
       })),
       renderCopy: (st) => {
@@ -495,8 +495,8 @@
         return `
           <div class="exhibit-bottom">
             <ul class="bq-list tight">
-              <li><strong>Ships sail multi-stop loops</strong> linking distant ports across <strong>1,606</strong> regular liner services, transmitting shocks far beyond the directly closed strait.</li>
-              <li class="${hm < 3 ? "bq-dim" : ""}"><strong>High connectivity:</strong> <strong>25–43%</strong> of world container slots sit within 3 calls of Suez, Malacca, or Taiwan (vs. <strong>0.24%</strong> non-chokepoint median).</li>
+              <li><strong>Ships sail multi-stop loops</strong> linking distant ports, transmitting shocks far beyond the directly closed strait.</li>
+              <li class="${hm < 3 ? "bq-dim" : ""}"><strong>High connectivity:</strong> <strong>25–43%</strong> of world container slots sit within three port calls of Suez, Malacca, or Taiwan (vs. <strong>&lt;1%</strong> elsewhere).</li>
             </ul>
           </div>
         `;
@@ -718,10 +718,10 @@
         const ch = st.mechStage || revealed;
         const bullet =
           ch === 1
-            ? `<strong>Assumption 1 (fixed ocean freight, A&amp;A):</strong> only physical detours enter; lower volume eases port queues, capping welfare loss at <strong class="c-teal">0.53–0.60&times;</strong> direct exposure.`
+            ? `<strong>Assumption 1 (fixed ocean freight, A&amp;A):</strong> only physical detours enter; lower volume eases port queues, capping losses <strong class="c-teal">below direct exposure (~0.6&times;)</strong>.`
             : ch === 2
-            ? `<strong>Assumption 2 (local 1-leg fleet, <span data-math="\\rho_h=1"></span>):</strong> detour shocks raise freight locally (<span data-math="q_0\\to q_1"></span>), but fixed outside fleets insulate other oceans (<strong class="c-blue">0.68–0.70&times;</strong>).`
-            : `<strong>Assumption 3 (shared fleets &amp; loops, FLW):</strong> steep demand (freight = 4% of value) turns <strong class="c-amber">fleet ripples</strong> &amp; <strong class="c-red">loops</strong> into <strong class="c-red">4.3–6.1&times;</strong> losses.`;
+            ? `<strong>Assumption 2 (local 1-leg fleet):</strong> detours raise freight locally (<span data-math="q_0\\to q_1"></span>), but insulated outside fleets keep losses <strong class="c-blue">below 1&times;</strong>.`
+            : `<strong>Assumption 3 (shared fleets &amp; loops, FLW):</strong> inelastic demand and fixed global fleets turn <strong class="c-amber">fleet ripples</strong> &amp; <strong class="c-red">loops</strong> into <strong class="c-red">4–6&times;</strong> losses.`;
         return `
           <div class="exhibit-bottom">
             <div class="bq-eq compact" data-display="true" data-math="${buildEq(ch)}"></div>
@@ -763,31 +763,31 @@
     const propExplain =
       stage === 3
         ? `<div class="eq-explain is-teal" data-eq-readout
-                data-desc-direct="<strong class='c-teal'>1. Direct sailing detour:</strong> baseline routed exposure <span data-math='\\Xi^X_{m,e}'></span> times physical detour — explains only <strong>5.9%</strong> of China–U.S. welfare gaps alone."
+                data-desc-direct="<strong class='c-teal'>1. Direct sailing detour:</strong> baseline routed exposure <span data-math='\\Xi^X_{m,e}'></span> times physical detour — explains only <strong>~6%</strong> of China–U.S. welfare gaps alone."
                 data-tone-direct="is-teal"
-                data-desc-cap="<strong class='c-red'>2. Shipping capacity &amp; port relief:</strong> local, shared-pool, and loop freight surges weighted by <span data-math='\\Xi^S_{m,e}'></span> minus port congestion relief — lifts <span data-math='R^2'></span> to <strong>77.1%</strong>."
+                data-desc-cap="<strong class='c-red'>2. Shipping capacity &amp; port relief:</strong> local, shared-pool, and loop freight surges weighted by <span data-math='\\Xi^S_{m,e}'></span> minus port congestion relief — lifts <span data-math='R^2'></span> to <strong>~77%</strong>."
                 data-tone-cap="is-red"
-                data-desc-tot="<strong class='c-blue'>3. Producer prices (terms of trade):</strong> general-equilibrium wage and factory-gate price shifts — completes Prop.&nbsp;2 at <strong>96.7%</strong> <span data-math='R^2'></span>."
+                data-desc-tot="<strong class='c-blue'>3. Producer prices (terms of trade):</strong> general-equilibrium wage and factory-gate price shifts — completes Prop.&nbsp;2 at <strong>~97%</strong> <span data-math='R^2'></span>."
                 data-tone-tot="">
             <strong class="c-teal">Term 1 — Direct exposure:</strong> values physical detours at baseline routed traffic <span data-math="\\Xi^X_{m,e}"></span> — the fixed-freight benchmark (only <strong>6%</strong> of cross-lane gaps).
           </div>`
         : stage === 4
         ? `<div class="eq-explain is-red" data-eq-readout
-                data-desc-direct="<strong class='c-teal'>1. Direct sailing detour:</strong> baseline routed exposure <span data-math='\\Xi^X_{m,e}'></span> times physical detour — explains only <strong>5.9%</strong> of China–U.S. welfare gaps alone."
+                data-desc-direct="<strong class='c-teal'>1. Direct sailing detour:</strong> baseline routed exposure <span data-math='\\Xi^X_{m,e}'></span> times physical detour — explains only <strong>~6%</strong> of China–U.S. welfare gaps alone."
                 data-tone-direct="is-teal"
-                data-desc-cap="<strong class='c-red'>2. Shipping capacity &amp; port relief:</strong> local, shared-pool, and loop freight surges weighted by <span data-math='\\Xi^S_{m,e}'></span> minus port congestion relief — lifts <span data-math='R^2'></span> to <strong>77.1%</strong>."
+                data-desc-cap="<strong class='c-red'>2. Shipping capacity &amp; port relief:</strong> local, shared-pool, and loop freight surges weighted by <span data-math='\\Xi^S_{m,e}'></span> minus port congestion relief — lifts <span data-math='R^2'></span> to <strong>~77%</strong>."
                 data-tone-cap="is-red"
-                data-desc-tot="<strong class='c-blue'>3. Producer prices (terms of trade):</strong> general-equilibrium wage and factory-gate price shifts — completes Prop.&nbsp;2 at <strong>96.7%</strong> <span data-math='R^2'></span>."
+                data-desc-tot="<strong class='c-blue'>3. Producer prices (terms of trade):</strong> general-equilibrium wage and factory-gate price shifts — completes Prop.&nbsp;2 at <strong>~97%</strong> <span data-math='R^2'></span>."
                 data-tone-tot="">
             <strong class="c-red">Term 2 — Shipping capacity &amp; port relief:</strong> local, shared-fleet, and loop repricing (<span data-math="\\Xi^S_{m,e}"></span>) multiplies losses <strong>4–6&times;</strong> and reaches zero-exposure countries (<strong>77%</strong> <span data-math="R^2"></span>).
           </div>`
         : stage >= 5
         ? `<div class="eq-explain" data-eq-readout
-                data-desc-direct="<strong class='c-teal'>1. Direct sailing detour:</strong> baseline routed exposure <span data-math='\\Xi^X_{m,e}'></span> times physical detour — explains only <strong>5.9%</strong> of China–U.S. welfare gaps alone."
+                data-desc-direct="<strong class='c-teal'>1. Direct sailing detour:</strong> baseline routed exposure <span data-math='\\Xi^X_{m,e}'></span> times physical detour — explains only <strong>~6%</strong> of China–U.S. welfare gaps alone."
                 data-tone-direct="is-teal"
-                data-desc-cap="<strong class='c-red'>2. Shipping capacity &amp; port relief:</strong> local, shared-pool, and loop freight surges weighted by <span data-math='\\Xi^S_{m,e}'></span> minus port congestion relief — lifts <span data-math='R^2'></span> to <strong>77.1%</strong>."
+                data-desc-cap="<strong class='c-red'>2. Shipping capacity &amp; port relief:</strong> local, shared-pool, and loop freight surges weighted by <span data-math='\\Xi^S_{m,e}'></span> minus port congestion relief — lifts <span data-math='R^2'></span> to <strong>~77%</strong>."
                 data-tone-cap="is-red"
-                data-desc-tot="<strong class='c-blue'>3. Producer prices (terms of trade):</strong> general-equilibrium wage and factory-gate price shifts — completes Prop.&nbsp;2 at <strong>96.7%</strong> <span data-math='R^2'></span>."
+                data-desc-tot="<strong class='c-blue'>3. Producer prices (terms of trade):</strong> general-equilibrium wage and factory-gate price shifts — completes Prop.&nbsp;2 at <strong>~97%</strong> <span data-math='R^2'></span>."
                 data-tone-tot="">
             <span class="eq-explain-hint">Hover or click any term</span>
             <strong class="c-blue">Term 3 — Producer prices:</strong> general-equilibrium wage and terms-of-trade shifts complete the exact first-order decomposition (<strong>97%</strong> <span data-math="R^2"></span>).
@@ -840,10 +840,10 @@
     const eqTex = `-E_m\\,\\partial_g\\log W_m = ${t1} ${t2} ${t3}`;
     const bulletTxt =
       revealed === 1
-        ? `<strong>Step 1 (direct exposure alone):</strong> routed exposure <span data-math="S_{m,g}"></span> explains only <strong>5.9%</strong> of China–U.S. welfare gaps across 1,031 lanes.`
+        ? `<strong>Step 1 (direct exposure alone):</strong> routed exposure <span data-math="S_{m,g}"></span> explains only <strong>6%</strong> of China–U.S. welfare gaps.`
         : revealed === 2
-        ? `<strong>Step 2 (+ shipping capacity):</strong> adding endogenous freight, shared pools, loops, and port relief lifts <strong>R&sup2; from 5.9% to 77.1%</strong> (slope = 1.01).`
-        : `<strong>What the model adds:</strong> direct exposure explains only <strong>5.9%</strong> of China–U.S. welfare gaps; adding shipping supply lifts <strong>R&sup2; to 77.1%</strong> and full Prop.&nbsp;2 to <strong>96.7%</strong>.`;
+        ? `<strong>Step 2 (+ shipping capacity):</strong> adding endogenous freight, shared pools, loops, and port relief jumps <strong>R&sup2; to 77%</strong>.`
+        : `<strong>What the model adds:</strong> direct exposure explains only <strong>6%</strong>; adding shipping supply lifts <strong>R&sup2; to 77%</strong>, and GE prices reach <strong>97%</strong>.`;
     return {
       key,
       slideId: "diagnostic",
@@ -855,7 +855,7 @@
       end,
       print,
       state: { mode: "prop2_trio", revealed },
-      mapHeading: `<span class="map-kicker">1,031 Markovian international lanes (+10% length shock each; hover any dot for exact lane)</span>`,
+      mapHeading: `<span class="map-kicker">Perturbing international lanes (+10% length each; hover any dot for exact lane)</span>`,
       copy: `
         <div class="exhibit-bottom">
           <div class="bq-eq compact" data-display="true" data-math="${eqTex}"></div>
@@ -883,9 +883,9 @@
       viewsLabel: "View:",
       state: { mode: "redsea_horserace" },
       views: [
-        { id: "s1", label: "1. Data",                 state: { mode: "redsea_horserace", stage: 1 }, mapHeading: `<span class="map-kicker">Paired micro DiD (Panjiva &amp; Census; hover bars for SE &amp; ACD J-test)</span>` },
-        { id: "s2", label: "2. + Full model",         accent: "red",   state: { mode: "redsea_horserace", stage: 2 }, mapHeading: `<span class="map-kicker">Full multi-stop model (ε̄ˢ = 3) matches Panjiva rerouting, Census freight &amp; TEU</span>` },
-        { id: "s3", label: "3. + Elastic & Fixed qₑ", accent: "teal",  state: { mode: "redsea_horserace", stage: 3 }, mapHeading: `<span class="map-kicker">Full horse race: Full GE vs. Elastic Markovian vs. Fixed link qₑ (ACD J-tests)</span>` },
+        { id: "s1", label: "1. Data",                 state: { mode: "redsea_horserace", stage: 1 }, mapHeading: `<span class="map-kicker">Micro DiD (Panjiva &amp; Census; hover bars for SE &amp; ACD J-test)</span>` },
+        { id: "s2", label: "2. + Full model",         accent: "red",   state: { mode: "redsea_horserace", stage: 2 }, mapHeading: `<span class="map-kicker">Full multi-stop model matches Panjiva rerouting, Census freight &amp; cargo</span>` },
+        { id: "s3", label: "3. + Elastic & Fixed qₑ", accent: "teal",  state: { mode: "redsea_horserace", stage: 3 }, mapHeading: `<span class="map-kicker">Horse race: Full GE vs. Elastic Markovian vs. Fixed link freight (ACD J-tests)</span>` },
         { id: "ev_main", label: "Events: Suez & Freight", accent: "amber", backup: true, state: { mode: "redsea_events", revealed: 2, evPair: "main" }, mapHeading: `<span class="map-kicker">Monthly event studies by pre-crisis Suez exposure (hover any month for 95% CI)</span>` },
         { id: "ev_cape", label: "Events: Cape & TEU",     accent: "teal",  backup: true, state: { mode: "redsea_events", revealed: 2, evPair: "backup" }, mapHeading: `<span class="map-kicker">Monthly event studies: Cape of Good Hope share &amp; matched Panjiva TEU</span>` },
       ],
@@ -894,7 +894,7 @@
           return `
             <div class="exhibit-bottom">
               <ul class="bq-list tight">
-                <li><strong>Cargo rerouting (Panjiva):</strong> flat pre-trends, sharp Suez collapse (−99 pp) and Cape surge (+95 pp); <strong>fixed freight is rejected</strong>.</li>
+                <li><strong>Cargo rerouting (Panjiva):</strong> flat pre-trends, sharp Suez collapse and Cape surge; <strong>fixed freight is rejected</strong>.</li>
                 <li><strong>Freight rates (Census):</strong> passes <strong>Ad&atilde;o–Costinot–Donaldson (2025) <em>J</em>-tests</strong>; after 2024 fleet deliveries, only <strong>multi-stop GE</strong> stays positive.</li>
               </ul>
             </div>
@@ -903,10 +903,10 @@
         const step = st.stage || stepVal;
         return `
           <div class="exhibit-bottom">
-            <div class="bq-eq compact" data-display="true" data-math="y_{ct}^{s,k} = \\gamma_c^{s,k} + \\Lambda_{ct}^{s,k} + \\textcolor{#3333b3}{\\pi_k^s}\\,Z_c^0\\,\\operatorname{Post}_t + u_{ct}^{s,k} \\qquad (\\operatorname{Post}_t:\\text{ Jan–Aug 2024 vs. Jul–Oct 2023})"></div>
+            <div class="bq-eq compact" data-display="true" data-math="y_{ct}^{s,k} = \\gamma_c^{s,k} + \\Lambda_{ct}^{s,k} + \\textcolor{#3333b3}{\\pi_k^s}\\,Z_c^0\\,\\operatorname{Post}_t + u_{ct}^{s,k}"></div>
             <ul class="bq-list tight">
-              <li class="${step < 2 ? "bq-dim" : ""}"><strong>Full model (<span data-math="\\bar\\varepsilon^S=3"></span>):</strong> matches rerouting (88 vs. 95–99 pp), freight, and TEU; passes ACD <em>J</em>-tests (<span data-math="p=0.51,\\;0.16"></span>).</li>
-              <li class="${step < 3 ? "bq-dim" : ""}"><strong>A&amp;A (fixed <span data-math="q_e"></span>) &amp; elastic (<span data-math="\\bar\\varepsilon^S=19"></span>):</strong> reroute 50 &amp; 80 vs. 95 pp; rejected (<span data-math="p\\le 0.017"></span>).</li>
+              <li class="${step < 2 ? "bq-dim" : ""}"><strong>Full multi-stop model:</strong> matches rerouting, freight, and cargo drops &mdash; <strong>passing ACD (2025) <em>J</em>-tests</strong>.</li>
+              <li class="${step < 3 ? "bq-dim" : ""}"><strong>Fixed freight &amp; elastic supply:</strong> underpredict rerouting and miss freight &mdash; <strong>fixed freight is formally rejected</strong>.</li>
             </ul>
           </div>
         `;
@@ -1089,12 +1089,12 @@
 
         const blurb =
           activeRung === "fixed_freight_cong"
-            ? `<strong>Fixed freight (A&amp;A):</strong> <span class="c-teal">freight Δq = 0 everywhere</span>; direct detours &amp; port relief enter cost Δκₑ only.`
+            ? `<strong>Fixed freight (A&amp;A):</strong> <span class="c-teal">freight does not respond</span>; only direct detours &amp; port relief shift trade costs.`
             : activeRung === "single_leg_local"
-            ? `<strong>Local 1-leg fleet (<span data-math="\\rho_h=1"></span>):</strong> freight jumps <em>strictly locally</em> on shocked routes; unexposed Pacific &amp; Intra-Asia lanes stay near <strong>0 lp</strong>.`
+            ? `<strong>Local 1-leg fleet:</strong> freight jumps <em>strictly locally</em> on shocked routes; unexposed oceans stay flat.`
             : activeRung === "single_leg_shared"
-            ? `<strong>+ Shared global fleets:</strong> endogenous ship-day rentals (<span class="c-amber" data-math="\\rho_h"></span> +${stInfo.mean_rho_lp.toFixed(0)} lp) spread freight hikes across <strong>unexposed oceans</strong>.`
-            : `<strong>+ Multi-stop loops (FLW):</strong> loop delays lift global rentals (+${stInfo.mean_rho_lp.toFixed(0)} lp), igniting freight across <strong>${stInfo.vol_gt10_pct.toFixed(0)}% of world shipping</strong>.`;
+            ? `<strong>+ Shared global fleets:</strong> higher ship-day rentals transmit freight hikes across <strong>unexposed oceans</strong>.`
+            : `<strong>+ Multi-stop loops (FLW):</strong> loop delays amplify rentals, pushing freight higher across <strong>virtually all world shipping</strong>.`;
 
         const fmtLp = (v) => `${v > 0.05 ? "+" : v < -0.05 ? "−" : ""}${Math.abs(v).toFixed(0)} lp`;
         const unCls = stInfo.unexposed_q_lp >= 65 ? "c-red" : stInfo.unexposed_q_lp >= 10 ? "c-amber" : "c-teal";
@@ -1162,17 +1162,17 @@
       views: [
         {
           id: "frontier",
-          label: "256-coalition frontier",
+          label: "Coalition frontier",
           state: { cbView: "frontier", showBypasses: false },
-          mapHeading: `<span class="map-kicker">All 256 8-strait counterblockades: hover any coalition for U.S. / China / Taiwan welfare</span>`,
+          mapHeading: `<span class="map-kicker">All 8-strait counterblockade coalitions (hover any coalition for country welfare)</span>`,
         },
         {
           id: "sunda",
-          label: "Sunda 8× waterfall",
+          label: "Sunda (~8×) waterfall",
           accent: "amber",
           backup: true,
           state: { cbView: "sunda", showBypasses: true },
-          mapHeading: `<span class="map-kicker">Taiwan + Malacca counterblockade activates Sunda Strait (+0.18 pp = 8.1× standalone)</span>`,
+          mapHeading: `<span class="map-kicker">Taiwan + Malacca counterblockade activates dormant Sunda Strait (~8× standalone)</span>`,
         },
       ],
       renderCopy: (st) => {
@@ -1180,8 +1180,8 @@
         return `
           <div class="exhibit-bottom">
             <ul class="bq-list tight">
-              <li><strong>Primary straits flip China:</strong> closing <strong>Taiwan + Malacca</strong> turns China's welfare negative (+0.41 pp loss) across nearly all 256 coalitions.</li>
-              <li class="${isSunda ? "" : "bq-dim"}"><strong>Dormant straits activate:</strong> <strong>Sunda</strong> barely matters alone (+0.022 pp), but jumps <strong>8.1&times; (+0.179 pp)</strong> once Malacca closes — driven by terms of trade and fleet loops.</li>
+              <li><strong>Primary straits flip China:</strong> adding <strong>Malacca</strong> turns China's net welfare negative across nearly every retaliatory coalition.</li>
+              <li class="${isSunda ? "" : "bq-dim"}"><strong>Dormant straits activate:</strong> <strong>Sunda</strong> barely matters alone, but its bite jumps <strong>~8&times;</strong> once Malacca closes — driven by terms of trade and fleet loops.</li>
             </ul>
           </div>
         `;
@@ -1296,8 +1296,8 @@
           id: "slots",
           label: "TEU slots",
           state: { netView: "slots" },
-          mapHeading: `<span class="map-kicker">1,606 liner services &middot; 4,817 legs &middot; 768 ports</span><span class="map-meta">Hover or click any port for full profile</span>`,
-          legend: `<span class="legend-item"><i class="legend-swatch" style="background:#157a4c;border-radius:50%"></i>Ports (768)</span><span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>Scheduled ships</span><span class="legend-item"><i class="legend-line" style="background:#64748b;opacity:.45"></i>Feeder</span><span class="legend-item"><i class="legend-line" style="background:#3b42c4"></i>Regional</span><span class="legend-item"><i class="legend-line" style="background:#1e1f85;height:4px"></i>Trunk (&gt;40M)</span>`,
+          mapHeading: `<span class="map-kicker">Global containership network &middot; 1,606 scheduled liner services</span><span class="map-meta">Hover or click any port for full profile</span>`,
+          legend: `<span class="legend-item"><i class="legend-swatch" style="background:#157a4c;border-radius:50%"></i>Ports</span><span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>Scheduled ships</span><span class="legend-item"><i class="legend-line" style="background:#64748b;opacity:.45"></i>Feeder</span><span class="legend-item"><i class="legend-line" style="background:#3b42c4"></i>Regional</span><span class="legend-item"><i class="legend-line" style="background:#1e1f85;height:4px"></i>Trunk</span>`,
         },
         {
           id: "freq",
@@ -1305,8 +1305,8 @@
           accent: "teal",
           backup: true,
           state: { netView: "freq" },
-          mapHeading: `<span class="map-kicker">Sailing frequency across 10,457 ocean segments (82,772 sailings/yr)</span><span class="map-meta">83% of services run weekly</span>`,
-          legend: `<span class="legend-item"><i class="legend-line" style="background:#5eead4"></i>&lt;500/yr</span><span class="legend-item"><i class="legend-line" style="background:#0d9488"></i>1.4k–9k/yr</span><span class="legend-item"><i class="legend-line" style="background:#115e59;height:4px"></i>&gt;9,000 sailings/yr</span>`,
+          mapHeading: `<span class="map-kicker">Annual sailing frequency across global sea lanes</span><span class="map-meta">Most services run weekly</span>`,
+          legend: `<span class="legend-item"><i class="legend-line" style="background:#5eead4"></i>Low</span><span class="legend-item"><i class="legend-line" style="background:#0d9488"></i>Medium</span><span class="legend-item"><i class="legend-line" style="background:#115e59;height:4px"></i>High frequency</span>`,
         },
         {
           id: "hubs",
@@ -1314,19 +1314,19 @@
           accent: "amber",
           backup: true,
           state: { netView: "hubs" },
-          mapHeading: `<span class="map-kicker">Global mega-hubs: Shanghai 66% · Singapore 59% world reach</span><span class="map-meta">Click any hub on map</span>`,
+          mapHeading: `<span class="map-kicker">Mega-hub loop reach across world container capacity</span><span class="map-meta">Click any hub on map</span>`,
           legend: `<span class="legend-item"><i class="legend-line" style="background:#b22c2c;height:3.5px"></i>Direct hub spokes</span><span class="legend-item"><i class="legend-line" style="background:#007a72"></i>Multi-stop loop reach</span>`,
         },
       ],
       copy: `
         <ul class="bq-list split-scale">
-          <li><strong>Registry &amp; schedules:</strong> <strong>1,606 liner services</strong>, <strong>5,246 ships</strong>, <strong>768 ports</strong> (4,817 port pairs, 2.07 bn TEU/yr offered slots) plus <strong>$5.8T</strong> BACI container trade.</li>
-          <li><strong>Multi-stop liner network:</strong> <strong>83%</strong> of services run weekly; mega-hubs like Shanghai (<strong>66%</strong>) and Singapore (<strong>59%</strong>) span most global slots.</li>
+          <li><strong>Registry &amp; schedules:</strong> global container liner schedules paired with <strong>$5.8T</strong> of bilateral container trade.</li>
+          <li><strong>Multi-stop network:</strong> most services run weekly on closed loops; mega-hubs like Shanghai and Singapore connect over half of global capacity.</li>
         </ul>
         <div class="kpi-strip">
           <div class="kpi-box"><div class="kpi-label">Liner services</div><div class="kpi-num c-blue">1,606</div></div>
           <div class="kpi-box"><div class="kpi-label">Active ships</div><div class="kpi-num c-red">5,246</div></div>
-          <div class="kpi-box"><div class="kpi-label">Offered slots</div><div class="kpi-num c-teal">2.07B</div></div>
+          <div class="kpi-box"><div class="kpi-label">Ports</div><div class="kpi-num c-teal">768</div></div>
         </div>
       `,
     },
@@ -1341,12 +1341,12 @@
       end: 325,
       print: false,
       state: { mode: "irina_rotation" },
-      mapHeading: `<span class="map-kicker">Actual rotation: Premier Alliance/MSC MD5/Jade (13 legs · 17 ships)</span><span class="map-meta">52 sailings/yr · 23.0k TEU avg</span>`,
-      legend: `<span class="legend-item"><i class="legend-line" style="background:#0091ad;height:3.5px"></i>MSC Irina / MD5 loop</span><span class="legend-item"><i class="legend-swatch" style="background:#0f766e;border-radius:50%"></i>Numbered port call (1–13)</span><span class="legend-item"><i class="legend-line" style="background:#94a3b8;opacity:.5"></i>Other 1,605 services</span>`,
+      mapHeading: `<span class="map-kicker">Actual rotation: Premier Alliance/MSC MD5/Jade (13-leg closed loop)</span><span class="map-meta">17 ships · ~2-month round trip</span>`,
+      legend: `<span class="legend-item"><i class="legend-line" style="background:#0091ad;height:3.5px"></i>MSC Irina / MD5 loop</span><span class="legend-item"><i class="legend-swatch" style="background:#0f766e;border-radius:50%"></i>Numbered port call</span><span class="legend-item"><i class="legend-line" style="background:#94a3b8;opacity:.5"></i>Other liner services</span>`,
       copy: `
         <ul class="bq-list split-scale">
-          <li><strong>Example — <em>MSC Irina</em> (MD5/Jade):</strong> a 13-leg closed loop (<strong>52 sailings/yr</strong>, <strong>17 ultra-large ships</strong>, <strong>64-day</strong> round trip) linking Qingdao, Busan, Shanghai, Yantian, Singapore, India, and the Mediterranean.</li>
-          <li>Summing vessel capacity <span data-math="\\times"></span> annual sailings across all <strong>1,606 loops</strong> yields <strong>2.07 bn TEU/yr</strong> across 4,817 directed port pairs.</li>
+          <li><strong>Example — <em>MSC Irina</em> (MD5/Jade):</strong> a <strong>13-leg closed loop</strong> (<strong>17 ultra-large ships</strong>, ~2-month round trip) linking East Asia, Singapore, India, and the Mediterranean.</li>
+          <li>Summing vessel capacity <span data-math="\\times"></span> sailings across all liner loops builds the global directed port-to-port shipping network.</li>
         </ul>
       `,
     },
@@ -1368,7 +1368,7 @@
           label: "Chokepoints",
           accent: "red",
           state: { mode: "chokepoint_flows", flowView: "chokepoints" },
-          mapHeading: `<span class="map-kicker">67.7% of world container traffic crosses eight chokepoints</span><span class="map-meta">Hover chokepoints for $B &amp; slots</span>`,
+          mapHeading: `<span class="map-kicker">Two-thirds of world container traffic crosses eight chokepoints</span><span class="map-meta">Hover chokepoints for details</span>`,
           legend: `<span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>Major chokepoint (routed $)</span><span class="legend-item"><i class="legend-line" style="background:#142473;height:4px"></i>High-value trade lanes</span>`,
         },
         {
@@ -1377,7 +1377,7 @@
           accent: "amber",
           backup: true,
           state: { mode: "chokepoint_flows", flowView: "hubs" },
-          mapHeading: `<span class="map-kicker">Routed container trade at top global hubs</span><span class="map-meta">Shanghai $1.27T · Singapore $1.18T</span>`,
+          mapHeading: `<span class="map-kicker">Routed container trade at top global hubs</span><span class="map-meta">Hover hubs or ports for details</span>`,
           legend: `<span class="legend-item"><i class="legend-swatch" style="background:#b45309;border-radius:50%"></i>Mega-hub port (routed $)</span><span class="legend-item"><i class="legend-line" style="background:#142473;height:4px"></i>High-value trade lanes</span>`,
         },
         {
@@ -1385,8 +1385,8 @@
           label: "Global slots",
           backup: true,
           state: { mode: "global_network", netView: "slots" },
-          mapHeading: `<span class="map-kicker">1,606 liner services &middot; 4,817 legs &middot; 768 ports</span><span class="map-meta">Hover or click any port for full profile</span>`,
-          legend: `<span class="legend-item"><i class="legend-swatch" style="background:#157a4c;border-radius:50%"></i>Ports (768)</span><span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>Scheduled ships</span><span class="legend-item"><i class="legend-line" style="background:#64748b;opacity:.45"></i>Feeder</span><span class="legend-item"><i class="legend-line" style="background:#3b42c4"></i>Regional</span><span class="legend-item"><i class="legend-line" style="background:#1e1f85;height:4px"></i>Trunk (&gt;40M)</span>`,
+          mapHeading: `<span class="map-kicker">Global containership network &middot; 1,606 scheduled liner services</span><span class="map-meta">Hover or click any port for full profile</span>`,
+          legend: `<span class="legend-item"><i class="legend-swatch" style="background:#157a4c;border-radius:50%"></i>Ports</span><span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>Scheduled ships</span><span class="legend-item"><i class="legend-line" style="background:#64748b;opacity:.45"></i>Feeder</span><span class="legend-item"><i class="legend-line" style="background:#3b42c4"></i>Regional</span><span class="legend-item"><i class="legend-line" style="background:#1e1f85;height:4px"></i>Trunk</span>`,
         },
         {
           id: "hub_reach",
@@ -1394,7 +1394,7 @@
           accent: "teal",
           backup: true,
           state: { mode: "global_network", netView: "hubs" },
-          mapHeading: `<span class="map-kicker">Mega-hub loop reach: Shanghai 66% · Singapore 59% world slots</span><span class="map-meta">Click any hub on map</span>`,
+          mapHeading: `<span class="map-kicker">Mega-hub loop reach across world container capacity</span><span class="map-meta">Click any hub on map</span>`,
           legend: `<span class="legend-item"><i class="legend-line" style="background:#b22c2c;height:3.5px"></i>Direct hub spokes</span><span class="legend-item"><i class="legend-line" style="background:#007a72"></i>Multi-stop loop reach</span>`,
         },
       ],
@@ -1403,27 +1403,27 @@
           const isHubs = st.netView === "hubs";
           return `
             <ul class="bq-list split-scale">
-              <li><strong>Multi-stop liner network:</strong> <strong>83%</strong> of services run weekly across <strong>768 ports</strong> and <strong>4,817 directed legs</strong>.</li>
-              <li><strong>Mega-hub reach:</strong> Shanghai (<strong>65.9%</strong>) and Singapore (<strong>59.4%</strong>) sit on loops carrying most global slots.</li>
+              <li><strong>Multi-stop network:</strong> most services run weekly on closed loops across global ports.</li>
+              <li><strong>Mega-hub reach:</strong> Shanghai and Singapore sit on loops carrying over half of world container slots.</li>
             </ul>
             <div class="kpi-strip">
               ${
                 isHubs
-                  ? `<div class="kpi-box"><div class="kpi-label">Shanghai reach</div><div class="kpi-num c-red">65.9%</div></div>
-                     <div class="kpi-box"><div class="kpi-label">Singapore reach</div><div class="kpi-num c-teal">59.4%</div></div>
-                     <div class="kpi-box"><div class="kpi-label">Rotterdam reach</div><div class="kpi-num c-blue">33.5%</div></div>`
+                  ? `<div class="kpi-box"><div class="kpi-label">Shanghai reach</div><div class="kpi-num c-red">66%</div></div>
+                     <div class="kpi-box"><div class="kpi-label">Singapore reach</div><div class="kpi-num c-teal">59%</div></div>
+                     <div class="kpi-box"><div class="kpi-label">Rotterdam reach</div><div class="kpi-num c-blue">34%</div></div>`
                   : `<div class="kpi-box"><div class="kpi-label">Liner services</div><div class="kpi-num c-blue">1,606</div></div>
                      <div class="kpi-box"><div class="kpi-label">Active ships</div><div class="kpi-num c-red">5,246</div></div>
-                     <div class="kpi-box"><div class="kpi-label">Offered slots</div><div class="kpi-num c-teal">2.07B</div></div>`
+                     <div class="kpi-box"><div class="kpi-label">Ports</div><div class="kpi-num c-teal">768</div></div>`
               }
             </div>
           `;
         }
         return `
           <ul class="bq-list split-scale">
-            <li><strong>Trade &amp; traffic (demand):</strong> assign BACI 2023 container trade ($5.8T) onto actual schedules subject to slot capacity (<span class="c-blue" data-math="F_e \\le T_e"></span>).</li>
-            <li>Route weights yield country-lane exposure <span class="c-blue" data-math="\\Xi^X_{m,e}"></span> and fit held-out U.S. shipment records.</li>
-            <li><strong>67.7% of world container traffic</strong> crosses just eight maritime chokepoints &mdash; led by Taiwan Strait ($1.88T) and Malacca ($1.61T).</li>
+            <li><strong>Trade &amp; traffic:</strong> assign bilateral container trade onto scheduled services subject to vessel slot capacity (<span class="c-blue" data-math="F_e \\le T_e"></span>).</li>
+            <li>Recovers country-lane exposure <span class="c-blue" data-math="\\Xi^X_{m,e}"></span> and fits held-out U.S. shipment records.</li>
+            <li><strong>Two-thirds of world container traffic</strong> crosses just eight chokepoints &mdash; led by the Taiwan Strait and Malacca.</li>
           </ul>
         `;
       },
@@ -1454,8 +1454,8 @@
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
-            <li><strong>Foreign waters:</strong> <strong>77.8%</strong> of the median country's EEZ footprint across 73 economies lies inside foreign waters.</li>
-            <li class="bq-dim"><strong>Rival waters:</strong> <strong>22.1%</strong> crosses opposing UN-bloc waters — friendshoring does not eliminate transit through rival jurisdictions.</li>
+            <li><strong>Foreign waters:</strong> nearly <strong>80%</strong> of the median country's maritime footprint lies inside foreign EEZs.</li>
+            <li class="bq-dim"><strong>Rival waters:</strong> roughly <strong>one-fifth (22%)</strong> crosses opposing UN-bloc waters &mdash; friendshoring does not eliminate transit through rival jurisdictions.</li>
           </ul>
         </div>
       `,
@@ -1479,8 +1479,8 @@
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
-            <li><strong>Foreign waters:</strong> <strong>77.8%</strong> of the median country's EEZ footprint across 73 economies lies inside foreign waters.</li>
-            <li><strong>Rival waters:</strong> <strong>22.1%</strong> crosses opposing UN-bloc waters — friendshoring does not eliminate transit through rival jurisdictions.</li>
+            <li><strong>Foreign waters:</strong> nearly <strong>80%</strong> of the median country's maritime footprint lies inside foreign EEZs.</li>
+            <li><strong>Rival waters:</strong> roughly <strong>one-fifth (22%)</strong> crosses opposing UN-bloc waters &mdash; friendshoring does not eliminate transit through rival jurisdictions.</li>
           </ul>
         </div>
       `,
@@ -1640,7 +1640,7 @@
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
-            <li><strong>Observed AIS shifts (GFW, 1,244 ocean hexes):</strong> Suez collapses and Cape of Good Hope capacity surges by <strong>83%</strong> of pre-crisis Suez volume.</li>
+            <li><strong>Observed AIS shifts:</strong> Suez transits collapse while Cape of Good Hope capacity surges by <strong>83%</strong> of pre-crisis Suez volume.</li>
           </ul>
         </div>
       `,
@@ -1657,13 +1657,13 @@
       viewsLabel: "Framing:",
       state: { mode: "redsea_vessels_dual", dimModel: false },
       views: [
-        { id: "regional", label: "Red Sea & Cape", state: { rsZoom: "regional" }, mapHeading: `<span class="map-kicker">Live 100-km ocean hex shifts: Observed AIS (1,244 hexes) vs. Model (4,066 hexes)</span>` },
+        { id: "regional", label: "Red Sea & Cape", state: { rsZoom: "regional" }, mapHeading: `<span class="map-kicker">Red Sea vessel reallocation: Observed AIS vs. Untargeted multi-stop GE</span>` },
         { id: "global",   label: "Global map",     backup: true, state: { rsZoom: "global" }, mapHeading: `<span class="map-kicker">Global vessel reallocation: Observed AIS (GFW) vs. Full recursive GE</span>` },
       ],
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
-            <li><strong>Cape redeployment matches:</strong> Cape capacity rises <strong>83%</strong> of Suez volume in GFW AIS data vs. <strong>93%</strong> in the untargeted multi-stop model.</li>
+            <li><strong>Cape redeployment matches:</strong> Cape capacity rises <strong>83%</strong> in AIS data vs. <strong>93%</strong> in the untargeted multi-stop model.</li>
           </ul>
         </div>
       `,
@@ -1687,11 +1687,11 @@
       end: 1290,
       print: false,
       state: { mode: "closures_912_charts", revealed: 1 },
-      mapHeading: `<span class="map-kicker">All 912 solved single-cell closures (hover any dot for exact PE vs. GE &amp; freight breakdown)</span>`,
+      mapHeading: `<span class="map-kicker">Single-cell ocean closures (hover any dot for direct exposure vs. full GE)</span>`,
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
-            <li><strong>Ranking reversal:</strong> direct exposure puts <strong>Gibraltar ($231B)</strong> and <strong>Malacca ($200B)</strong> first; full multi-stop GE lifts <strong>Bab el-Mandeb ($1.08T)</strong> &amp; <strong>Malacca ($1.03T)</strong> past <strong>$1T</strong> (<strong>5–6&times;</strong>).</li>
+            <li><strong>Ranking reversal:</strong> direct exposure puts <strong>Gibraltar</strong> and <strong>Malacca</strong> first; full multi-stop GE lifts <strong>Bab el-Mandeb</strong> &amp; <strong>Malacca</strong> past <strong>$1T</strong> (<strong>4–6&times;</strong>).</li>
             <li class="bq-dim"><strong>Multi-stop loops matter:</strong> trip chaining doubles major chokepoint losses and lifts <strong>Panama 6&times;</strong>.</li>
           </ul>
         </div>
@@ -1703,15 +1703,15 @@
       layout: "exhibit",
       canvas: true,
       title: "Shipping supply multiplies losses & flips rankings",
-      label: "912 closures · 2. Strip & ranks",
+      label: "Closures · 2. Strip & ranks",
       start: 1290,
       end: 1325,
       state: { mode: "closures_912_charts", revealed: 2 },
-      mapHeading: `<span class="map-kicker">All 912 solved single-cell closures: Direct PE (S) vs. Full multi-stop GE</span>`,
+      mapHeading: `<span class="map-kicker">Single-cell ocean closures: Direct exposure (S) vs. Full multi-stop GE</span>`,
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
-            <li><strong>Ranking reversal:</strong> direct exposure puts <strong>Gibraltar ($231B)</strong> and <strong>Malacca ($200B)</strong> first; full multi-stop GE lifts <strong>Bab el-Mandeb ($1.08T)</strong> &amp; <strong>Malacca ($1.03T)</strong> past <strong>$1T</strong> (<strong>5–6&times;</strong>).</li>
+            <li><strong>Ranking reversal:</strong> direct exposure puts <strong>Gibraltar</strong> and <strong>Malacca</strong> first; full multi-stop GE lifts <strong>Bab el-Mandeb</strong> &amp; <strong>Malacca</strong> past <strong>$1T</strong> (<strong>4–6&times;</strong>).</li>
             <li><strong>Multi-stop loops matter:</strong> trip chaining doubles major chokepoint losses and lifts <strong>Panama 6&times;</strong>.</li>
           </ul>
         </div>
@@ -1815,8 +1815,8 @@
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
-            <li><strong>Direct target:</strong> <strong>Taiwan loses 10.83 pp</strong> of real income when non-Chinese cargo is barred from the Taiwan Strait.</li>
-            <li class="bq-dim"><strong>Spillovers &amp; exempt China:</strong> neighboring Asian hubs bear large loop spillovers while exempt China gains modestly (−0.16 pp loss).</li>
+            <li><strong>Direct target:</strong> <strong>Taiwan loses ~11%</strong> of real income when non-Chinese cargo is barred from the Taiwan Strait.</li>
+            <li class="bq-dim"><strong>Spillovers &amp; exempt China:</strong> neighboring Asian hubs bear large loop spillovers while exempt China gains slightly.</li>
           </ul>
         </div>
       `,
@@ -1835,8 +1835,8 @@
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
-            <li><strong>Taiwan loses 10.83 pp</strong> and neighboring Asian hubs (Hong Kong +7.60 pp, Philippines, Vietnam) bear large spillovers through shared East Asian loops.</li>
-            <li><strong>China gains modestly (−0.16 pp loss)</strong> as buyers switch to exempt Chinese goods; tighter regional fleet loops halve this gain.</li>
+            <li><strong>Taiwan loses ~11%</strong> and neighboring Asian hubs (<strong>Hong Kong ~8%</strong>, Philippines, Vietnam) absorb heavy spillovers through shared loops.</li>
+            <li><strong>Exempt China gains slightly</strong> via trade diversion; tighter regional fleet loops halve this gain.</li>
           </ul>
         </div>
       `,
