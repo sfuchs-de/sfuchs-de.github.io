@@ -1004,45 +1004,42 @@
     {
       key: "18/fact2",
       slideId: "fact2_networks",
-      layout: "prose",
-      canvas: false,
+      layout: "canvas-top",
+      canvas: true,
       title: "Fact 2: Residents Work and Shop Throughout the City",
-      label: "Fact 2 · Les Corts & Sant Pere",
+      label: "Fact 2 · Live 6-origin explorer",
       start: 1675,
       end: 1760,
       print: true,
+      state: { mode: "fact2_explorer" },
       renderCopy: (st) => {
-        const tr = st.fact2Tract || "les_corts";
-        const isSP = tr === "sant_pere";
-        const lbl = isSP ? "Sant Pere (historic center)" : "Les Corts (outer residential)";
-        const shopImg = isSP ? "assets/figs/shopping_sant_pere.webp" : "assets/figs/shopping_les_corts.webp";
-        const commImg = isSP ? "assets/figs/commuting_sant_pere.webp" : "assets/figs/commuting_les_corts.webp";
+        const cur = st.fact2Origin || "les_corts";
+        const origBtns = [
+          ["les_corts", "1. Les Corts"],
+          ["sant_pere", "2. Sant Pere"],
+          ["barri_gotic", "3. Barri Gòtic"],
+          ["vila_gracia", "4. Vila de Gràcia"],
+          ["poblenou", "5. Poblenou"],
+          ["trinitat_vella", "6. Trinitat Vella"],
+        ]
+          .map(([id, lbl]) => `<button class="bcn-preset-btn ${cur === id ? "active" : ""}" data-f2="${id}">${lbl}</button>`)
+          .join("");
         return `
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-            <span style="font-size:22.5px;color:var(--bq-ink-soft)">Only <strong class="c-red">8.5%</strong> of local purchases occur in the home tract; <strong>~80%</strong> of shopping &amp; earnings lie within 20 min.</span>
-            <div style="display:flex;gap:10px;flex-shrink:0;margin-left:16px">
-              <button class="bcn-preset-btn ${!isSP ? "active" : ""}" data-f2="les_corts">1. Les Corts</button>
-              <button class="bcn-preset-btn ${isSP ? "active" : ""}" data-f2="sant_pere">2. Sant Pere</button>
-            </div>
+          <div class="bcn-slider-bar interactive-allow" style="gap:8px;flex-wrap:wrap">
+            <span>Origin neighborhood:</span>
+            ${origBtns}
+            <span class="c-muted" style="margin-left:auto">Only <strong class="c-red">8.5%</strong> home-tract shopping · hover any destination</span>
           </div>
-          <div class="bcn-fig-pair">
-            <div class="bcn-fig-panel">
-              <h3 class="bcn-fig-panel-title c-red">CaixaBank Card Spending &mdash; ${lbl}</h3>
-              <div class="bcn-map-mat"><img style="max-height:445px" src="${shopImg}" alt="${lbl} resident card shopping shares"></div>
-            </div>
-            <div class="bcn-fig-panel">
-              <h3 class="bcn-fig-panel-title c-blue">INE Commuting &mdash; ${lbl}</h3>
-              <div class="bcn-map-mat"><img style="max-height:445px" src="${commImg}" alt="${lbl} resident workplace commuting shares"></div>
-            </div>
+          <div class="canvas-bottom-eq">
+            <ul class="bq-list tight">
+              <li><strong>Two distinct urban networks:</strong> ~<strong>80%</strong> of shopping &amp; earnings lie within 20 min, yet residents shop near home while commuting across commercial hubs &mdash; splitting where income rises from where living costs rise.</li>
+            </ul>
           </div>
-          <ul class="bq-list tight" style="margin-top:12px">
-            <li style="font-size:24.5px;margin-bottom:0"><strong>Two distinct urban networks:</strong> residents shop near home while commuting across central commercial hubs &mdash; splitting where income rises from where living costs rise.</li>
-          </ul>
         `;
       },
       bindCopy: (root, _st, { updateInteractive }) => {
         root.querySelectorAll("[data-f2]").forEach((b) => {
-          b.onclick = () => updateInteractive({ fact2Tract: b.dataset.f2 });
+          b.onclick = () => updateInteractive({ fact2Origin: b.dataset.f2 });
         });
       },
       links: [{ label: "Travel distances", key: "A11/distances" }],
@@ -1293,10 +1290,10 @@
       viewsLabel: "Map layer:",
       state: { mode: "bcn_map", mapLayer: "welfare" },
       views: [
-        { id: "welfare", label: "Net Welfare",  accent: "teal", state: { mapLayer: "welfare" }, mapHeading: `<span class="map-kicker">Net welfare (+1.73 lp mean · 98.5% gaining) · hover any tract</span>` },
-        { id: "income",  label: "Income",       state: { mapLayer: "income" },  mapHeading: `<span class="map-kicker">1,051 Barcelona tracts · July vs. Jan 2018 · hover any tract</span>` },
-        { id: "cost",    label: "Living Costs", accent: "red",  state: { mapLayer: "cost" },   mapHeading: `<span class="map-kicker">Living-cost growth (+5.11 lp local basket × 59.1%) · hover any tract</span>` },
-        { id: "naive",   label: "Naive (r=−.61)", accent: "red", backup: true, state: { mapLayer: "naive" }, mapHeading: `<span class="map-kicker">Naive Col (2) omitting networks: inverts map (r = −0.61)</span>` },
+        { id: "welfare", label: "Net Welfare",  accent: "teal", state: { mapLayer: "welfare" }, mapHeading: `<span class="map-kicker">Net welfare (+1.73 lp mean · 98.5% gaining) · click any tract to zoom &amp; pin</span>` },
+        { id: "income",  label: "Income",       state: { mapLayer: "income" },  mapHeading: `<span class="map-kicker">1,051 Barcelona tracts · July vs. Jan 2018 · click any tract to zoom &amp; pin</span>` },
+        { id: "cost",    label: "Living Costs", accent: "red",  state: { mapLayer: "cost" },   mapHeading: `<span class="map-kicker">Living-cost growth (+5.11 lp local basket × 59.1%) · click any tract to zoom &amp; pin</span>` },
+        { id: "naive",   label: "Naive (r=−.61)", accent: "red", backup: true, state: { mapLayer: "naive" }, mapHeading: `<span class="map-kicker">Naive Col (2) omitting networks: inverts map (r = −0.61) · click any tract</span>` },
       ],
       copy: `
         <div class="exhibit-bottom">
@@ -1377,7 +1374,7 @@
       viewsLabel: "Metric:",
       state: { mode: "deciles_bar", decileMode: "boom_lp" },
       views: [
-        { id: "boom_lp",  label: "Boom (lp)",    state: { decileMode: "boom_lp" },  mapHeading: `<span class="map-kicker">July–Jan 2018 welfare by tract income decile · hover bars</span>` },
+        { id: "boom_lp",  label: "Boom (lp)",    state: { decileMode: "boom_lp" },  mapHeading: `<span class="map-kicker">July–Jan 2018 welfare by tract income decile · hover deciles</span>` },
         { id: "boom_eur", label: "Boom (€/mo)",  accent: "teal", state: { decileMode: "boom_eur" }, mapHeading: `<span class="map-kicker">Monthly equivalent variation per resident (€18 → €40)</span>` },
         { id: "tax_lp",   label: "35% Tax (lp)", accent: "red", backup: true, state: { decileMode: "tax_lp" }, mapHeading: `<span class="map-kicker">Optimal 35% tourist tax + equal rebate (+2.56 → +0.23 lp)</span>` },
       ],
@@ -1404,7 +1401,8 @@
       viewsLabel: "Survey view:",
       state: { mode: "survey_20", surveyView: "both" },
       views: [
-        { id: "both",          label: "Costs & Income",       state: { surveyView: "both" }, mapHeading: `<span class="map-kicker">2018 Municipal Survey (20 areas, out-of-sample) · hover dots</span>` },
+        { id: "both",          label: "Costs & Income",       state: { surveyView: "both" }, mapHeading: `<span class="map-kicker">2018 Municipal Survey (20 areas, out-of-sample) · P10–P90 bars · hover</span>` },
+        { id: "map",           label: "20-Area Map",          accent: "red",  state: { surveyView: "map" }, mapHeading: `<span class="map-kicker">Geographic distribution of 2018 stated tourism opposition (6.7% → 54.8%)</span>` },
         { id: "welfare_flip",  label: "Welfare (+0.82/−0.82)", accent: "teal", state: { surveyView: "welfare_flip" }, mapHeading: `<span class="map-kicker">Networks flip welfare–opposition correlation: +0.82 vs. −0.82</span>` },
         { id: "naive_compare", label: "Income Collapse",      accent: "red", backup: true, state: { surveyView: "naive_compare" }, mapHeading: `<span class="map-kicker">Full-network income (r = +0.84) vs. Naive flat income (r = −0.78)</span>` },
         { id: "years",         label: "2018 vs. 2019",        accent: "teal", backup: true, state: { surveyView: "years" }, mapHeading: `<span class="map-kicker">Opposition gradient replicates across 2018 &amp; 2019 waves</span>` },
@@ -1633,9 +1631,9 @@
       viewsLabel: "View:",
       state: { mode: "tax_atlas", taxView: "maps" },
       views: [
-        { id: "maps",       label: "Empirical vs. QSM",   state: { taxView: "maps" },       mapHeading: `<span class="map-kicker">1,051 tracts · σ_T = 7, η^out = 2.5, σ = 3.456 · equal rebate · hover</span>` },
+        { id: "maps",       label: "Empirical vs. QSM",   state: { taxView: "maps" },       mapHeading: `<span class="map-kicker">1,051 tracts · <i>&sigma;</i><sub>T</sub> = 7, <i>&eta;</i><sup>out</sup> = 2.5, <i>&sigma;</i> = 3.456 · equal rebate · click any tract or bubble</span>` },
         { id: "global",     label: "Global Stay Taxes",   accent: "red", state: { taxView: "global" }, mapHeading: `<span class="map-kicker">On a €180 double room, Barcelona's stay tax rose 1.2% → 8.2% under the reform</span>` },
-        { id: "mobile_tax", label: "Fixed vs. Mobile NL", accent: "teal", backup: true, state: { taxView: "mobile_tax" }, mapHeading: `<span class="map-kicker">Nonlinear QSM optimal local taxes: Fixed vs. Mobile ε = 3.3 (r = 0.985)</span>` },
+        { id: "mobile_tax", label: "Fixed vs. Mobile NL", accent: "teal", backup: true, state: { taxView: "mobile_tax" }, mapHeading: `<span class="map-kicker">Nonlinear QSM optimal local taxes: Fixed vs. Mobile (<i>&varepsilon;</i> = 3.3, <i>r</i> = 0.985) · click to cross-highlight</span>` },
       ],
       copy: `
         <div class="exhibit-bottom">

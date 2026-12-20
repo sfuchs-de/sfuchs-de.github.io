@@ -84,7 +84,7 @@ window.DECK_NOTES = {
   "12/percolation-0": "- Panel (a) highlights initial tourist purchases arriving at destination hex i, before commuting and shopping links carry demand across the city.\n*Next click → Light up Panels (b) and (c) to trace income receipts and resident re-spending.*",
   "12/percolation": [
     "- Default 3-panel Hex-City Trace matches the Beamer diagram step-for-step: (a) Tourist purchases at i, (b) Sales become income for resident n + leakage to Outside city, (c) Resident spending feeds back to destination j + outside purchases.",
-    "- Toggle '2. Barcelona (ρ=0.245)' for the exact Barcelona open-city loop (€1 direct → €1.32 total) or '3. Center–Periphery (€50)' for the numerical example.",
+    "- Toggle '2. Barcelona (ρ=0.245)' to animate the real July–Jan percolation wave across all 1,051 Barcelona tracts (click any bar on the right to step Direct → Round 1 Income → Round 2 Re-spending → Full), or '3. Center–Periphery (€50)' for the numerical example.",
     "*Transition → Finally, visit 4 shows how bilateral spending responses complete the welfare calculation.*",
   ].join("\n"),
 
@@ -116,8 +116,8 @@ window.DECK_NOTES = {
   ].join("\n"),
 
   "18/fact2": [
-    "- Only 8.5% of local service purchases occur in the home tract, yet ~80% of local shopping and earnings lie within 20 minutes of home.",
-    "- Left: CaixaBank Card Spending; Right: INE Commuting. Toggle live between (1) Les Corts (outer residential) and (2) Sant Pere (historic center).",
+    "- Live 6-origin Fact 2 Explorer: only 8.5% of local service purchases occur in the home tract, yet ~80% of local shopping and earnings lie within 20 minutes of home.",
+    "- Left: CaixaBank Card Spending (Magma + animated top-6 flow arcs + 2× zoom); Right: INE Commuting (Viridis + top-6 arcs + 2× zoom). Click any of the 6 neighborhoods (Les Corts, Sant Pere, Barri Gòtic, Vila de Gràcia, Poblenou, Trinitat Vella) or hover any destination tract.",
     "*Transition → Let's turn to our identification strategy and bilateral spending estimates.*",
   ].join("\n"),
 
@@ -161,9 +161,9 @@ window.DECK_NOTES = {
   "25/map-income": "- First layer: resident income rises +4.74 log points (€78/mo) on average, led by central and south-central commuting hubs.\n*Next click → Switch the 1,051-tract atlas to living costs.*",
   "25/map-cost": "- Second layer: living costs rise +3.02 log points (€50/mo), concentrated sharply near the historic tourist core (5× steeper in Barri Gòtic than Trinitat Vella).\n*Next click → Net income minus living costs to reveal resident welfare.*",
   "25/map-welfare": [
-    "- Native choropleth atlas: full 1,051-tract Barcelona map with 10-district borders (left), live 2.5× vector zoom insets for A (el Barri Gòtic) and B (la Trinitat Vella) (middle), and live population-weighted histogram + Direct-round outline (right).",
+    "- Native choropleth atlas with Mediterranean coastline, urban avenues, and hatched Port / Zona Franca (0.07% pop): full 1,051-tract Barcelona map (left), live 2.5× zoom insets for A (el Barri Gòtic) and B (la Trinitat Vella) (middle), and live histogram + summary card (right).",
+    "- Live Q&A superpower: click ANY tract on the map to zoom Inset B onto that neighborhood, highlight its Inc/Cost/Net/Naive row, and drop a marker pin onto the histogram!",
     "- Mean July gain is +1.73 lp [0.05, 3.67] (€27/mo): +4.74 income minus 3.02 living costs, positive in 98.5% of tracts.",
-    "- Press 4 (Naive Reversal): dropping networks flattens income and inverts the entire map (r = −0.61), flipping Barri Gòtic from +4.50 to −4.21 lp.",
     "*Transition → Let's inspect the naive reversal and multi-round distributions.*",
   ].join("\n"),
   "25/map-naive": "- Fourth layer (Col. 2 naive reversal): dropping networks flattens income (SD 0.04 vs. 1.95 lp), inverting spatial incidence (r = −0.61) and flipping Barri Gòtic from +4.50 to −4.21 lp.\n*Transition → Let's inspect the full population-weighted distributions.*",
@@ -181,8 +181,8 @@ window.DECK_NOTES = {
 
   "28/survey": [
     "- Hover any of the 20 municipal survey areas (never used in estimation!). Opposition ranges from 6.7% in Sant Andreu to 54.8% in el Barri Gòtic.",
-    "- Tab 1: living-cost growth tracks opposition at r = +0.84 (77% of variance with asking rents), suggesting short-run non-housing basket costs matter alongside housing.",
-    "- Press 2 (Welfare Flip): networks reverse the welfare–opposition correlation from −0.82 (naive) to +0.82 (full network) — local prices hit immediately at home, whereas commuting gains spread across neighborhoods.",
+    "- Press 2 (20-Area Map) to inspect the geographic choropleth of opposition + ranked 20-area bar chart across Barcelona.",
+    "- Press 3 (Welfare Flip): networks reverse the welfare–opposition correlation from −0.82 (naive) to +0.82 (full network) — local prices hit immediately at home, whereas commuting gains spread across neighborhoods.",
     "*Transition → Part IV relaxes our short-run assumptions: amenities, housing, workplace mobility, finite shocks, and the calibrated QSM.*",
   ].join("\n"),
 
@@ -228,7 +228,7 @@ window.DECK_NOTES = {
   ].join("\n"),
 
   "37/tax-results": [
-    "- Hover ANY of the 1,051 tracts across the Empirical & QSM local tax maps or the tourist-spending bubble scatter (weighted r = 0.89, Spearman 0.72).",
+    "- Click ANY tract on Maps (a)/(b) OR any bubble on Panel (c) to cross-highlight that exact neighborhood across all three panels simultaneously!",
     "- Press 2 (Global Stay Taxes) to show the 13-city benchmark: on a €180 double room, Barcelona's stay tax rose from 1.2% in 2018–19 to 8.2% under the reform — well below the ~35% broad optimum.",
     "- Press 3 (Fixed vs. Mobile NL) to show that mobile workplaces lift optimal uniform tax welfare gains from 1.14% to 1.17% (99.5% of place-specific gains).",
     "*Transition → Why does the optimal tax stay flat across neighborhoods when stated opposition to tourism varies from 7% to 55%?*",

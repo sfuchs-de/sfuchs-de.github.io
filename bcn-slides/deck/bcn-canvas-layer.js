@@ -47,22 +47,24 @@
     return `rgb(${colors[colors.length - 1].join(",")})`;
   }
 
-  // Palette definitions matching V27 paper blue/red (Light + Dark tuned)
+  // Palette definitions matching V27 paper blue/red (7-stop stretched upper blue for crisp Inset A detail)
   const PAL_DIV_LIGHT = [
-    [166, 46, 56],   // strong loss red
-    [224, 146, 142], // mild loss
-    [244, 245, 247], // zero neutral
-    [138, 179, 212], // mild gain blue
-    [43, 94, 142],   // strong gain blue
-    [24, 52, 114],   // top gain deep BQ blue
+    [166, 46, 56],   // strong loss red (-2.0)
+    [224, 146, 142], // mild loss (-0.5)
+    [245, 246, 248], // zero neutral (0.0)
+    [168, 202, 228], // mild gain (+1.3)
+    [82, 138, 192],  // medium gain (+2.8)
+    [35, 76, 146],   // strong gain (+4.8)
+    [18, 36, 98],    // peak hub gain (+7.8)
   ];
   const PAL_DIV_DARK = [
     [220, 72, 82],
     [194, 114, 118],
     [44, 53, 70],
-    [98, 146, 206],
-    [82, 130, 232],
-    [142, 162, 255],
+    [72, 112, 166],
+    [86, 138, 218],
+    [122, 164, 246],
+    [178, 202, 255],
   ];
   const PAL_COST_LIGHT = [
     [244, 245, 248],
@@ -178,7 +180,7 @@
       }
       const [cx, cy] = proj(t.c[0], t.c[1]);
       const rad = clamp(Math.max(maxX - minX, maxY - minY) * 0.42, 4.0, 18);
-      items.push({ t, path, cx, cy, rad });
+      items.push({ ti, t, path, cx, cy, rad });
     }
 
     // Project 10 official Barcelona district boundaries
@@ -196,9 +198,59 @@
       });
     });
 
-    const entry = { key, items, distPath, proj };
+    // Project optional Mediterranean Sea coastline & major urban arteries from BCN_SPATIAL
+    const sp = window.BCN_SPATIAL && window.BCN_SPATIAL.basemap;
+    let seaPath = null;
+    let arteryPath = null;
+    if (sp && sp.seaPoly && sp.seaPoly.length) {
+      seaPath = new Path2D();
+      const [sx0, sy0] = proj(sp.seaPoly[0][0], sp.seaPoly[0][1]);
+      seaPath.moveTo(sx0, sy0);
+      for (let i = 1; i < sp.seaPoly.length; i++) {
+        const [sxi, syi] = proj(sp.seaPoly[i][0], sp.seaPoly[i][1]);
+        seaPath.lineTo(sxi, syi);
+      }
+      seaPath.closePath();
+    }
+    if (sp && sp.arteries && sp.arteries.length) {
+      arteryPath = new Path2D();
+      sp.arteries.forEach((art) => {
+        if (!art.pts || art.pts.length < 2) return;
+        const [ax0, ay0] = proj(art.pts[0][0], art.pts[0][1]);
+        arteryPath.moveTo(ax0, ay0);
+        for (let i = 1; i < art.pts.length; i++) {
+          const [axi, ayi] = proj(art.pts[i][0], art.pts[i][1]);
+          arteryPath.lineTo(axi, ayi);
+        }
+      });
+    }
+
+    const pxPerKm = scale / 111.32;
+    const entry = { key, items, distPath, seaPath, arteryPath, proj, pxPerKm };
     tractProjMap.set(key, entry);
     return entry;
+  }
+
+  // Cached diagonal hatch pattern for non-residential industrial/port polygons
+  let hatchLight = null;
+  let hatchDark = null;
+  function getPortHatch(ctx, isDark) {
+    if (isDark && hatchDark) return hatchDark;
+    if (!isDark && hatchLight) return hatchLight;
+    const pc = document.createElement("canvas");
+    pc.width = 10; pc.height = 10;
+    const pctx = pc.getContext("2d");
+    pctx.fillStyle = isDark ? "#1e293b" : "#dfe5ec";
+    pctx.fillRect(0, 0, 10, 10);
+    pctx.strokeStyle = isDark ? "rgba(148,163,184,0.32)" : "rgba(100,116,139,0.34)";
+    pctx.lineWidth = 1.4;
+    pctx.beginPath();
+    pctx.moveTo(-2, 10); pctx.lineTo(10, -2);
+    pctx.moveTo(0, 12); pctx.lineTo(12, 0);
+    pctx.stroke();
+    const pat = ctx.createPattern(pc, "repeat");
+    if (isDark) hatchDark = pat; else hatchLight = pat;
+    return pat;
   }
 
   function drawBcnChoropleth(api, rect, colorFn, opts = {}) {
@@ -207,48 +259,159 @@
     const cache = getTractProjections(rect, opts.bbox || null, opts.pad || null);
     if (!cache) return null;
 
+    const useBasemap = opts.basemap !== false;
+    const useFrame = opts.frame || useBasemap;
+    const sp = window.BCN_SPATIAL && window.BCN_SPATIAL.basemap;
+    const nonResSet = opts.maskPort && sp && sp.nonResIds ? new Set(sp.nonResIds.map(String)) : null;
+
     ctx.save();
-    if (opts.frame) {
-      api.roundedRectPath(ctx, rect[0], rect[1], rect[2], rect[3], 4);
-      ctx.fillStyle = api.isDark ? "#0d1424" : "#f7f9fc";
+    if (useFrame) {
+      api.roundedRectPath(ctx, rect[0], rect[1], rect[2], rect[3], 5);
+      // Warm mainland backdrop (Collserola / surrounding metro)
+      ctx.fillStyle = useBasemap
+        ? (api.isDark ? "#131c2e" : "#eef1f4")
+        : (api.isDark ? "#0d1424" : "#f7f9fc");
       ctx.fill();
       ctx.clip();
     }
+
+    // Mediterranean Sea polygon underneath the southeastern coastline
+    if (useBasemap && cache.seaPath) {
+      ctx.fillStyle = api.isDark ? "#0d2238" : "#d4e8f7";
+      ctx.fill(cache.seaPath);
+    }
+
+    // Subtle cartographic watermarks on full-city maps
+    if (useBasemap && !opts.bbox && opts.showGeoLabels !== false) {
+      const [seaX, seaY] = cache.proj(2.212, 41.356);
+      ctx.save();
+      ctx.translate(seaX, seaY);
+      ctx.rotate(-0.62);
+      ctx.font = `italic 500 12.5px ${FONT}`;
+      ctx.fillStyle = api.isDark ? "rgba(125,211,252,0.42)" : "rgba(38,94,142,0.46)";
+      ctx.textAlign = "center";
+      ctx.fillText("Mediterranean Sea", 0, 0);
+      ctx.restore();
+
+      const [colX, colY] = cache.proj(2.094, 41.434);
+      ctx.save();
+      ctx.font = `italic 500 11.5px ${FONT}`;
+      ctx.fillStyle = api.isDark ? "rgba(148,163,184,0.40)" : "rgba(100,116,139,0.52)";
+      ctx.textAlign = "left";
+      ctx.fillText("Collserola", Math.max(rect[0] + 10, colX - 18), Math.max(rect[1] + 18, colY));
+      ctx.restore();
+    }
+
     ctx.globalAlpha = opts.alpha != null ? opts.alpha : 1.0;
     ctx.lineJoin = "round";
-    ctx.lineWidth = opts.bbox ? 0.55 : 0.35;
-    ctx.strokeStyle = api.isDark ? "rgba(12,18,30,0.48)" : "rgba(255,255,255,0.58)";
+    ctx.lineWidth = opts.bbox ? 0.50 : 0.32;
+    ctx.strokeStyle = api.isDark ? "rgba(12,18,30,0.28)" : "rgba(255,255,255,0.52)";
+
+    let highlightedItem = null;
+    const hlId = opts.highlightId != null ? String(opts.highlightId) : null;
 
     for (let i = 0; i < cache.items.length; i++) {
       const it = cache.items[i];
-      ctx.fillStyle = colorFn(it.t);
-      ctx.fill(it.path);
-      ctx.stroke(it.path);
+      if (hlId && String(it.t.id) === hlId) highlightedItem = it;
+      if (nonResSet && nonResSet.has(String(it.t.id))) {
+        ctx.fillStyle = getPortHatch(ctx, api.isDark);
+        ctx.fill(it.path);
+        ctx.stroke(it.path);
+      } else {
+        ctx.fillStyle = colorFn(it.t, it.ti);
+        ctx.fill(it.path);
+        ctx.stroke(it.path);
+      }
+    }
+
+    // Subtle muted label inside masked Port / Zona Franca peninsula
+    if (nonResSet && !opts.bbox && opts.showGeoLabels !== false) {
+      const [px, py] = cache.proj(2.138, 41.340);
+      ctx.save();
+      ctx.font = `600 10.8px ${FONT}`;
+      ctx.fillStyle = api.isDark ? "rgba(203,213,225,0.72)" : "rgba(71,85,105,0.78)";
+      ctx.textAlign = "center";
+      ctx.fillText("Port / Zona Franca", px, py);
+      ctx.font = `500 9.8px ${FONT}`;
+      ctx.fillText("(0.07% pop.)", px, py + 12);
+      ctx.restore();
+    }
+
+    // Ultra-subtle Barcelona arterial avenues (Diagonal, Gran Via, Ronda Litoral, Rambla)
+    if (useBasemap && cache.arteryPath && opts.arteries !== false) {
+      ctx.save();
+      ctx.strokeStyle = api.isDark ? "rgba(241,245,249,0.18)" : "rgba(15,23,42,0.15)";
+      ctx.lineWidth = opts.bbox ? 1.55 : 0.85;
+      ctx.lineCap = "round";
+      ctx.stroke(cache.arteryPath);
+      ctx.restore();
     }
 
     // Crisp 10-district outer boundaries matching V27 Figure 3
     if (opts.districts !== false) {
-      ctx.lineWidth = opts.bbox ? 2.0 : 1.35;
-      ctx.strokeStyle = api.isDark ? "rgba(13,19,34,0.88)" : "rgba(255,255,255,0.92)";
+      ctx.lineWidth = opts.bbox ? 1.9 : 1.25;
+      ctx.strokeStyle = api.isDark ? "rgba(13,19,34,0.82)" : "rgba(255,255,255,0.90)";
       ctx.stroke(cache.distPath);
     }
-    ctx.restore();
 
-    if (opts.frame) {
+    // Active click-selected tract highlight glow
+    if (highlightedItem) {
       ctx.save();
-      api.roundedRectPath(ctx, rect[0], rect[1], rect[2], rect[3], 4);
-      ctx.strokeStyle = T.borderStrong || T.gridLine;
-      ctx.lineWidth = 1.25;
+      ctx.strokeStyle = api.isDark ? "#fbbf24" : "#f59e0b";
+      ctx.lineWidth = opts.bbox ? 3.4 : 2.6;
+      ctx.stroke(highlightedItem.path);
+      ctx.beginPath();
+      ctx.arc(highlightedItem.cx, highlightedItem.cy, opts.bbox ? 9 : 6.5, 0, Math.PI * 2);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.0;
       ctx.stroke();
       ctx.restore();
     }
 
-    if (opts.tooltipFn) {
+    // Compact 2 km scale bar + N mark in bottom-right Mediterranean Sea corner
+    if (opts.scaleBar && !opts.bbox && cache.pxPerKm > 8) {
+      const barKm = cache.pxPerKm * 2 > 110 ? 1 : 2;
+      const barPx = cache.pxPerKm * barKm;
+      const sx = rect[0] + rect[2] - barPx - 16;
+      const sy = rect[1] + rect[3] - 18;
+      ctx.save();
+      ctx.strokeStyle = api.isDark ? "rgba(203,213,225,0.72)" : "rgba(30,41,59,0.65)";
+      ctx.fillStyle = api.isDark ? "rgba(203,213,225,0.78)" : "rgba(30,41,59,0.72)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 4); ctx.lineTo(sx, sy); ctx.lineTo(sx + barPx, sy); ctx.lineTo(sx + barPx, sy - 4);
+      ctx.stroke();
+      ctx.font = `600 11.5px ${FONT}`;
+      ctx.textAlign = "center";
+      ctx.fillText(`${barKm} km`, sx + barPx * 0.5, sy - 7);
+      // Tiny north arrow left of scale bar
+      const nx = sx - 16, ny = sy - 2;
+      ctx.beginPath();
+      ctx.moveTo(nx, ny - 13); ctx.lineTo(nx + 4, ny); ctx.lineTo(nx, ny - 3); ctx.lineTo(nx - 4, ny); ctx.closePath();
+      ctx.fill();
+      ctx.font = `700 9.5px ${FONT}`;
+      ctx.fillText("N", nx, ny - 16);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    if (useFrame) {
+      ctx.save();
+      api.roundedRectPath(ctx, rect[0], rect[1], rect[2], rect[3], 5);
+      ctx.strokeStyle = T.borderStrong || T.gridLine;
+      ctx.lineWidth = 1.15;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (opts.tooltipFn || opts.onClickTract) {
       const [rx, ry, rw, rh] = rect;
       for (let i = 0; i < cache.items.length; i++) {
         const it = cache.items[i];
         if (it.cx >= rx && it.cx <= rx + rw && it.cy >= ry && it.cy <= ry + rh) {
-          api.addHitScreenCircle([it.cx, it.cy], it.rad, opts.tooltipFn(it.t));
+          const tip = opts.tooltipFn ? opts.tooltipFn(it.t, it.ti) : "";
+          const clickCb = opts.onClickTract ? () => opts.onClickTract(it.t, it.ti) : null;
+          api.addHitScreenCircle([it.cx, it.cy], it.rad, tip, clickCb);
         }
       }
     }
@@ -276,62 +439,73 @@
   }
 
   /* ========================================================================
-     1. TOURISM SCALE BAR CHART (Slide 3)
+     1. TOURISM SCALE & SHORT-RUN FRICTION BENCHMARK (Slide 3)
      ======================================================================== */
   function drawTourismScale(api, state, { progress }) {
     const ctx = api.ctx;
     const T = api.theme;
     const rows = (window.BCN_CHARTS && window.BCN_CHARTS.tourismScale) || [];
-    const rect = [648, 174, 896, 510];
+    const rectTop = [648, 148, 896, 250];
     api.resetScreen();
 
-    drawTitleText(ctx, "Tourism share of economic activity (%)", rect[0] + 24, rect[1] + 24, T, "left", 21);
-    drawSubText(ctx, "Latest official Tourism Satellite Account / GVA benchmark (hover bars)", rect[0] + 24, rect[1] + 48, T, "left", 14.5);
+    // TOP PANEL: Tourism share of economic activity (%)
+    drawTitleText(ctx, "Tourism share of economic activity (%)", rectTop[0] + 18, rectTop[1] + 22, T, "left", 20);
+    drawSubText(ctx, "Official Tourism Satellite Account / GVA benchmark (hover bars)", rectTop[0] + 18, rectTop[1] + 44, T, "left", 14);
 
-    const x0 = rect[0] + 215;
-    const x1 = rect[0] + rect[2] - 90;
-    const y0 = rect[1] + 100;
-    const rowH = 112;
+    const x0 = rectTop[0] + 195;
+    const x1 = rectTop[0] + rectTop[2] - 88;
+    const y0 = rectTop[1] + 74;
+    const rowH = 54;
     const maxVal = 15.0;
 
-    // Grid lines
     ctx.save();
     [0, 5, 10, 15].forEach((v) => {
       const gx = x0 + (v / maxVal) * (x1 - x0);
       ctx.strokeStyle = v === 0 ? T.axis : T.gridLine;
       ctx.lineWidth = v === 0 ? 1.5 : 1;
       ctx.beginPath();
-      ctx.moveTo(gx, y0 - 16);
-      ctx.lineTo(gx, y0 + rows.length * rowH - 18);
+      ctx.moveTo(gx, y0 - 8);
+      ctx.lineTo(gx, y0 + rows.length * rowH - 8);
       ctx.stroke();
-      ctx.font = `400 14.5px ${FONT}`;
+      ctx.font = `400 13.5px ${FONT}`;
       ctx.fillStyle = T.muted;
       ctx.textAlign = "center";
-      ctx.fillText(`${v}%`, gx, y0 + rows.length * rowH + 6);
+      ctx.fillText(`${v}%`, gx, y0 + rows.length * rowH + 10);
     });
     ctx.restore();
 
     rows.forEach((r, idx) => {
-      const cy = y0 + idx * rowH + 30;
-      const barH = 44;
+      const cy = y0 + idx * rowH + 20;
+      const barH = r.highlight ? 20 : 17;
       const bw = ((r.val / maxVal) * (x1 - x0)) * progress;
-      const fill = r.highlight ? T.red : (idx === 0 ? (api.isDark ? "#5d73b8" : "#7e82c8") : T.blue);
+      const fill = r.highlight ? T.red : (idx === 0 ? (api.isDark ? "#6b82c4" : "#64748b") : T.blue);
 
       ctx.save();
-      ctx.font = `${r.highlight ? "700" : "500"} 20px ${FONT}`;
+      ctx.font = `${r.highlight ? "700" : "500"} 17.5px ${FONT}`;
       ctx.fillStyle = r.highlight ? T.red : T.ink;
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
-      ctx.fillText(r.label, x0 - 18, cy);
+      ctx.fillText(r.label, x0 - 14, cy);
 
-      api.roundedRectPath(ctx, x0, cy - barH / 2, Math.max(4, bw), barH, 4);
-      ctx.fillStyle = fill;
-      ctx.fill();
+      api.roundedRectPath(ctx, x0, cy - barH / 2, Math.max(4, bw), barH, 1.5);
+      if (r.highlight) {
+        ctx.fillStyle = fill;
+        ctx.fill();
+      } else {
+        ctx.save();
+        ctx.globalAlpha = api.isDark ? 0.28 : 0.18;
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = fill;
+        ctx.lineWidth = 1.9;
+        ctx.stroke();
+      }
 
-      ctx.font = `700 21px ${FONT}`;
+      ctx.font = `700 18px ${FONT}`;
       ctx.fillStyle = fill;
       ctx.textAlign = "left";
-      ctx.fillText(`${r.val.toFixed(1)}%`, x0 + bw + 14, cy);
+      ctx.fillText(`${r.val.toFixed(1)}%`, x0 + bw + 12, cy);
       ctx.restore();
 
       const details = [
@@ -339,7 +513,93 @@
         "Spain GDP share (INE Tourism Satellite Account, 2025).",
         "Barcelona GVA share (Institut Metròpoli, 2026) · 16.0M city tourists & €10.4bn direct impact in 2025.",
       ];
-      api.addHitRect([x0, cy - barH / 2, Math.max(40, bw + 80), barH], `<b>${r.label}: ${r.val.toFixed(1)}%</b>${details[idx]}`);
+      api.addHitRect([x0, cy - barH / 2 - 4, Math.max(40, bw + 74), barH + 8], `<b>${r.label}: ${r.val.toFixed(1)}%</b>${details[idx]}`);
+    });
+
+    // Subtle divider between top GVA benchmark and bottom Short-Run Puzzle
+    ctx.save();
+    ctx.strokeStyle = T.gridLine; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(666, 418); ctx.lineTo(1526, 418); ctx.stroke();
+    ctx.restore();
+
+    // BOTTOM-LEFT: Rising resident backlash — clean Tufte 2-point slopegraph (41% -> 59%)
+    const rectBL = [664, 456, 396, 224];
+    drawTitleText(ctx, "Residents seeing city near limit (%)", rectBL[0] + 4, rectBL[1] - 10, T, "left", 17.5);
+    const axBL = api.drawAxes(rectBL, {
+      xRange: [-0.38, 1.38],
+      yRange: [0, 74],
+      xTicks: [{ v: 0, label: "2007" }, { v: 1, label: "2018" }],
+      yTicks: [0, 25, 50, 75],
+      pad: { left: 46, right: 20, top: 14, bottom: 34 },
+    });
+    const capPts = [
+      { x: 0, v: 41, col: api.isDark ? "#94a3b8" : "#64748b", solid: false, tip: "2007 Municipal Survey: 41% of residents saw Barcelona nearing its tourist capacity." },
+      { x: 1, v: 59, col: T.red, solid: true, tip: "2018 Municipal Survey: 59% saw Barcelona nearing its limit (+18 pp rise; up to 55% in Barri Gòtic wanting fewer tourists locally)." },
+    ];
+    const pStart = axBL.toPx(0, 41);
+    const pEnd = axBL.toPx(1, lerp(41, 59, progress));
+    ctx.save();
+    // Subtle vertical guides at 2007 and 2018
+    ctx.strokeStyle = T.gridLine; ctx.lineWidth = 1.2;
+    [0, 1].forEach((xv) => {
+      const [gx, gy0] = axBL.toPx(xv, 0);
+      const [, gy1] = axBL.toPx(xv, 72);
+      ctx.beginPath(); ctx.moveTo(gx, gy0); ctx.lineTo(gx, gy1); ctx.stroke();
+    });
+    // Subtle shaded wedge under slope
+    ctx.beginPath();
+    ctx.moveTo(pStart[0], axBL.toPx(0, 0)[1]);
+    ctx.lineTo(pStart[0], pStart[1]);
+    ctx.lineTo(pEnd[0], pEnd[1]);
+    ctx.lineTo(pEnd[0], axBL.toPx(1, 0)[1]);
+    ctx.closePath();
+    ctx.fillStyle = T.red; ctx.globalAlpha = api.isDark ? 0.10 : 0.06; ctx.fill();
+    ctx.globalAlpha = 1;
+    // Crisp slope segment
+    ctx.strokeStyle = T.red; ctx.lineWidth = 3.0;
+    ctx.beginPath(); ctx.moveTo(pStart[0], pStart[1]); ctx.lineTo(pEnd[0], pEnd[1]); ctx.stroke();
+    ctx.restore();
+
+    capPts.forEach((b, idx) => {
+      const [bx, by] = idx === 0 ? pStart : pEnd;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(bx, by, 6.8, 0, Math.PI * 2);
+      ctx.fillStyle = b.solid ? b.col : T.bg; ctx.fill();
+      ctx.strokeStyle = b.solid ? T.bg : b.col; ctx.lineWidth = b.solid ? 2.0 : 2.6; ctx.stroke();
+      ctx.font = `700 17.5px ${MONO}`; ctx.fillStyle = b.col; ctx.textAlign = "center";
+      ctx.fillText(`${b.v}%`, bx, by - 13);
+      ctx.restore();
+      api.addHitScreenCircle([bx, by], 18, `<b>${b.v}% near capacity</b>${b.tip}`);
+    });
+    api.drawScreenLabel("+18 pp ↗", [(pStart[0] + pEnd[0]) * 0.5 - 2, (pStart[1] + pEnd[1]) * 0.5 - 16], { align: "center", size: 14.5, weight: "700", color: T.red });
+
+    // BOTTOM-RIGHT: Short-run basket vs. sticky housing contrast — sleek Tufte bullet bars
+    const rectBR = [1096, 456, 444, 224];
+    drawTitleText(ctx, "Why the short-run basket channel matters", rectBR[0] + 4, rectBR[1] - 10, T, "left", 17.5);
+    const fricRows = [
+      { lbl: "Cross-tract shopping", val: 91.5, txt: "91.5%", col: T.blue, tip: "91.5% of resident local card spending takes place outside the home census tract." },
+      { lbl: "Jan→Jul tourist surge", val: 47.0, txt: "+47%", col: T.red,  tip: "Median Barcelona tract sees a +47% tourist spending surge from January to July (+41–55% IQR)." },
+      { lbl: "Quarterly lease reset", val: 10.0, txt: "~10%", col: T.teal, tip: "Only ~10% of rental leases turn over per quarter (Incasòl), keeping incumbent within-year rent shifts tiny (<0.01 lp)." },
+    ];
+    const fx0 = rectBR[0] + 178, fx1 = rectBR[0] + rectBR[2] - 66;
+    fricRows.forEach((fr, idx) => {
+      const cy = rectBR[1] + 40 + idx * 60;
+      const bw = (fr.val / 100) * (fx1 - fx0) * progress;
+      const barH = 12;
+      ctx.save();
+      ctx.font = `500 15.5px ${FONT}`; ctx.fillStyle = T.ink; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(fr.lbl, fx0 - 12, cy);
+      // Hairline reference track
+      ctx.strokeStyle = T.gridLine; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(fx0, cy); ctx.lineTo(fx1, cy); ctx.stroke();
+      // Slim sharp bullet bar
+      api.roundedRectPath(ctx, fx0, cy - barH / 2, Math.max(4, bw), barH, 1.5);
+      ctx.fillStyle = fr.col; ctx.globalAlpha = 0.85; ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.font = `700 16px ${MONO}`; ctx.fillStyle = fr.col; ctx.textAlign = "left";
+      ctx.fillText(fr.txt, fx0 + bw + 9, cy + 0.5);
+      ctx.restore();
+      api.addHitRect([rectBR[0], cy - 22, rectBR[2], 44], `<b>${fr.lbl}: ${fr.txt}</b>${fr.tip}`);
     });
   }
 
@@ -1344,90 +1604,125 @@
     const rho = 0.245; // Barcelona exact spectral radius!
     const rounds = [100.0, 100 * rho, 100 * rho * rho, 100 * (1 / (1 - rho) - 1 - rho - rho * rho)];
 
-    // Left: Animated urban loop (Tourists -> Destinations i -> Residents n -> Destinations j)
-    drawTitleText(ctx, "Two-network feedback loop (Barcelona ρ(M) = 0.245)", rectL[0] + 10, rectL[1] - 8, T, "left", 20.5);
-    const cxT = rectL[0] + 86,  cyT = rectL[1] + 225;
-    const cxD = rectL[0] + 402, cyD = rectL[1] + 225;
-    const cxR = rectL[0] + 738, cyR = rectL[1] + 225;
-    const cyLeak = rectL[1] + 432;
+    // Left: LIVE 1,051-TRACT BARCELONA PERCOLATION WAVE MAP (Real July–Jan 2018 exposures!)
+    const data = window.BCN_TRACTS;
+    const pw = window.BCN_SPATIAL && window.BCN_SPATIAL.percWave;
+    const waveCfg = [
+      { key: "r0",   title: "Round 0 (Direct d): Tourist shock hits central commercial hubs", pal: [[245,244,248],[252,202,164],[242,118,86],[198,46,62],[122,18,46]], darkPal: [[28,36,52],[112,48,54],[186,66,68],[238,108,82],[253,196,136]], col: T.red,  unit: "Direct tourist injection d_i" },
+      { key: "r1",   title: "Round 1 (Γᵥ d): Commuting & ownership carry income to residential tracts", pal: [[242,246,252],[188,214,244],[116,162,222],[54,104,186],[24,48,136]], darkPal: [[26,38,58],[52,82,136],[82,126,204],[124,168,246],[186,214,255]], col: T.blue, unit: "Round-1 income wave (Γᵥ d)_n" },
+      { key: "r2",   title: "Round 2 (M d): Workers re-spend locally across neighborhood shops", pal: [[240,250,248],[172,228,218],[86,188,174],[18,134,124],[8,78,76]], darkPal: [[24,42,46],[36,96,94],[52,158,148],[84,212,196],[168,244,234]], col: T.teal, unit: "Round-2 induced sales (M d)_j" },
+      { key: "full", title: "Full (I − M)⁻¹ d: Citywide sales exposure (€1 direct → €1.32 total)", pal: PAL_MAGMA, darkPal: PAL_MAGMA, col: T.blue, unit: "Full exposure [(I−M)⁻¹ d]_i" },
+    ];
+    const wc = waveCfg[Math.min(maxR, 3)];
+    drawTitleText(ctx, wc.title, rectL[0] + 4, rectL[1] - 10, T, "left", 18.5);
 
-    // Arrows
-    api.drawArrow([cxT + 68, cyT], [cxD - 88, cyD], { color: T.amber, width: 4.0, headSize: 12 });
-    api.drawScreenLabel("Direct shock d", [(cxT + 68 + cxD - 88) * 0.5, cyT - 26], { align: "center", size: 16, weight: "700", color: T.amber });
+    if (data && pw) {
+      const vec = pw[wc.key] || pw.full;
+      const cap = (pw.q95 && pw.q95[wc.key]) || 12;
+      const pal = api.isDark ? wc.darkPal : wc.pal;
+      const stops = [0, cap * 0.12, cap * 0.34, cap * 0.68, cap * 1.15];
+      const mapRect = [rectL[0], rectL[1] + 2, rectL[2], rectL[3] - 4];
 
-    // Top arc: Destinations -> Residents (Gamma_v, blue)
-    api.drawArrow([cxD + 74, cyD - 38], [cxR - 74, cyR - 38], {
-      color: T.blue,
-      width: maxR >= 1 ? 4.2 : 1.8,
-      alpha: maxR >= 1 ? 1.0 : 0.25,
-      curve: -84,
-      headSize: 12,
-    });
-    api.drawScreenLabel("Earning links Γᵥ (work + ownership)", [(cxD + cxR) * 0.5, cyD - 128], {
-      align: "center", size: 17, weight: "700", color: T.blue,
-    });
+      const cacheP = drawBcnChoropleth(
+        api,
+        mapRect,
+        (_t, ti) => rampColor(vec[ti] || 0, stops, pal),
+        {
+          alpha: clamp(0.35 + 0.65 * progress, 0, 1),
+          maskPort: true,
+          scaleBar: true,
+          tooltipFn: (t, ti) => {
+            const barri = data.barris[t.b] || "Barcelona";
+            const distri = data.distris[t.d] || "";
+            return `<b>${barri} <span class="tt-muted">(${distri})</span></b>`
+              + `Round 0 direct shock d: <strong>+${(pw.r0[ti] || 0).toFixed(2)} lp</strong><br>`
+              + `Round 1 income Γᵥ d: <strong>+${(pw.r1[ti] || 0).toFixed(2)} lp</strong><br>`
+              + `Round 2 re-spending M d: <strong>+${(pw.r2[ti] || 0).toFixed(2)} lp</strong><br>`
+              + `Full (I−M)⁻¹ d: <strong>+${(pw.full[ti] || 0).toFixed(2)} lp</strong>`;
+          },
+        }
+      );
 
-    // Bottom arc: Residents -> Destinations (Omega_v, red)
-    api.drawArrow([cxR - 74, cyR + 38], [cxD + 74, cyD + 38], {
-      color: T.red,
-      width: maxR >= 1 ? 4.2 : 1.8,
-      alpha: maxR >= 1 ? 1.0 : 0.25,
-      curve: -84,
-      headSize: 12,
-    });
-    api.drawScreenLabel("Shopping links Ωᵛ (local card spending)", [(cxD + cxR) * 0.5, cyD + 128], {
-      align: "center", size: 17, weight: "700", color: T.red,
-    });
-
-    // Leakage drain arrow downward
-    api.drawArrow([(cxD + cxR) * 0.5, cyD + 144], [(cxD + cxR) * 0.5, cyLeak - 24], {
-      color: T.muted, width: 2.2, dash: [5, 4], headSize: 9,
-    });
-    api.drawScreenLabel("Leakage (75.5%/round): traded inputs, housing, outside goods & nonresidents", [(cxD + cxR) * 0.5, cyLeak], {
-      align: "center", size: 15, weight: "500", color: T.muted,
-    });
-
-    // Animated moving pulses along the loop!
-    if (maxR >= 1) {
-      const p1 = (time * 0.42) % 1;
-      const p2 = (time * 0.42 + 0.5) % 1;
-      [p1, p2].forEach((u) => {
-        const ax0 = cxD + 72, ay0 = cyD - 36, ax2 = cxR - 72, ay2 = cyR - 36;
-        const acx = (ax0 + ax2) * 0.5, acy = cyD - 114;
-        const bx = (1 - u) * (1 - u) * ax0 + 2 * (1 - u) * u * acx + u * u * ax2;
-        const by = (1 - u) * (1 - u) * ay0 + 2 * (1 - u) * u * acy + u * u * ay2;
+      // Animated expanding pulse waves + curved percolation spokes radiating from Barri Gòtic
+      if (cacheP) {
+        const core = cacheP.proj(2.176, 41.383); // Barri Gòtic / Ciutat Vella hub
+        const spokes = [
+          [2.138, 41.387], // Les Corts
+          [2.156, 41.404], // Vila de Gràcia
+          [2.202, 41.400], // Poblenou
+          [2.189, 41.441], // Sant Andreu / Trinitat
+          [2.142, 41.425], // Horta / Guinardó
+          [2.154, 41.375], // Poble-sec / Sants
+        ];
         ctx.save();
-        ctx.beginPath();
-        ctx.arc(bx, by, 6.5, 0, Math.PI * 2);
-        ctx.fillStyle = T.blue;
-        ctx.fill();
-        ctx.strokeStyle = T.bg;
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        api.roundedRectPath(ctx, mapRect[0], mapRect[1], mapRect[2], mapRect[3], 5);
+        ctx.clip();
 
-        const rx0 = cxR - 72, ry0 = cyR + 36, rx2 = cxD + 72, ry2 = cyD + 36;
-        const rcx = (rx0 + rx2) * 0.5, rcy = cyD + 114;
-        const rpx = (1 - u) * (1 - u) * rx0 + 2 * (1 - u) * u * rcx + u * u * rx2;
-        const rpy = (1 - u) * (1 - u) * ry0 + 2 * (1 - u) * u * rcy + u * u * ry2;
-        ctx.beginPath();
-        ctx.arc(rpx, rpy, 6.5, 0, Math.PI * 2);
-        ctx.fillStyle = T.red;
-        ctx.fill();
-        ctx.stroke();
+        // Expanding ripple rings from tourist core
+        for (let k = 0; k < 2; k++) {
+          const ph = (time * 0.45 + k * 0.5) % 1;
+          const maxRad = maxR === 0 ? 52 : (maxR === 1 ? 150 : 210);
+          ctx.beginPath();
+          ctx.arc(core[0], core[1], 10 + ph * maxRad, 0, Math.PI * 2);
+          ctx.strokeStyle = wc.col;
+          ctx.globalAlpha = (1 - ph) * 0.55;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        if (maxR >= 1) {
+          spokes.forEach((ll, si) => {
+            const dst = cacheP.proj(ll[0], ll[1]);
+            const mx = (core[0] + dst[0]) * 0.5 + (si % 2 === 0 ? -18 : 18);
+            const my = (core[1] + dst[1]) * 0.5 - 16;
+            ctx.beginPath();
+            ctx.moveTo(core[0], core[1]);
+            ctx.quadraticCurveTo(mx, my, dst[0], dst[1]);
+            ctx.strokeStyle = maxR === 1 ? T.blue : (maxR === 2 ? T.teal : "#f59e0b");
+            ctx.globalAlpha = 0.58;
+            ctx.lineWidth = 2.0;
+            ctx.stroke();
+
+            const u = (time * 0.48 + si * 0.17) % 1;
+            const px = (1 - u) * (1 - u) * core[0] + 2 * (1 - u) * u * mx + u * u * dst[0];
+            const py = (1 - u) * (1 - u) * core[1] + 2 * (1 - u) * u * my + u * u * dst[1];
+            ctx.globalAlpha = 0.95;
+            ctx.beginPath(); ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffffff"; ctx.fill();
+            ctx.strokeStyle = maxR === 1 ? T.blue : (maxR === 2 ? T.teal : T.red);
+            ctx.lineWidth = 2.0; ctx.stroke();
+          });
+        }
+        // Core hub marker
+        ctx.beginPath(); ctx.arc(core[0], core[1], 6.8, 0, Math.PI * 2);
+        ctx.fillStyle = T.red; ctx.fill();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.0; ctx.stroke();
         ctx.restore();
-      });
+
+        // Compact legend pill top-left inside map
+        ctx.save();
+        api.roundedRectPath(ctx, mapRect[0] + 12, mapRect[1] + 12, 268, 54, 5);
+        ctx.fillStyle = T.pillFill; ctx.fill();
+        ctx.strokeStyle = T.borderStrong || T.gridLine; ctx.lineWidth = 1.1; ctx.stroke();
+        ctx.font = `700 13.5px ${FONT}`; ctx.fillStyle = wc.col; ctx.textAlign = "left";
+        ctx.fillText(wc.unit, mapRect[0] + 22, mapRect[1] + 31);
+        const cg = ctx.createLinearGradient(mapRect[0] + 22, 0, mapRect[0] + 206, 0);
+        pal.forEach((rgb, i) => cg.addColorStop(i / (pal.length - 1), `rgb(${rgb.join(",")})`));
+        ctx.fillStyle = cg;
+        ctx.fillRect(mapRect[0] + 22, mapRect[1] + 40, 184, 10);
+        ctx.font = `500 11.5px ${MONO}`; ctx.fillStyle = T.muted;
+        ctx.fillText(`0 → ${cap.toFixed(1)}+ lp`, mapRect[0] + 212, mapRect[1] + 49);
+        ctx.restore();
+      }
     }
 
-    drawBox(cxT, cyT, 134, 92, "Tourists", "€100 inflow", T.amber, api.isDark ? "#251c12" : "#fffbeb");
-    drawBox(cxD, cyD, 172, 102, "Destinations i", "Sales yᵢ (1,053)", T.ink, T.pillFill);
-    drawBox(cxR, cyR, 172, 102, "Residents n", "Income vₙ (1,088)", T.blue, api.isDark ? "#131c33" : "#f2f4fc");
-
-    // Right: Cumulative €100 Neumann sum bars
-    drawTitleText(ctx, "Cumulative city sales per €100 tourist inflow", rectR[0] + 68, rectR[1] - 8, T, "left", 20.5);
+    // Right: Cumulative €100 Neumann sum bars (click any bar to step wave!)
+    drawTitleText(ctx, "Cumulative city sales per €100 tourist inflow", rectR[0] + 68, rectR[1] - 10, T, "left", 19.5);
     const ax = api.drawAxes(rectR, {
       xRange: [-0.6, 3.6],
       yRange: [0, 150],
-      xLabel: "Neumann network truncation horizon",
+      xLabel: "Click any bar to step Barcelona percolation wave",
       yLabel: "Cumulative sales (€)",
       xTicks: [{ v: 0, label: "h = 0" }, { v: 1, label: "h ≤ 1" }, { v: 2, label: "h ≤ 2" }, { v: 3, label: "h → ∞" }],
       yTicks: [0, 50, 100, 132],
@@ -1452,7 +1747,7 @@
       ctx.restore();
       api.addHitRect(
         [bx - barW / 2, by - 20, barW, yBase - by + 24],
-        `<b>${labels[idx]}</b>Cumulative sales: <strong>€${v.toFixed(1)}</strong> per €100 shock<br>Added by this round: +€${rounds[idx].toFixed(1)}<br><span class="tt-muted">Click to select horizon</span>`,
+        `<b>${labels[idx]}</b>Cumulative sales: <strong>€${v.toFixed(1)}</strong> per €100 shock<br>Added by this round: +€${rounds[idx].toFixed(1)}<br><span class="tt-muted">Click to show wave on Barcelona map</span>`,
         () => api.updateInteractive({ percRound: idx })
       );
     });
@@ -1498,51 +1793,68 @@
     const R = regimes[reg] || regimes.bcn;
     drawTitleText(ctx, `Two-district benchmark: ${R.name}`, rectL[0], rectL[1] - 10, T, "left", 19.5);
 
-    const cX = rectL[0] + 186, pX = rectL[0] + 532, midY = rectL[1] + 194;
-    // Core circle & Periphery circle
-    ctx.save();
-    ctx.beginPath(); ctx.arc(cX, midY, 106, 0, Math.PI * 2);
-    ctx.fillStyle = T.shadeRed; ctx.fill();
-    ctx.strokeStyle = T.red; ctx.lineWidth = 2.6; ctx.stroke();
+    const cX = rectL[0] + 152, pX = rectL[0] + 566, midY = rectL[1] + 186;
+    const cardW = 248, cardH = 164;
 
-    ctx.beginPath(); ctx.arc(pX, midY, 106, 0, Math.PI * 2);
-    ctx.fillStyle = T.shadeBlue; ctx.fill();
-    ctx.strokeStyle = T.blue; ctx.lineWidth = 2.6; ctx.stroke();
-    ctx.restore();
+    // Clean rounded district cards (no cramped circle clipping!)
+    const drawDistrictCard = (cx, cy, title, badge, l1, l2, strokeCol, fillCol) => {
+      ctx.save();
+      api.roundedRectPath(ctx, cx - cardW / 2, cy - cardH / 2, cardW, cardH, 10);
+      ctx.fillStyle = fillCol; ctx.fill();
+      ctx.strokeStyle = strokeCol; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.font = `700 17.5px ${FONT}`; ctx.fillStyle = strokeCol;
+      ctx.fillText(title, cx, cy - 44);
+      ctx.font = `600 14.5px ${FONT}`; ctx.fillStyle = T.ink;
+      ctx.fillText(badge, cx, cy - 16);
+      ctx.font = `500 13.8px ${FONT}`; ctx.fillStyle = T.inkSoft;
+      ctx.fillText(l1, cx, cy + 16);
+      ctx.font = `500 13.5px ${FONT}`; ctx.fillStyle = T.muted;
+      ctx.fillText(l2, cx, cy + 44);
+      ctx.restore();
+    };
 
-    api.drawScreenLabel("TOURIST CORE", [cX, midY - 38], { align: "center", size: 17, weight: "700", color: T.red });
-    api.drawScreenLabel("High Δp (tourists)", [cX, midY - 9], { align: "center", size: 15, color: T.ink });
-    api.drawScreenLabel(R.coreH, [cX, midY + 18], { align: "center", size: 13.8, color: T.inkSoft });
-    api.drawScreenLabel(R.coreShop, [cX, midY + 41], { align: "center", size: 13.8, color: T.muted });
+    drawDistrictCard(cX, midY, "TOURIST CORE", "High Δp (tourists)", R.coreH, R.coreShop, T.red, T.shadeRed);
+    drawDistrictCard(pX, midY, "PERIPHERY", "Low Δp (local)", R.periphH, R.periphShop, T.blue, T.shadeBlue);
 
-    api.drawScreenLabel("PERIPHERY", [pX, midY - 38], { align: "center", size: 17, weight: "700", color: T.blue });
-    api.drawScreenLabel("Low Δp (local)", [pX, midY - 9], { align: "center", size: 15, color: T.ink });
-    api.drawScreenLabel(R.periphH, [pX, midY + 18], { align: "center", size: 13.8, color: T.inkSoft });
-    api.drawScreenLabel(R.periphShop, [pX, midY + 41], { align: "center", size: 13.8, color: T.muted });
-
-    // Commuting arrow (Core payroll -> Periphery residents)
-    api.drawArrow([cX + 98, midY - 40], [pX - 98, midY - 40], {
-      color: reg === "resort" ? T.muted : T.blue,
-      width: reg === "resort" ? 1.6 : 3.8,
-      dash: reg === "resort" ? [5, 5] : [],
-      curve: -38,
+    // Top curved flow arrow: Commuting payroll (Core -> Periphery)
+    const commStrong = reg !== "resort";
+    api.drawArrow([cX + cardW / 2 + 4, midY - 38], [pX - cardW / 2 - 4, midY - 38], {
+      color: commStrong ? T.blue : T.muted,
+      width: commStrong ? 4.4 : 1.8,
+      dash: commStrong ? [] : [5, 5],
+      curve: -48,
+      headSize: 11,
     });
-    api.drawScreenLabel(reg === "resort" ? "Weak local commuting (leakage)" : "Commuting payroll → Periphery", [(cX + pX) * 0.5, midY - 122], {
-      align: "center", size: 15.5, weight: "600", color: reg === "resort" ? T.muted : T.blue,
+    api.drawScreenLabel(commStrong ? "Commuting payroll → Periphery" : "Weak commuting (outside leakage)", [(cX + pX) * 0.5, midY - 108], {
+      align: "center", size: 15, weight: "700", color: commStrong ? T.blue : T.muted,
+    });
+
+    // Bottom curved flow arrow: Resident shopping separation (Periphery -> Core)
+    const shopSep = reg === "bcn" || reg === "nonwork";
+    api.drawArrow([pX - cardW / 2 - 4, midY + 42], [cX + cardW / 2 + 4, midY + 42], {
+      color: shopSep ? T.teal : T.red,
+      width: shopSep ? 2.0 : 3.8,
+      dash: shopSep ? [5, 4] : [],
+      curve: -44,
+      headSize: 10,
+    });
+    api.drawScreenLabel(shopSep ? "Low Core shopping (insulated)" : "Residents shop in Core (high Δp)", [(cX + pX) * 0.5, midY + 112], {
+      align: "center", size: 14.5, weight: "600", color: shopSep ? T.teal : T.red,
     });
 
     // Verdict pill
     ctx.save();
-    api.roundedRectPath(ctx, rectL[0] + 28, rectL[1] + 344, rectL[2] - 56, 86, 6);
+    api.roundedRectPath(ctx, rectL[0] + 24, rectL[1] + 346, rectL[2] - 48, 84, 6);
     ctx.fillStyle = T.pillFill; ctx.fill();
     ctx.strokeStyle = R.col; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.font = `700 18px ${FONT}`; ctx.fillStyle = R.col; ctx.textAlign = "center";
-    ctx.fillText(R.verdict, rectL[0] + rectL[2] * 0.5, rectL[1] + 377);
-    ctx.font = `400 15.5px ${FONT}`; ctx.fillStyle = T.inkSoft;
+    ctx.font = `700 17.5px ${FONT}`; ctx.fillStyle = R.col; ctx.textAlign = "center";
+    ctx.fillText(R.verdict, rectL[0] + rectL[2] * 0.5, rectL[1] + 378);
+    ctx.font = `400 15px ${FONT}`; ctx.fillStyle = T.inkSoft;
     ctx.fillText(`Income Cov: ${R.covInc}   ·   Shopping Cov: ${R.covShop}`, rectL[0] + rectL[2] * 0.5, rectL[1] + 408);
     ctx.restore();
 
-    // Right: Exact 2018 Barcelona Spatial Covariance Waterfall
+    // Right: Exact 2018 Barcelona Spatial Covariance Waterfall with dashed connectors
     drawTitleText(ctx, "2018 Barcelona welfare decomposition (income-weighted)", rectR[0] + 72, rectR[1] - 10, T, "left", 19.5);
     const sc = (window.BCN_CHARTS && window.BCN_CHARTS.spatialCov) || { uniform: 1.07, incCov: 0, shopCov: 0.59, totalIncWt: 1.65 };
     const ax = api.drawAxes(rectR, {
@@ -1562,25 +1874,54 @@
 
     const bars = [
       { lo: 0, hi: sc.uniform, val: "+1.07", col: api.isDark ? "#5d73b8" : "#6b79c2", desc: "Homogeneous average net-seller benchmark (Hᴿ=95.7%, Ωᴿ=73.9%, Δp̄=6.12 lp)" },
-      { lo: sc.uniform, hi: sc.uniform + sc.incCov, val: "−0.00", col: T.muted, desc: "Income–shock spatial covariance: near zero because Barcelona residents hold ~96% of local factor claims uniformly across destinations" },
+      { lo: sc.uniform, hi: sc.uniform + sc.incCov, val: "0.00", col: T.muted, desc: "Income–shock spatial covariance: near zero because Barcelona residents hold ~96% of local factor claims uniformly across destinations" },
       { lo: sc.uniform, hi: sc.uniform + sc.shopCov, val: "+0.59 (35%)", col: T.teal, desc: "Negative shopping–shock covariance (−Cov(Ωᴿ, Δp) > 0): price spikes hit tourist hubs where residents shop less — 35% of total gain!" },
       { lo: 0, hi: sc.totalIncWt, val: "1.65 lp", col: T.blue, desc: "Income-weighted aggregate gain = 1.65 lp (population-weighted = 1.73 lp); tract income–cost correlation r = 0.91 offsets 74% of combined variance" },
     ];
+    const barW = 54;
+    // Dashed horizontal waterfall connectors linking bar tops/bottoms
+    ctx.save();
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = T.muted; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.65;
+    [[0, 1, sc.uniform], [1, 2, sc.uniform], [2, 3, sc.totalIncWt]].forEach(([i0, i1, yv]) => {
+      const [xA, yPx] = ax.toPx(i0, yv * progress);
+      const [xB] = ax.toPx(i1, yv * progress);
+      ctx.beginPath(); ctx.moveTo(xA + barW / 2, yPx); ctx.lineTo(xB - barW / 2, yPx); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    ctx.restore();
+
     bars.forEach((b, idx) => {
+      const isFinal = idx === bars.length - 1;
+      const isZero = Math.abs(b.hi - b.lo) < 0.005;
       const [bx, yTop] = ax.toPx(idx, Math.max(b.lo, b.hi) * progress);
       const [, yBot] = ax.toPx(idx, Math.min(b.lo, b.hi) * progress);
-      const w = 88;
       const h = Math.max(4, yBot - yTop);
       ctx.save();
-      api.roundedRectPath(ctx, bx - w / 2, yTop, w, h, 4);
-      ctx.fillStyle = b.col;
-      ctx.fill();
-      ctx.font = `700 16.5px ${FONT}`;
+      if (isZero) {
+        ctx.strokeStyle = T.muted; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(bx - barW / 2, yTop); ctx.lineTo(bx + barW / 2, yTop); ctx.stroke();
+      } else {
+        api.roundedRectPath(ctx, bx - barW / 2, yTop, barW, h, 1.5);
+        if (isFinal) {
+          ctx.fillStyle = b.col;
+          ctx.fill();
+        } else {
+          ctx.save();
+          ctx.globalAlpha = api.isDark ? 0.28 : 0.20;
+          ctx.fillStyle = b.col;
+          ctx.fill();
+          ctx.restore();
+          ctx.strokeStyle = b.col;
+          ctx.lineWidth = 2.0;
+          ctx.stroke();
+        }
+      }
+      ctx.font = `700 16px ${FONT}`;
       ctx.fillStyle = b.col === T.muted ? T.muted : b.col;
       ctx.textAlign = "center";
-      ctx.fillText(b.val, bx, yTop - 10);
+      ctx.fillText(b.val, bx, yTop - 11);
       ctx.restore();
-      api.addHitRect([bx - w / 2, yTop - 22, w, h + 26], `<b>${b.val}</b>${b.desc}`);
+      api.addHitRect([bx - barW / 2, yTop - 22, barW, h + 26], `<b>${b.val}</b>${b.desc}`);
     });
   }
 
@@ -1614,50 +1955,94 @@
     ctx.restore();
 
     const pts1 = rows.map((r, i) => ax1.toPx(i, r.bv));
-    api.drawCurve(pts1, { color: T.blue, width: 2.8, progress });
+    api.drawCurve(pts1, { color: T.blue, width: 2.5, progress });
     rows.forEach((r, i) => {
       const [px, py] = ax1.toPx(i, r.bv);
       const [, yLo] = ax1.toPx(i, Math.max(0, r.bv - 1.96 * r.bv_se));
       const [, yHi] = ax1.toPx(i, Math.min(2.58, r.bv + 1.96 * r.bv_se));
+      const isLast = i === rows.length - 1;
       ctx.save();
-      ctx.strokeStyle = T.blue; ctx.lineWidth = 1.8; ctx.globalAlpha = 0.55;
-      ctx.beginPath(); ctx.moveTo(px, yLo); ctx.lineTo(px, yHi); ctx.stroke();
+      ctx.strokeStyle = T.blue; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      ctx.moveTo(px, yLo); ctx.lineTo(px, yHi);
+      ctx.moveTo(px - 4, yLo); ctx.lineTo(px + 4, yLo);
+      ctx.moveTo(px - 4, yHi); ctx.lineTo(px + 4, yHi);
+      ctx.stroke();
       ctx.globalAlpha = 1;
-      ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2);
-      ctx.fillStyle = T.blue; ctx.fill();
-      ctx.font = `600 15px ${MONO}`; ctx.fillStyle = T.blue; ctx.textAlign = "center";
-      ctx.fillText(r.bv.toFixed(3), px, py - 12);
+      ctx.beginPath(); ctx.arc(px, py, 5.4, 0, Math.PI * 2);
+      ctx.fillStyle = isLast ? T.blue : T.bg; ctx.fill();
+      ctx.strokeStyle = isLast ? T.bg : T.blue; ctx.lineWidth = isLast ? 1.8 : 2.4; ctx.stroke();
+      // Offset number cleanly off the vertical CI bar with crisp bg halo
+      ctx.font = `600 14.5px ${MONO}`;
+      ctx.textAlign = isLast ? "right" : "left";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = T.bg; ctx.lineWidth = 4.8;
+      const lx = isLast ? px - 10 : px + 10;
+      const ly = py - 9;
+      ctx.strokeText(r.bv.toFixed(3), lx, ly);
+      ctx.fillStyle = T.blue;
+      ctx.fillText(r.bv.toFixed(3), lx, ly);
       ctx.restore();
-      api.addHitScreenCircle([px, py], 14, `<b>Horizon h = ${r.h}</b>Income slope bᵥ = <strong>${r.bv.toFixed(3)}</strong> (SE ${r.bv_se.toFixed(3)})<br>Destination slope b_D = <strong>${r.bD.toFixed(3)}</strong> (SE ${r.bD_se.toFixed(3)})`);
+      api.addHitScreenCircle([px, py], 14, `<b>Horizon h = ${r.h}</b>Income slope bᵥ = <strong>${r.bv.toFixed(3)}</strong> (SE ${r.bv_se.toFixed(3)})<br>Destination slope b<sub>D</sub> = <strong>${r.bD.toFixed(3)}</strong> (SE ${r.bD_se.toFixed(3)})`);
     });
 
-    drawTitleText(ctx, "Destination substitution slope b_D across exposure rounds", rectBot[0] + 74, rectBot[1] - 8, T, "left", 19.5);
+    // Crisp panel-2 title with true lowered subscript D (no raw ASCII underscore)
+    ctx.save();
+    let tx2 = rectBot[0] + 74;
+    const ty2 = rectBot[1] - 8;
+    ctx.fillStyle = T.ink; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.font = `600 19.5px ${FONT}`;
+    const pre2 = "Destination substitution slope ";
+    ctx.fillText(pre2, tx2, ty2); tx2 += ctx.measureText(pre2).width;
+    ctx.font = `italic 600 19.5px ${FONT}`;
+    ctx.fillText("b", tx2, ty2); tx2 += ctx.measureText("b").width;
+    ctx.font = `600 13px ${FONT}`;
+    ctx.fillText("D", tx2, ty2 + 4); tx2 += ctx.measureText("D").width + 5;
+    ctx.font = `600 19.5px ${FONT}`;
+    ctx.fillText("across exposure rounds", tx2, ty2);
+    ctx.restore();
+
     const ax2 = api.drawAxes(rectBot, {
       xRange: [-0.4, 5.4],
       yRange: [-0.60, 0.05],
       xTicks: rows.map((r, i) => ({ v: i, label: r.h })),
       yTicks: [-0.5, -0.3, 0.0],
       xLabel: "Cumulative Neumann round h (Full = (I − M)⁻¹)",
-      yLabel: "b_D (dest.)",
+      yLabel: "Dest. slope",
       pad: { left: 74, right: 20, top: 14, bottom: 52 },
     });
 
     const pts2 = rows.map((r, i) => ax2.toPx(i, r.bD));
-    api.drawCurve(pts2, { color: T.red, width: 2.8, progress });
+    api.drawCurve(pts2, { color: T.red, width: 2.5, progress });
     rows.forEach((r, i) => {
       const [px, py] = ax2.toPx(i, r.bD);
       const [, yLo] = ax2.toPx(i, r.bD - 1.96 * r.bD_se);
       const [, yHi] = ax2.toPx(i, Math.min(0.04, r.bD + 1.96 * r.bD_se));
+      const isLast = i === rows.length - 1;
       ctx.save();
-      ctx.strokeStyle = T.red; ctx.lineWidth = 1.8; ctx.globalAlpha = 0.55;
-      ctx.beginPath(); ctx.moveTo(px, yLo); ctx.lineTo(px, yHi); ctx.stroke();
+      ctx.strokeStyle = T.red; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      ctx.moveTo(px, yLo); ctx.lineTo(px, yHi);
+      ctx.moveTo(px - 4, yLo); ctx.lineTo(px + 4, yLo);
+      ctx.moveTo(px - 4, yHi); ctx.lineTo(px + 4, yHi);
+      ctx.stroke();
       ctx.globalAlpha = 1;
-      ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2);
-      ctx.fillStyle = T.red; ctx.fill();
-      ctx.font = `600 15px ${MONO}`; ctx.fillStyle = T.red; ctx.textAlign = "center";
-      ctx.fillText(r.bD.toFixed(3), px, py - 12);
+      ctx.beginPath(); ctx.arc(px, py, 5.4, 0, Math.PI * 2);
+      ctx.fillStyle = isLast ? T.red : T.bg; ctx.fill();
+      ctx.strokeStyle = isLast ? T.bg : T.red; ctx.lineWidth = isLast ? 1.8 : 2.4; ctx.stroke();
+      ctx.font = `600 14.5px ${MONO}`;
+      ctx.textAlign = isLast ? "right" : "left";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = T.bg; ctx.lineWidth = 4.8;
+      const lx = isLast ? px - 10 : px + 10;
+      const ly = py - 9;
+      ctx.strokeText(r.bD.toFixed(3), lx, ly);
+      ctx.fillStyle = T.red;
+      ctx.fillText(r.bD.toFixed(3), lx, ly);
       ctx.restore();
-      api.addHitScreenCircle([px, py], 14, `<b>Horizon h = ${r.h}</b>Destination slope b_D = <strong>${r.bD.toFixed(3)}</strong> (SE ${r.bD_se.toFixed(3)})<br>Direct destination a_D = <strong>${r.aD.toFixed(3)}</strong> (SE ${r.aD_se.toFixed(3)})`);
+      api.addHitScreenCircle([px, py], 14, `<b>Horizon h = ${r.h}</b>Destination slope b<sub>D</sub> = <strong>${r.bD.toFixed(3)}</strong> (SE ${r.bD_se.toFixed(3)})<br>Direct destination a<sub>D</sub> = <strong>${r.aD.toFixed(3)}</strong> (SE ${r.aD_se.toFixed(3)})`);
     });
   }
 
@@ -1841,10 +2226,10 @@
     const secPal = api.isDark ? SECTOR_COLS_DARK : SECTOR_COLS_LIGHT;
 
     function colorForTract(t) {
-      if (layer === "welfare") return rampColor(t.v[0], [-2.0, -0.5, 0.0, 1.5, 3.2, 5.5], divPal);
+      if (layer === "welfare") return rampColor(t.v[0], [-2.0, -0.5, 0.0, 1.3, 2.8, 4.8, 7.8], divPal);
       if (layer === "income")  return rampColor(t.v[1], [1.5, 3.5, 5.5, 8.5, 13.0], incPal);
       if (layer === "cost")    return rampColor(t.v[2], [1.0, 2.2, 3.6, 5.8, 9.0], costPal);
-      if (layer === "naive")   return rampColor(t.v[3], [-4.5, -1.5, 0.0, 1.5, 3.0, 4.5], divPal);
+      if (layer === "naive")   return rampColor(t.v[3], [-4.5, -1.8, 0.0, 1.3, 2.6, 4.0, 5.5], divPal);
       if (layer === "sector")  return t.s >= 0 ? secPal[t.s % secPal.length] : (api.isDark ? "#2d3748" : "#dce2ec");
       return T.land;
     }
@@ -1858,17 +2243,34 @@
         + `Net welfare: <strong style="color:${t.v[0] >= 0 ? T.blue : T.red}">${t.v[0] >= 0 ? "+" : ""}${t.v[0].toFixed(2)} lp</strong><br>`
         + `Income: <strong>+${t.v[1].toFixed(2)} lp</strong> · Living costs: <strong>+${t.v[2].toFixed(2)} lp</strong><br>`
         + `Naive Col (2): <strong style="color:${t.v[3] >= 0 ? T.teal : T.red}">${t.v[3] >= 0 ? "+" : ""}${t.v[3].toFixed(2)} lp</strong>`
-        + `<span class="tt-sep"></span><span class="tt-muted">Tract ${t.id} · ${secLbl}</span>`;
+        + `<span class="tt-sep"></span><span class="tt-muted">Tract ${t.id} · ${secLbl} · click to pin &amp; zoom</span>`;
     }
+
+    const selId = state.selectedTractId != null ? String(state.selectedTractId) : null;
+    const selTract = selId ? data.tracts.find((t) => String(t.id) === selId) : null;
+    const onSelectTract = (t) => {
+      const next = selId === String(t.id) ? null : String(t.id);
+      api.updateInteractive({ selectedTractId: next });
+    };
+    const maskPort = state.maskPort !== false;
 
     api.resetScreen();
 
-    // Split sector-map mode (Slide 24 tab 3)
+    // Split sector-map mode (Slide 23 tab 2)
     if (isSplit) {
       const rect = state.mapRect;
-      drawBcnChoropleth(api, rect, colorForTract, { alpha: clamp(0.3 + 0.7 * progress, 0, 1), tooltipFn: tooltipFor });
-      let sy = rect[1] + 12;
-      const lx = rect[0] + rect[2] - 255;
+      drawBcnChoropleth(api, rect, colorForTract, {
+        alpha: clamp(0.3 + 0.7 * progress, 0, 1),
+        tooltipFn: tooltipFor,
+        scaleBar: true,
+      });
+      let sy = rect[1] + 16;
+      const lx = rect[0] + rect[2] - 252;
+      ctx.save();
+      api.roundedRectPath(ctx, lx - 10, sy - 8, 248, data.sectors.length * 22 + 14, 5);
+      ctx.fillStyle = T.pillFill; ctx.fill();
+      ctx.strokeStyle = T.gridLine; ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
       data.sectors.forEach((s, i) => {
         ctx.save();
         ctx.fillStyle = secPal[i];
@@ -1881,26 +2283,33 @@
       return;
     }
 
-    // FULL V27 FIGURE 3 NATIVE ATLAS LAYOUT:
-    // Left: full 1,051-tract Barcelona + 10 district borders + A/B inset boxes
-    // Middle: stacked 2.5x vector zoom insets (A: el Barri Gòtic, B: la Trinitat Vella)
-    // Right: live population-weighted histogram + colorbar + A/B/Mean summary strip
-    const rectMain = [56, 124, 594, 558];
+    // FULL V27 FIGURE 3 NATIVE ATLAS LAYOUT + CLICK-TO-INSPECT:
+    const rectMain = [56, 128, 590, 550];
     const cacheMain = drawBcnChoropleth(api, rectMain, colorForTract, {
       alpha: clamp(0.3 + 0.7 * progress, 0, 1),
       tooltipFn: tooltipFor,
+      onClickTract: onSelectTract,
+      highlightId: selId,
+      maskPort,
+      scaleBar: true,
     });
     if (!cacheMain) return;
 
     const lmA = (data.landmarks || []).find((x) => x.key === "A");
     const lmB = (data.landmarks || []).find((x) => x.key === "B");
-    const boxA = lmA ? [lmA.lon - 0.023, lmA.lat - 0.0145, lmA.lon + 0.023, lmA.lat + 0.0145] : [2.154, 41.368, 2.200, 41.397];
-    const boxB = lmB ? [lmB.lon - 0.023, lmB.lat - 0.0145, lmB.lon + 0.023, lmB.lat + 0.0145] : [2.167, 41.436, 2.213, 41.465];
+    const boxA = lmA ? [lmA.lon - 0.022, lmA.lat - 0.014, lmA.lon + 0.022, lmA.lat + 0.014] : [2.154, 41.368, 2.200, 41.397];
+    const boxB = selTract
+      ? [selTract.c[0] - 0.022, selTract.c[1] - 0.014, selTract.c[0] + 0.022, selTract.c[1] + 0.014]
+      : (lmB ? [lmB.lon - 0.022, lmB.lat - 0.014, lmB.lon + 0.022, lmB.lat + 0.014] : [2.167, 41.436, 2.213, 41.465]);
 
-    // Draw crisp inset locator frames + A/B badges on main map
+    // North-to-North (B top) and South-to-South (A bottom), matching SEA_25min so callout lines never cross!
+    const rectInTop = [676, 146, 368, 244];
+    const rectInBot = [676, 430, 368, 244];
+
+    // Draw crisp inset locator frames, dashed callout connectors, and A/B/★ badges on main map
     const drawBadge = (px, py, key, col) => {
       ctx.save();
-      ctx.beginPath(); ctx.arc(px, py, 9.5, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(px, py, 9.8, 0, Math.PI * 2);
       ctx.fillStyle = "#ffffff"; ctx.fill();
       ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.stroke();
       ctx.font = `700 12px ${FONT}`; ctx.fillStyle = col; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -1908,40 +2317,69 @@
       ctx.restore();
     };
 
-    [[boxA, lmA, "A", T.red], [boxB, lmB, "B", T.blue]].forEach(([bb, lm, key, col]) => {
+    const callouts = [
+      { bb: boxB, pt: selTract ? selTract.c : (lmB ? [lmB.lon, lmB.lat] : null), key: selTract ? "★" : "B", col: selTract ? T.amber : T.blue, targetRect: rectInTop },
+      { bb: boxA, pt: lmA ? [lmA.lon, lmA.lat] : null, key: "A", col: T.red, targetRect: rectInBot },
+    ];
+    callouts.forEach(({ bb, pt, key, col, targetRect }) => {
       const [x0, y0] = cacheMain.proj(bb[0], bb[3]);
       const [x1, y1] = cacheMain.proj(bb[2], bb[1]);
       ctx.save();
-      ctx.strokeStyle = api.isDark ? "rgba(226,232,240,0.68)" : "rgba(30,41,59,0.58)";
-      ctx.lineWidth = 1.25;
+      ctx.strokeStyle = key === "★" ? T.amber : (api.isDark ? "rgba(226,232,240,0.72)" : "rgba(30,41,59,0.62)");
+      ctx.lineWidth = key === "★" ? 1.8 : 1.3;
       ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      // Subtle parallel dashed connector from right edge of zoom box to left edge of 2.5× inset
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = key === "★" ? T.amber : (api.isDark ? "rgba(148,163,184,0.45)" : "rgba(100,116,139,0.42)");
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x1, (y0 + y1) * 0.5);
+      ctx.lineTo(targetRect[0] - 2, targetRect[1] + targetRect[3] * 0.5);
+      ctx.stroke();
+      ctx.setLineDash([]);
       ctx.restore();
-      if (lm) {
-        const [px, py] = cacheMain.proj(lm.lon, lm.lat);
+      if (pt) {
+        const [px, py] = cacheMain.proj(pt[0], pt[1]);
         drawBadge(px, py, key, col);
       }
     });
 
-    // MIDDLE COLUMN: TWO 2.5x LIVE VECTOR ZOOM INSETS
-    const rectInA = [672, 146, 372, 244];
-    const rectInB = [672, 430, 372, 244];
+    // MIDDLE COLUMN: TWO 2.5x LIVE VECTOR ZOOM INSETS (Top: B/Selected north, Bottom: A south)
+    const inBTitle = selTract
+      ? `★ ${data.barris[selTract.b] || "Selected"} — Detail (2.5×)`
+      : "B: la Trinitat Vella — Detail (2.5×)";
+    drawTitleText(ctx, inBTitle, rectInTop[0] + rectInTop[2] * 0.5, rectInTop[1] - 9, T, "center", 16.5);
+    const cacheB = drawBcnChoropleth(api, rectInTop, colorForTract, {
+      bbox: boxB, frame: true, maskPort, highlightId: selId,
+      alpha: clamp(0.3 + 0.7 * progress, 0, 1), tooltipFn: tooltipFor, onClickTract: onSelectTract,
+    });
+    if (cacheB) {
+      const pt = selTract ? selTract.c : (lmB ? [lmB.lon, lmB.lat] : null);
+      if (pt) {
+        const [px, py] = cacheB.proj(pt[0], pt[1]);
+        drawBadge(px, py, selTract ? "★" : "B", selTract ? T.amber : T.blue);
+      }
+    }
+    if (selTract) {
+      const rx = rectInTop[0] + rectInTop[2] - 74, ry = rectInTop[1] + 8;
+      ctx.save();
+      api.roundedRectPath(ctx, rx, ry, 66, 22, 4);
+      ctx.fillStyle = T.pillFill; ctx.fill();
+      ctx.strokeStyle = T.amber; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.font = `700 11.5px ${FONT}`; ctx.fillStyle = T.amber; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("Reset B", rx + 33, ry + 11.5);
+      ctx.restore();
+      api.addHitRect([rx, ry, 66, 22], "Reset Inset B to la Trinitat Vella", () => api.updateInteractive({ selectedTractId: null }));
+    }
 
-    drawTitleText(ctx, "A: el Barri Gòtic — Detail (2.5×)", rectInA[0] + rectInA[2] * 0.5, rectInA[1] - 9, T, "center", 17);
-    const cacheA = drawBcnChoropleth(api, rectInA, colorForTract, {
-      bbox: boxA, frame: true, alpha: clamp(0.3 + 0.7 * progress, 0, 1), tooltipFn: tooltipFor,
+    drawTitleText(ctx, "A: el Barri Gòtic — Detail (2.5×)", rectInBot[0] + rectInBot[2] * 0.5, rectInBot[1] - 9, T, "center", 16.5);
+    const cacheA = drawBcnChoropleth(api, rectInBot, colorForTract, {
+      bbox: boxA, frame: true, maskPort, highlightId: selId,
+      alpha: clamp(0.3 + 0.7 * progress, 0, 1), tooltipFn: tooltipFor, onClickTract: onSelectTract,
     });
     if (cacheA && lmA) {
       const [px, py] = cacheA.proj(lmA.lon, lmA.lat);
       drawBadge(px, py, "A", T.red);
-    }
-
-    drawTitleText(ctx, "B: la Trinitat Vella — Detail (2.5×)", rectInB[0] + rectInB[2] * 0.5, rectInB[1] - 9, T, "center", 17);
-    const cacheB = drawBcnChoropleth(api, rectInB, colorForTract, {
-      bbox: boxB, frame: true, alpha: clamp(0.3 + 0.7 * progress, 0, 1), tooltipFn: tooltipFor,
-    });
-    if (cacheB && lmB) {
-      const [px, py] = cacheB.proj(lmB.lon, lmB.lat);
-      drawBadge(px, py, "B", T.blue);
     }
 
     // RIGHT COLUMN: LIVE V27 HISTOGRAM + COLORBAR + COMPACT SUMMARY CARD
@@ -1976,21 +2414,47 @@
         ctx.beginPath(); ctx.moveTo(xz, yt); ctx.lineTo(xz, yb); ctx.stroke(); ctx.restore();
       }
 
-      mainBins.forEach((pct, idx) => {
-        const b0 = H.lo + idx * H.step;
-        const b1 = b0 + H.step;
-        if (b1 < xLo || b0 > xHi || pct < 0.06) return;
-        const [px0, py] = axH.toPx(b0, Math.min(yMax, pct * progress));
-        const [px1, yb] = axH.toPx(b1, 0);
-        const isNeg = (hKey === "welfare" || isNaive) && b0 < 0;
+      // Continuous SEA_25min step-polygon silhouette (soft translucent fill + crisp top stroke, zero internal walls)
+      const [, yBaseH] = axH.toPx(xLo, 0);
+      const drawMiniStep = (filterFn, fillCol, strokeCol) => {
+        const segs = [];
+        mainBins.forEach((pct, idx) => {
+          const b0 = H.lo + idx * H.step;
+          const b1 = b0 + H.step;
+          if (b1 < xLo || b0 > xHi || !filterFn(b0)) return;
+          const [px0, py] = axH.toPx(Math.max(xLo, b0), Math.min(yMax, pct * progress));
+          const [px1] = axH.toPx(Math.min(xHi, b1), 0);
+          segs.push([px0, px1, py]);
+        });
+        if (!segs.length) return;
         ctx.save();
-        ctx.fillStyle = (hKey === "cost" || isNeg) ? T.shadeRed : T.shadeBlue;
-        ctx.strokeStyle = (hKey === "cost" || isNeg) ? T.red : T.blue;
-        ctx.lineWidth = 0.85;
-        ctx.fillRect(px0, py, px1 - px0, yb - py);
-        ctx.strokeRect(px0, py, px1 - px0, yb - py);
+        ctx.beginPath();
+        ctx.moveTo(segs[0][0], yBaseH);
+        segs.forEach(([x0p, x1p, yp]) => { ctx.lineTo(x0p, yp); ctx.lineTo(x1p, yp); });
+        ctx.lineTo(segs[segs.length - 1][1], yBaseH);
+        ctx.closePath();
+        ctx.fillStyle = fillCol;
+        ctx.globalAlpha = api.isDark ? 0.22 : 0.14;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        segs.forEach(([x0p, x1p, yp], si) => {
+          if (si === 0) ctx.moveTo(x0p, yp); else ctx.lineTo(x0p, yp);
+          ctx.lineTo(x1p, yp);
+        });
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
         ctx.restore();
-      });
+      };
+      if (hKey === "cost") {
+        drawMiniStep(() => true, T.red, T.red);
+      } else if (hKey === "welfare" || isNaive) {
+        drawMiniStep((b0) => b0 < 0, T.red, T.red);
+        drawMiniStep((b0) => b0 >= 0, T.blue, T.blue);
+      } else {
+        drawMiniStep(() => true, T.blue, T.blue);
+      }
 
       if (compBins.length) {
         ctx.save();
@@ -2023,6 +2487,19 @@
       ctx.setLineDash([2, 3]); ctx.strokeStyle = api.isDark ? "#cbd5e1" : "#334155"; ctx.lineWidth = 1.8;
       ctx.beginPath(); ctx.moveTo(mxB, ytA); ctx.lineTo(mxB, ybA); ctx.stroke();
       ctx.setLineDash([]);
+
+      // Live clicked-tract pin dropped straight onto histogram!
+      if (selTract) {
+        const sVal = layer === "income" ? selTract.v[1] : (layer === "cost" ? selTract.v[2] : (layer === "naive" ? selTract.v[3] : selTract.v[0]));
+        const [sx, syt] = axH.toPx(clamp(sVal, xLo, xHi), yMax * 0.92);
+        const [, syb] = axH.toPx(clamp(sVal, xLo, xHi), 0);
+        ctx.strokeStyle = T.amber; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(sx, syt); ctx.lineTo(sx, syb); ctx.stroke();
+        ctx.beginPath(); ctx.arc(sx, syt, 5.2, 0, Math.PI * 2);
+        ctx.fillStyle = T.amber; ctx.fill();
+        ctx.strokeStyle = T.bg; ctx.lineWidth = 1.4; ctx.stroke();
+      }
+
       ctx.font = `700 15px ${FONT}`; ctx.textAlign = "right";
       ctx.fillStyle = hKey === "cost" ? T.red : T.blue;
       ctx.fillText(isNaive ? `Naive (r = −0.61)` : `Full network: ${meanA.toFixed(2)}`, rightX + rightW - 14, histRect[1] + 24);
@@ -2032,34 +2509,49 @@
       ctx.restore();
     }
 
-    // Colorbar directly below histogram
+    // Colorbar directly below histogram — gradient stops aligned EXACTLY to numeric stops with crisp 0.0 tick
     const legY = 410;
     const barW = rightW - 16;
     const barH = 14;
     const pal = layer === "income" ? incPal : (layer === "cost" ? costPal : divPal);
+    const numStops = layer === "income" ? [1.5, 3.5, 5.5, 8.5, 13.0]
+      : layer === "cost" ? [1.0, 2.2, 3.6, 5.8, 9.0]
+      : layer === "naive" ? [-4.5, -1.8, 0.0, 1.3, 2.6, 4.0, 5.5]
+      : [-2.0, -0.5, 0.0, 1.3, 2.8, 4.8, 7.8];
+    const sMin = numStops[0], sMax = numStops[numStops.length - 1];
     ctx.save();
     const grad = ctx.createLinearGradient(rightX + 8, 0, rightX + 8 + barW, 0);
-    pal.forEach((rgb, i) => grad.addColorStop(i / (pal.length - 1), `rgb(${rgb.join(",")})`));
+    pal.forEach((rgb, i) => {
+      const frac = clamp((numStops[i] - sMin) / Math.max(1e-6, sMax - sMin), 0, 1);
+      grad.addColorStop(frac, `rgb(${rgb.join(",")})`);
+    });
     api.roundedRectPath(ctx, rightX + 8, legY, barW, barH, 3);
     ctx.fillStyle = grad; ctx.fill();
     ctx.strokeStyle = T.hairline || T.gridLine; ctx.lineWidth = 1; ctx.stroke();
+
+    const zeroFrac = (layer === "welfare" || layer === "naive") ? clamp((0 - sMin) / (sMax - sMin), 0.1, 0.9) : 0.5;
+    if (layer === "welfare" || layer === "naive") {
+      const zx = rightX + 8 + barW * zeroFrac;
+      ctx.strokeStyle = T.ink; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(zx, legY - 2); ctx.lineTo(zx, legY + barH + 3); ctx.stroke();
+    }
     const ticks = layer === "income" ? ["+1.5", "+5.5", "+13.0 lp"]
       : layer === "cost" ? ["+1.0", "+3.6", "+9.0 lp"]
-      : layer === "naive" ? ["−4.5", "0.0", "+4.5 lp"]
-      : ["−2.0", "0.0", "+5.5 lp"];
-    ctx.font = `500 14.2px ${MONO}`; ctx.fillStyle = T.muted;
+      : layer === "naive" ? ["−4.5", "0.0", "+5.5 lp"]
+      : ["−2.0", "0.0", "+7.8 lp"];
+    ctx.font = `500 14px ${MONO}`; ctx.fillStyle = T.muted;
     ctx.textAlign = "left";   ctx.fillText(ticks[0], rightX + 8, legY + 30);
-    ctx.textAlign = "center"; ctx.fillText(ticks[1], rightX + 8 + barW * 0.5, legY + 30);
+    ctx.textAlign = "center"; ctx.fillText(ticks[1], rightX + 8 + barW * zeroFrac, legY + 30);
     ctx.textAlign = "right";  ctx.fillText(ticks[2], rightX + 8 + barW, legY + 30);
 
-    // Compact A / B / Mean comparison table card (bottom-right)
+    // Compact A / B (or ★ Selected) / Mean comparison table card (bottom-right)
     const boxY = 454;
     const boxH = 220;
     api.roundedRectPath(ctx, rightX, boxY, rightW, boxH, 6);
     ctx.fillStyle = T.pillFill; ctx.fill();
     ctx.strokeStyle = T.borderStrong || T.gridLine; ctx.lineWidth = 1.2; ctx.stroke();
 
-    const cols = [rightX + 14, rightX + 226, rightX + 298, rightX + 372, rightX + 456];
+    const cols = [rightX + 14, rightX + 236, rightX + 306, rightX + 378, rightX + 456];
     ctx.font = `600 14.2px ${FONT}`; ctx.fillStyle = T.muted;
     ctx.textAlign = "left";  ctx.fillText("July vs. Jan 2018 (lp)", cols[0], boxY + 28);
     ctx.textAlign = "right"; ctx.fillText("Inc.", cols[1], boxY + 28);
@@ -2070,9 +2562,20 @@
     ctx.strokeStyle = T.gridLine; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(rightX + 14, boxY + 38); ctx.lineTo(rightX + rightW - 14, boxY + 38); ctx.stroke();
 
+    const rowB = selTract
+      ? {
+          lbl: `★ ${(data.barris[selTract.b] || "Tract").slice(0, 19)}`,
+          inc: `+${selTract.v[1].toFixed(2)}`,
+          cost: selTract.v[2].toFixed(2),
+          net: `${selTract.v[0] >= 0 ? "+" : ""}${selTract.v[0].toFixed(2)}`,
+          naive: `${selTract.v[3] >= 0 ? "+" : "−"}${Math.abs(selTract.v[3]).toFixed(2)}`,
+          accent: true,
+        }
+      : { lbl: "B · la Trinitat Vella", inc: "+3.46", cost: "1.76", net: "+1.69", naive: "+3.11" };
+
     const tblRows = [
       { lbl: "A · el Barri Gòtic",    inc: "+13.23", cost: "8.73", net: "+4.50", naive: "−4.21" },
-      { lbl: "B · la Trinitat Vella", inc: "+3.46",  cost: "1.76", net: "+1.69", naive: "+3.11" },
+      rowB,
       { lbl: "Barcelona Mean",        inc: "+4.74",  cost: "3.02", net: "+1.73", naive: "+1.79", bold: true },
       { lbl: "Median (98.5% gain)",   inc: "+4.42",  cost: "2.89", net: "+1.45", naive: "r=−.61" },
     ];
@@ -2082,10 +2585,14 @@
         ctx.strokeStyle = T.gridLine;
         ctx.beginPath(); ctx.moveTo(rightX + 14, ry - 18); ctx.lineTo(rightX + rightW - 14, ry - 18); ctx.stroke();
       }
-      ctx.font = `${r.bold ? "700" : "500"} 15.2px ${FONT}`;
-      ctx.fillStyle = r.bold ? T.blue : T.ink;
+      if (r.accent) {
+        ctx.fillStyle = api.isDark ? "rgba(251,191,36,0.12)" : "rgba(245,158,11,0.11)";
+        ctx.fillRect(rightX + 8, ry - 16, rightW - 16, 26);
+      }
+      ctx.font = `${r.bold || r.accent ? "700" : "500"} 15px ${FONT}`;
+      ctx.fillStyle = r.accent ? T.amber : (r.bold ? T.blue : T.ink);
       ctx.textAlign = "left"; ctx.fillText(r.lbl, cols[0], ry);
-      ctx.font = `${r.bold ? "700" : "500"} 14.8px ${MONO}`;
+      ctx.font = `${r.bold || r.accent ? "700" : "500"} 14.5px ${MONO}`;
       ctx.textAlign = "right";
       ctx.fillStyle = T.blue; ctx.fillText(r.inc, cols[1], ry);
       ctx.fillStyle = T.red;  ctx.fillText(r.cost, cols[2], ry);
@@ -2093,8 +2600,8 @@
       ctx.fillStyle = r.naive.startsWith("−") || r.naive.startsWith("r=") ? T.red : T.muted;
       ctx.fillText(r.naive, cols[4], ry);
     });
-    ctx.font = `500 13.8px ${FONT}`; ctx.fillStyle = T.muted; ctx.textAlign = "left";
-    ctx.fillText("95% CI [0.05, 3.67] · fixed-κ CI [1.55, 1.90] · €27/mo · hover tracts", rightX + 14, boxY + 202);
+    ctx.font = `500 13.5px ${FONT}`; ctx.fillStyle = T.muted; ctx.textAlign = "left";
+    ctx.fillText("95% CI [0.05, 3.67] · €27/mo · click any tract on map to zoom & pin", rightX + 14, boxY + 202);
     ctx.restore();
   }
 
@@ -2111,19 +2618,25 @@
     const isNaiveCmp = met === "naive_cmp";
     const hKey = isNaiveCmp ? "welfare" : met;
     const series = H[hKey] || H.welfare;
-    const rect = [56, 134, 1488, 538];
+    // Centered ~74% frame matching SEA_25min histogram proportions, with clean inline legend underneath
+    const rect = [208, 138, 1184, 468];
 
     const xLo = isNaiveCmp ? -4.0 : (hKey === "welfare" ? -1.8 : (hKey === "cost" ? 0.0 : -0.5));
     const xHi = isNaiveCmp ? 7.0 : (hKey === "welfare" ? 7.5 : (hKey === "cost" ? 10.0 : 13.5));
     const yMax = hKey === "income" ? 30 : 21;
     const mainCol = hKey === "cost" ? T.red : T.blue;
-    const titleMap = {
-      welfare:   "Net resident welfare: Full Network (+1.73 lp, 98.5% gain) vs. Direct Round h = 0 (+0.71 lp, 81.4% gain)",
-      naive_cmp: "Omitting urban networks: Full Network (blue) vs. Naive Col (2) no-network outline (red, r = −0.61)",
-      income:    "Resident income growth: Full Network (+4.74 lp) vs. Direct Round h = 0 (+3.47 lp)",
-      cost:      "Living-cost growth: Full Network (+3.02 lp) vs. Direct Round h = 0 (+2.76 lp)",
+    const subMap = {
+      welfare:   "Net resident welfare: 98.5% gain under Full Network vs. 81.4% under Direct Round (h = 0)",
+      naive_cmp: "Omitting urban networks reverses the spatial distribution (r = −0.61 across 1,053 tracts)",
+      income:    "Resident income growth: network spillovers add +1.27 lp above the direct round",
+      cost:      "Living-cost growth: shopping links diffuse price spikes across residential tracts",
     };
-    drawTitleText(ctx, titleMap[met] || titleMap.welfare, rect[0] + 78, rect[1] - 8, T, "left", 20);
+    ctx.save();
+    ctx.font = `500 16.5px ${FONT}`;
+    ctx.fillStyle = T.muted;
+    ctx.textAlign = "left";
+    ctx.fillText(subMap[met] || subMap.welfare, rect[0] + 74, rect[1] - 10);
+    ctx.restore();
 
     const ax = api.drawAxes(rect, {
       xRange: [xLo, xHi],
@@ -2132,84 +2645,165 @@
       yLabel: "Population share (%)",
       xTicks: isNaiveCmp ? [-4, -2, 0, 2, 4, 6] : (hKey === "welfare" ? [-1, 0, 1, 2, 3, 4, 5, 6, 7] : [0, 2, 4, 6, 8, 10, 12]),
       yTicks: hKey === "income" ? [0, 10, 20, 30] : [0, 5, 10, 15, 20],
-      pad: { left: 74, right: 24, top: 18, bottom: 52 },
+      pad: { left: 74, right: 24, top: 20, bottom: 52 },
     });
 
     if (xLo < 0) {
       const [xz, yt] = ax.toPx(0, yMax);
       const [, yb] = ax.toPx(0, 0);
-      ctx.save(); ctx.strokeStyle = T.muted; ctx.lineWidth = 1.3;
+      ctx.save(); ctx.strokeStyle = T.muted; ctx.lineWidth = 1.1; ctx.globalAlpha = 0.65;
       ctx.beginPath(); ctx.moveTo(xz, yt); ctx.lineTo(xz, yb); ctx.stroke(); ctx.restore();
     }
 
     const bins = series.full;
     const compBins = isNaiveCmp ? series.naive : (series.direct && series.direct.length ? series.direct : series.naive);
-    const compLbl = isNaiveCmp ? "Naive Col (2)" : "Direct round (h=0)";
+    const compLbl = isNaiveCmp ? "Naive Col (2)" : "Direct round (h = 0)";
     const compCol = isNaiveCmp ? T.red : (api.isDark ? "#cbd5e1" : "#334155");
+    const [, yBase] = ax.toPx(xLo, 0);
 
+    // Continuous SEA_25min step-polygon silhouette for Full Network (no internal vertical bar walls)
+    const drawStepSilhouette = (filterFn, fillCol, strokeCol) => {
+      const segs = [];
+      bins.forEach((pct, idx) => {
+        const b0 = H.lo + idx * H.step;
+        const b1 = b0 + H.step;
+        if (b1 < xLo || b0 > xHi || !filterFn(b0)) return;
+        const [px0, py] = ax.toPx(Math.max(xLo, b0), Math.min(yMax, pct * progress));
+        const [px1] = ax.toPx(Math.min(xHi, b1), 0);
+        segs.push([px0, px1, py]);
+      });
+      if (!segs.length) return;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(segs[0][0], yBase);
+      segs.forEach(([x0p, x1p, yp]) => { ctx.lineTo(x0p, yp); ctx.lineTo(x1p, yp); });
+      ctx.lineTo(segs[segs.length - 1][1], yBase);
+      ctx.closePath();
+      ctx.fillStyle = fillCol;
+      ctx.globalAlpha = api.isDark ? 0.21 : 0.13;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      segs.forEach(([x0p, x1p, yp], si) => {
+        if (si === 0) ctx.moveTo(x0p, yp); else ctx.lineTo(x0p, yp);
+        ctx.lineTo(x1p, yp);
+      });
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    if (hKey === "cost") {
+      drawStepSilhouette(() => true, T.red, T.red);
+    } else if (hKey === "welfare" && xLo < 0) {
+      drawStepSilhouette((b0) => b0 < 0, T.red, T.red);
+      drawStepSilhouette((b0) => b0 >= 0, T.blue, T.blue);
+    } else {
+      drawStepSilhouette(() => true, T.blue, T.blue);
+    }
+
+    // Invisible interactive hit rectangles per bin so hover tooltips remain 100% live
     bins.forEach((pct, idx) => {
       const b0 = H.lo + idx * H.step;
       const b1 = b0 + H.step;
       if (b1 < xLo || b0 > xHi) return;
-      const [px0, py] = ax.toPx(b0, Math.min(yMax, pct * progress));
-      const [px1, yb] = ax.toPx(b1, 0);
-      if (pct > 0.05) {
-        ctx.save();
-        ctx.fillStyle = hKey === "cost" ? T.shadeRed : (b0 < 0 ? T.shadeRed : T.shadeBlue);
-        ctx.strokeStyle = hKey === "cost" ? T.red : (b0 < 0 ? T.red : T.blue);
-        ctx.lineWidth = 1.1;
-        ctx.fillRect(px0, py, px1 - px0, yb - py);
-        ctx.strokeRect(px0, py, px1 - px0, yb - py);
-        ctx.restore();
+      const topPct = Math.max(pct, compBins[idx] || 0);
+      if (topPct > 0.08) {
+        const [px0, py] = ax.toPx(b0, Math.min(yMax, topPct * progress));
+        const [px1] = ax.toPx(b1, 0);
         api.addHitRect(
-          [px0, py, Math.max(8, px1 - px0), Math.max(12, yb - py)],
+          [px0, py, Math.max(8, px1 - px0), Math.max(12, yBase - py)],
           `<b>Bin [${b0.toFixed(2)}, ${b1.toFixed(2)}] lp</b>Full network pop. share: <strong>${pct.toFixed(2)}%</strong><br>${compLbl} pop. share: <strong>${(compBins[idx] || 0).toFixed(2)}%</strong>`
         );
       }
     });
 
-    // Draw exact step outline (Direct round h=0 or Naive Col 2)
+    // Crisp comparison step outline (Direct round h=0 or Naive Col 2)
     ctx.save();
     ctx.strokeStyle = compCol;
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = 2.3;
     ctx.beginPath();
     let started = false;
     compBins.forEach((pct, idx) => {
       const b0 = H.lo + idx * H.step;
       const b1 = b0 + H.step;
       if (b1 < xLo || b0 > xHi) return;
-      const [px0, py] = ax.toPx(b0, Math.min(yMax - 0.3, pct * progress));
-      const [px1] = ax.toPx(b1, 0);
+      const [px0, py] = ax.toPx(Math.max(xLo, b0), Math.min(yMax - 0.3, pct * progress));
+      const [px1] = ax.toPx(Math.min(xHi, b1), 0);
       if (!started) { ctx.moveTo(px0, py); started = true; } else { ctx.lineTo(px0, py); }
       ctx.lineTo(px1, py);
     });
     ctx.stroke();
     ctx.restore();
 
-    const drawMeanLine = (v, lbl, col, dash, yFrac, side = "right") => {
+    // Delicate vertical mean guides with non-overlapping unboxed top callouts
+    const meanFull = series.meanFull;
+    const meanComp = isNaiveCmp ? series.meanNaive : series.meanDirect;
+    const fullRight = meanFull >= meanComp;
+
+    const drawMeanGuide = (v, lbl, col, dash, alignRight) => {
       const [mx, yt] = ax.toPx(v, yMax);
       const [, yb] = ax.toPx(v, 0);
       ctx.save();
-      ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = 2.4;
+      ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = 1.9;
       ctx.beginPath(); ctx.moveTo(mx, yt); ctx.lineTo(mx, yb); ctx.stroke();
       ctx.setLineDash([]);
+      ctx.font = `700 15.5px ${FONT}`;
+      ctx.textAlign = alignRight ? "left" : "right";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = T.bg; ctx.lineWidth = 5;
+      const lx = mx + (alignRight ? 9 : -9);
+      const ly = yt + 14;
+      ctx.strokeText(lbl, lx, ly);
+      ctx.fillStyle = col;
+      ctx.fillText(lbl, lx, ly);
       ctx.restore();
-      api.drawScreenLabel(lbl, [mx, lerp(yt, yb, yFrac)], {
-        dx: side === "left" ? -10 : 10, dy: 0, align: side === "left" ? "right" : "left",
-        size: 16, weight: "700", color: col, pill: true,
-      });
     };
 
-    drawMeanLine(series.meanFull, `Full network mean: ${series.meanFull.toFixed(2)} lp`, mainCol, [7, 4], 0.13);
-    if (!isNaiveCmp) {
-      drawMeanLine(series.meanDirect, `Direct round (h=0) mean: ${series.meanDirect.toFixed(2)} lp`, compCol, [3, 3], 0.27);
-    } else {
-      drawMeanLine(series.meanNaive, `Naive mean: ${series.meanNaive.toFixed(2)} lp (spatial corr r = −0.61)`, T.red, [3, 3], 0.27);
-    }
+    drawMeanGuide(meanFull, `Full: ${meanFull.toFixed(2)} lp`, mainCol, [6, 4], fullRight);
+    drawMeanGuide(
+      meanComp,
+      isNaiveCmp ? `Naive: ${meanComp.toFixed(2)} lp` : `Direct: ${meanComp.toFixed(2)} lp`,
+      compCol,
+      [2.5, 3],
+      !fullRight
+    );
+
+    // Centered inline legend below x-axis (matching SEA_25min sea_p22-22.png)
+    const legY = rect[1] + rect[3] + 24;
+    const legItems = [
+      { kind: "filled", col: mainCol, txt: `Full Network (mean ${meanFull.toFixed(2)} lp)` },
+      { kind: "outline", col: compCol, txt: isNaiveCmp ? `Naive Col (2) no-network (mean ${meanComp.toFixed(2)} lp, r = −0.61)` : `Direct Round h = 0 (mean ${meanComp.toFixed(2)} lp)` },
+    ];
+    ctx.save();
+    ctx.font = `500 16px ${FONT}`;
+    const widths = legItems.map((it) => 28 + ctx.measureText(it.txt).width);
+    const gap = 36;
+    const totalW = widths.reduce((a, b) => a + b, 0) + gap;
+    let lx = rect[0] + 74 + (rect[2] - 98 - totalW) * 0.5;
+    legItems.forEach((it, idx) => {
+      if (it.kind === "filled") {
+        ctx.save();
+        ctx.fillStyle = it.col; ctx.globalAlpha = api.isDark ? 0.24 : 0.16;
+        ctx.fillRect(lx, legY - 7, 18, 13);
+        ctx.restore();
+        ctx.strokeStyle = it.col; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(lx, legY - 7); ctx.lineTo(lx + 18, legY - 7); ctx.stroke();
+      } else {
+        ctx.strokeStyle = it.col; ctx.lineWidth = 2.2;
+        ctx.strokeRect(lx + 0.5, legY - 6.5, 17, 12);
+      }
+      ctx.fillStyle = T.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(it.txt, lx + 26, legY);
+      lx += widths[idx] + gap;
+    });
+    ctx.restore();
   }
 
   /* ========================================================================
-     10. INCOME DECILES BAR CHART (Slide 28)
+     10. INCOME DECILES — TUFTE CONNECTED LOLLIPOP / DOT-STEM PROFILE (Slide 27)
      ======================================================================== */
   function drawDeciles(api, state, { progress }) {
     const ctx = api.ctx;
@@ -2217,20 +2811,26 @@
     const dec = window.BCN_CHARTS && window.BCN_CHARTS.deciles;
     if (!dec) return;
     const mode = state.decileMode || "boom_lp";
-    const rect = [56, 134, 1488, 538];
+    const rect = [188, 144, 1224, 496];
 
     const isEur = mode === "boom_eur";
     const isTax = mode === "tax_lp";
     const rows = isTax ? dec.taxFixed : dec.boom;
-    const title = isTax
+    const sub = isTax
       ? "Optimal 35% tourist tax + equal rebate: strongly progressive (+2.56 lp in D1 vs. +0.23 lp in D10)"
       : isEur
       ? "Seasonal tourism boom in euros per resident per month (€18 in D1 → €40 in D10)"
       : "Seasonal tourism boom by residence-income decile (+2.07 lp in D1 vs. +1.39 lp in D10)";
 
-    drawTitleText(ctx, title, rect[0] + 78, rect[1] - 8, T, "left", 20);
+    ctx.save();
+    ctx.font = `500 16.5px ${FONT}`;
+    ctx.fillStyle = T.muted;
+    ctx.textAlign = "left";
+    ctx.fillText(sub, rect[0] + 74, rect[1] - 10);
+    ctx.restore();
+
     const ax = api.drawAxes(rect, {
-      xRange: [0.3, 10.7],
+      xRange: [0.35, 10.65],
       yRange: [0, isEur ? 46 : 2.95],
       xLabel: "Residential tract income decile (1 = €10.6k/yr · 10 = €37.6k/yr)",
       yLabel: isEur ? "EUR / resident / month" : "Resident welfare gain (log points)",
@@ -2239,43 +2839,88 @@
       pad: { left: 74, right: 24, top: 18, bottom: 52 },
     });
 
-    // Mean dashed reference
+    const accentCol = isTax ? T.teal : T.blue;
     const meanVal = isTax ? 1.14 : (isEur ? 27.0 : 1.73);
-    const [mx0, my] = ax.toPx(0.3, meanVal);
-    const [mx1] = ax.toPx(10.7, meanVal);
+    const [mx0, my] = ax.toPx(0.35, meanVal);
+    const [mx1] = ax.toPx(10.65, meanVal);
     ctx.save();
-    ctx.setLineDash([6, 4]); ctx.strokeStyle = T.muted; ctx.lineWidth = 1.6;
+    ctx.setLineDash([6, 4]); ctx.strokeStyle = T.muted; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.85;
     ctx.beginPath(); ctx.moveTo(mx0, my); ctx.lineTo(mx1, my); ctx.stroke();
     ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    ctx.font = `600 15px ${FONT}`;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "bottom";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = T.bg; ctx.lineWidth = 4.5;
+    const meanTxt = `City mean: ${isEur ? "€27/mo" : meanVal.toFixed(2) + " lp"}`;
+    ctx.strokeText(meanTxt, mx1 - 6, my - 7);
+    ctx.fillStyle = T.muted;
+    ctx.fillText(meanTxt, mx1 - 6, my - 7);
     ctx.restore();
-    api.drawScreenLabel(`City mean: ${isEur ? "€27" : meanVal.toFixed(2) + " lp"}`, [mx1 - 8, my - 13], { align: "right", size: 15.5, weight: "600", color: T.muted });
 
-    rows.forEach((r, idx) => {
-      const boomR = dec.boom[idx];
+    // Compute screen coordinates for stems + connecting profile line
+    const pts = rows.map((r) => {
       const val = isEur ? r.eur_mo : r.welf_lp;
       const [bx, by] = ax.toPx(r.d, val * progress);
       const [, yBase] = ax.toPx(r.d, 0);
-      const barW = 78;
-      const col = isTax ? T.teal : (r.d === 1 || r.d === 10 ? T.blue : (api.isDark ? "#5d74b8" : "#6c7cc4"));
+      return { r, val, bx, by, yBase };
+    });
+
+    // Subtle connecting trend line across deciles
+    ctx.save();
+    ctx.strokeStyle = accentCol;
+    ctx.lineWidth = 2.4;
+    ctx.globalAlpha = 0.78;
+    ctx.beginPath();
+    pts.forEach((p, idx) => {
+      if (idx === 0) ctx.moveTo(p.bx, p.by); else ctx.lineTo(p.bx, p.by);
+    });
+    ctx.stroke();
+    ctx.restore();
+
+    pts.forEach((p, idx) => {
+      const { r, val, bx, by, yBase } = p;
+      const boomR = dec.boom[idx];
+      const isEnd = r.d === 1 || r.d === 10;
+
       ctx.save();
-      api.roundedRectPath(ctx, bx - barW / 2, by, barW, Math.max(2, yBase - by), 4);
-      ctx.fillStyle = col;
-      ctx.fill();
-      ctx.font = `700 16px ${MONO}`;
-      ctx.fillStyle = T.ink;
+      // Slender honest-zero vertical stem
+      ctx.strokeStyle = accentCol;
+      ctx.lineWidth = isEnd ? 3.2 : 2.2;
+      ctx.globalAlpha = isEnd ? 0.52 : 0.28;
+      ctx.beginPath(); ctx.moveTo(bx, yBase); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Clean lollipop node (solid at D1 & D10 endpoints, hollow T.bg-filled in D2–D9)
+      ctx.beginPath(); ctx.arc(bx, by, isEnd ? 7.4 : 6.2, 0, Math.PI * 2);
+      ctx.fillStyle = isEnd ? accentCol : T.bg; ctx.fill();
+      ctx.strokeStyle = isEnd ? T.bg : accentCol; ctx.lineWidth = isEnd ? 2.2 : 2.8; ctx.stroke();
+
+      // Collision-free direct value label (flips cleanly below dot whenever close beneath mean line)
+      const putBelow = (val < meanVal) && (Math.abs(by - my) < 38);
+      const ly = putBelow ? by + 23 : by - 16;
+      const valTxt = isEur ? `€${val.toFixed(0)}` : val.toFixed(2);
+      ctx.font = `${isEnd ? "700" : "600"} 15.8px ${MONO}`;
       ctx.textAlign = "center";
-      ctx.fillText(isEur ? `€${val.toFixed(0)}` : val.toFixed(2), bx, by - 10);
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = T.bg; ctx.lineWidth = 5.2;
+      ctx.strokeText(valTxt, bx, ly);
+      ctx.fillStyle = isEnd ? accentCol : T.ink;
+      ctx.fillText(valTxt, bx, ly);
       ctx.restore();
 
       api.addHitRect(
-        [bx - barW / 2, by - 20, barW, yBase - by + 24],
+        [bx - 28, Math.min(by, ly) - 14, 56, yBase - Math.min(by, ly) + 18],
         `<b>Income Decile ${r.d} (€${boomR.inc_pc.toLocaleString()}/yr)</b>Seasonal boom: <strong>+${boomR.welf_lp.toFixed(2)} lp</strong> (+${boomR.inc_lp.toFixed(2)} inc − ${boomR.cost_lp.toFixed(2)} cost · €${boomR.eur_mo.toFixed(1)}/mo)<br>Optimal 35% tax + rebate: <strong>+${dec.taxFixed[idx].welf_lp.toFixed(2)} lp</strong> (€${dec.taxFixed[idx].eur_mo.toFixed(1)}/mo)`
       );
     });
   }
 
   /* ========================================================================
-     11. LIVE 20-AREA MUNICIPAL TOURISM SURVEY VALIDATION (Slide 29, Fig 6)
+     11. LIVE 20-AREA MUNICIPAL TOURISM SURVEY VALIDATION (Slide 28, Fig 6)
+         Aligned to crisp unboxed Political-Economy grammar + 20-Area Map Tab
      ======================================================================== */
   function drawSurvey20(api, state, { progress }) {
     const ctx = api.ctx;
@@ -2284,30 +2929,107 @@
     if (!rows.length) return;
     const view = state.surveyView || "both";
 
+    // View 5 ("map"): Live 20-area Barcelona choropleth + ranked lollipop chart
+    if (view === "map") {
+      const data = window.BCN_TRACTS;
+      const areaIdx = window.BCN_SPATIAL && window.BCN_SPATIAL.surveyAreaByTract;
+      const tpAreas = (window.BCN_CHARTS && window.BCN_CHARTS.taxPreferences && window.BCN_CHARTS.taxPreferences.areas) || [];
+      if (data && areaIdx && tpAreas.length) {
+        const palOpp = api.isDark
+          ? [[36, 46, 66], [108, 62, 74], [176, 68, 72], [228, 92, 78], [252, 168, 128]]
+          : [[246, 244, 240], [248, 208, 184], [234, 134, 112], [194, 58, 66], [126, 20, 40]];
+        const oppStops = [6, 15, 28, 42, 55];
+
+        const mapRect = [56, 142, 650, 514];
+        drawTitleText(ctx, "(a) 2018 Municipal Survey: Share wanting less tourism (%)", mapRect[0] + 6, mapRect[1] - 10, T, "left", 18.5);
+        drawBcnChoropleth(
+          api,
+          mapRect,
+          (_t, ti) => {
+            const ai = areaIdx[ti];
+            const a = tpAreas[ai];
+            return a ? rampColor(a.opp, oppStops, palOpp) : T.land;
+          },
+          {
+            alpha: clamp(0.35 + 0.65 * progress, 0, 1),
+            maskPort: true,
+            scaleBar: true,
+            tooltipFn: (t, ti) => {
+              const a = tpAreas[areaIdx[ti]];
+              const barri = data.barris[t.b] || "Barcelona";
+              if (!a) return `<b>${barri}</b>`;
+              const sr = rows.find((r) => r.id === a.id);
+              return `<b>${a.name} (${a.id})</b>`
+                + `Want less local tourism (2018): <strong>${a.opp.toFixed(1)}%</strong><br>`
+                + (sr ? `Living costs: <strong>+${sr.cost.toFixed(2)} lp</strong> · Income: <strong>+${sr.inc.toFixed(2)} lp</strong><br>` : "")
+                + `<span class="tt-muted">Tract: ${barri}</span>`;
+            },
+          }
+        );
+
+        // Right: Ranked 20-area horizontal bar chart
+        const sorted = [...tpAreas].sort((a, b) => b.opp - a.opp);
+        const rRect = [742, 142, 802, 514];
+        drawTitleText(ctx, "(b) Opposition across all 20 reporting areas (6.7% → 54.8%)", rRect[0] + 190, rRect[1] - 10, T, "left", 18.5);
+        const axR = api.drawAxes(rRect, {
+          xRange: [0, 62],
+          yRange: [-0.6, sorted.length - 0.4],
+          xLabel: "Share wanting less tourism locally (%)",
+          xTicks: [0, 15, 30, 45, 60],
+          yTicks: [],
+          pad: { left: 192, right: 44, top: 10, bottom: 48 },
+        });
+        sorted.forEach((a, idx) => {
+          const yIdx = sorted.length - 1 - idx;
+          const [px, py] = axR.toPx(a.opp * progress, yIdx);
+          const [x0] = axR.toPx(0, yIdx);
+          const col = rampColor(a.opp, oppStops, palOpp);
+          ctx.save();
+          ctx.font = `${idx < 4 || idx >= 18 ? "700" : "500"} 13.5px ${FONT}`;
+          ctx.fillStyle = idx < 4 ? T.red : T.ink;
+          ctx.textAlign = "right"; ctx.textBaseline = "middle";
+          ctx.fillText(a.name, x0 - 10, py);
+          api.roundedRectPath(ctx, x0, py - 7, Math.max(3, px - x0), 14, 3);
+          ctx.fillStyle = col; ctx.fill();
+          ctx.font = `600 13px ${MONO}`; ctx.fillStyle = T.inkSoft; ctx.textAlign = "left";
+          ctx.fillText(`${a.opp.toFixed(1)}%`, px + 7, py + 0.5);
+          ctx.restore();
+        });
+        return;
+      }
+    }
+
     const panels = view === "welfare_flip"
       ? [
-          { rect: [56, 138, 720, 528], title: "(a) Full-network welfare vs. opposition (r = +0.82)", yKey: "welf", loKey: null, hiKey: null, col: T.teal, yRange: [-5.5, 5.5], xKey: "fewer18", rTxt: "With networks: positive gains everywhere (+0.82)" },
-          { rect: [824, 138, 720, 528], title: "(b) Naive no-network welfare (r = −0.82)", yKey: "naive_welf_a", loKey: null, hiKey: null, col: T.red, yRange: [-5.5, 5.5], xKey: "fewer18", rTxt: "Omitting networks flips correlation to −0.82!" },
+          { rect: [56, 142, 720, 520], title: "(a) Full-network welfare vs. opposition (r = +0.82)", yKey: "welf", loKey: null, hiKey: null, col: T.teal, yRange: [-5.5, 5.5], xKey: "fewer18", stats: ["r = +0.82 (positive gains everywhere)"] },
+          { rect: [824, 142, 720, 520], title: "(b) Naive no-network welfare (r = −0.82)", yKey: "naive_welf_a", loKey: null, hiKey: null, col: T.red, yRange: [-5.5, 5.5], xKey: "fewer18", stats: ["r = −0.82 (omitting networks flips sign)"] },
         ]
       : view === "naive_compare"
       ? [
-          { rect: [56, 138, 720, 528], title: "(a) Full-network income growth (r = +0.84)", yKey: "inc", loKey: "inc_p10", hiKey: "inc_p90", col: T.blue, yRange: [-2, 14.5], xKey: "fewer18", rTxt: "r = +0.84 (income > cost everywhere)" },
-          { rect: [824, 138, 720, 528], title: "(b) Naive no-network income (r = −0.78)", yKey: "naive_inc_u", loKey: null, hiKey: null, col: T.red, yRange: [-2, 14.5], xKey: "fewer18", rTxt: "Flat −0.2 lp ⇒ flips welfare negative (r = −0.82)!" },
+          { rect: [56, 142, 720, 520], title: "(a) Full-network income growth (r = +0.84)", yKey: "inc", loKey: "inc_p10", hiKey: "inc_p90", col: T.blue, yRange: [-2, 14.5], xKey: "fewer18", stats: ["r = +0.84 (income > cost everywhere)"] },
+          { rect: [824, 142, 720, 520], title: "(b) Naive no-network income (r = −0.78)", yKey: "naive_inc_u", loKey: null, hiKey: null, col: T.red, yRange: [-2, 14.5], xKey: "fewer18", stats: ["r = −0.78 (flat −0.2 lp flips welfare)"] },
         ]
       : view === "years"
       ? [
-          { rect: [56, 138, 720, 528], title: "(a) 2018 Survey vs. Living Costs (r = +0.84)", yKey: "cost", loKey: "cost_p10", hiKey: "cost_p90", col: T.red, yRange: [0, 14.5], xKey: "fewer18", rTxt: "2018 wave · R² = 0.71 alone, 0.77 w/ rent" },
-          { rect: [824, 138, 720, 528], title: "(b) 2019 Survey vs. Living Costs (r = +0.80)", yKey: "cost", loKey: "cost_p10", hiKey: "cost_p90", col: T.amber, yRange: [0, 14.5], xKey: "fewer19", rTxt: "2019 wave · same spatial opposition gradient" },
+          { rect: [56, 142, 720, 520], title: "(a) 2018 Survey vs. Living Costs (r = +0.84)", yKey: "cost", loKey: "cost_p10", hiKey: "cost_p90", col: T.red, yRange: [0, 14.5], xKey: "fewer18", stats: ["2018 wave · R² = 0.71 alone", "R² = 0.77 with asking rent"] },
+          { rect: [824, 142, 720, 520], title: "(b) 2019 Survey vs. Living Costs (r = +0.80)", yKey: "cost", loKey: "cost_p10", hiKey: "cost_p90", col: T.amber, yRange: [0, 14.5], xKey: "fewer19", stats: ["2019 wave · r = +0.80", "Same spatial opposition gradient"] },
         ]
       : [
-          { rect: [56, 138, 720, 528], title: "(a) Living-cost growth vs. opposition (r = +0.84)", yKey: "cost", loKey: "cost_p10", hiKey: "cost_p90", col: T.red, yRange: [0, 14.5], xKey: "fewer18", rTxt: "R² = 0.71 alone · 0.77 with asking rent" },
-          { rect: [824, 138, 720, 528], title: "(b) Income growth vs. opposition (r = +0.84)", yKey: "inc", loKey: "inc_p10", hiKey: "inc_p90", col: T.blue, yRange: [0, 14.5], xKey: "fewer18", rTxt: "Exceeds living costs in all 20 survey areas" },
+          { rect: [56, 142, 720, 520], title: "(a) Living-cost growth vs. opposition (r = +0.84)", yKey: "cost", loKey: "cost_p10", hiKey: "cost_p90", col: T.red, yRange: [0, 14.5], xKey: "fewer18", stats: ["r = +0.84 (R² = 0.71 alone)", "R² = 0.77 with asking rent"] },
+          { rect: [824, 142, 720, 520], title: "(b) Income growth vs. opposition (r = +0.84)", yKey: "inc", loKey: "inc_p10", hiKey: "inc_p90", col: T.blue, yRange: [0, 14.5], xKey: "fewer18", stats: ["r = +0.84 (R² = 0.71)", "Exceeds living costs in all 20 areas"] },
         ];
 
-    const calloutNames = new Set(["El Barri Gòtic", "La Barceloneta", "La Sagrada Família", "Nou Barris", "Sant Andreu"]);
+    // Collision-free direct label placement calibrated per area & panel
+    const lblPlacement = {
+      "El Barri Gòtic":     { dx: -10, dy: -8,  align: "right" },
+      "La Barceloneta":     { dx: 8,   dy: 20,  align: "left" },
+      "La Sagrada Família": { dx: -10, dy: 20,  align: "right" },
+      "Nou Barris":         { dx: 10,  dy: -16, align: "left" },
+      "Sant Andreu":        { dx: 10,  dy: 17,  align: "left" },
+    };
 
-    panels.forEach((P) => {
-      drawTitleText(ctx, P.title, P.rect[0] + 74, P.rect[1] - 10, T, "left", 19.5);
+    panels.forEach((P, pi) => {
+      drawTitleText(ctx, P.title, P.rect[0] + 74, P.rect[1] - 10, T, "left", 19);
       const ax = api.drawAxes(P.rect, {
         xRange: [0, 62],
         yRange: P.yRange,
@@ -2328,7 +3050,6 @@
         ctx.restore();
       }
 
-      // OLS regression line across the 20 areas
       const xs = rows.map((r) => r[P.xKey]);
       const ys = rows.map((r) => r[P.yKey]);
       const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -2338,10 +3059,9 @@
       const slope = num / den;
       const icpt = my - slope * mx;
       api.drawCurve([ax.toPx(5, icpt + slope * 5), ax.toPx(58, icpt + slope * 58)], {
-        color: P.col, width: 2.2, dash: [6, 5], alpha: 0.72, progress,
+        color: P.col, width: 2.3, dash: [6, 5], alpha: 0.78, progress,
       });
 
-      // Points + P10-P90 vertical tract dispersion whiskers
       rows.forEach((r) => {
         const xv = r[P.xKey];
         const yv = r[P.yKey];
@@ -2352,31 +3072,22 @@
           const [, yLo] = ax.toPx(xv, clamp(r[P.loKey], P.yRange[0], P.yRange[1]));
           const [, yHi] = ax.toPx(xv, clamp(r[P.hiKey], P.yRange[0], P.yRange[1]));
           ctx.strokeStyle = P.col;
-          ctx.globalAlpha = 0.35;
-          ctx.lineWidth = 2.0;
-          ctx.beginPath();
-          ctx.moveTo(px, yLo);
-          ctx.lineTo(px, yHi);
-          ctx.stroke();
+          ctx.globalAlpha = 0.50;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(px, yLo); ctx.lineTo(px, yHi); ctx.stroke();
         }
-        ctx.globalAlpha = clamp(0.2 + 0.8 * progress, 0, 1);
-        ctx.beginPath();
-        ctx.arc(px, py, 6.2, 0, Math.PI * 2);
-        ctx.fillStyle = P.col;
-        ctx.fill();
-        ctx.strokeStyle = T.bg;
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
+        ctx.globalAlpha = clamp(0.25 + 0.75 * progress, 0, 1);
+        ctx.beginPath(); ctx.arc(px, py, 5.6, 0, Math.PI * 2);
+        ctx.fillStyle = T.bg; ctx.fill();
+        ctx.strokeStyle = P.col; ctx.lineWidth = 2.4; ctx.stroke();
         ctx.restore();
 
-        if (calloutNames.has(r.name)) {
+        if (lblPlacement[r.name]) {
+          const cfg = lblPlacement[r.name];
+          const dyAdj = (pi === 1 && r.name === "La Barceloneta") ? -16 : cfg.dy;
           api.drawScreenLabel(r.name, [px, py], {
-            dx: xv > 44 ? -10 : 9,
-            dy: r.name === "Sant Andreu" ? 14 : -11,
-            align: xv > 44 ? "right" : "left",
-            size: 14.2,
-            weight: "600",
-            color: T.inkSoft,
+            dx: cfg.dx, dy: dyAdj, align: cfg.align,
+            size: 14, weight: "600", color: T.ink,
           });
         }
 
@@ -2387,40 +3098,46 @@
         );
       });
 
-      api.drawScreenLabel(P.rTxt, [P.rect[0] + 84, P.rect[1] + 28], { size: 15.2, weight: "700", color: P.col, pill: true });
+      // Clean unboxed upper-left stats matching 38/political-econ
+      ctx.save();
+      ctx.font = `600 15.5px ${FONT}`; ctx.fillStyle = P.col; ctx.textAlign = "left";
+      (P.stats || []).forEach((line, li) => {
+        ctx.fillStyle = li === 0 ? P.col : T.inkSoft;
+        ctx.fillText(line, P.rect[0] + 84, P.rect[1] + 38 + li * 22);
+      });
+      ctx.restore();
     });
   }
 
   /* ========================================================================
-     12. PROPOSITION 5.1 TWO-SIDED GE LE CHATELIER BOUNDS (Slide 34)
+     12. PROPOSITION 5.1 TWO-SIDED GE LE CHATELIER BOUNDS (Slide 33)
      ======================================================================== */
   function drawLeChatelierBounds(api, state, { progress }) {
     const ctx = api.ctx;
     const T = api.theme;
     const sig = state.boundSigma != null ? state.boundSigma : 3.46;
     const eps = state.boundEps != null ? state.boundEps : 3.30;
-    const rectL = [56, 166, 824, 458];
-    const rectR = [920, 166, 624, 458];
+    const rectL = [56, 166, 788, 458];
+    const rectR1 = [878, 166, 356, 458];
+    const rectR2 = [1252, 166, 292, 458];
 
-    // Left: Exact GE Le Chatelier hump curve Q(t) / (z' J_0^+ z) = t / (2 (1 + t)^2) <= 1/8!
-    drawTitleText(ctx, "Why second-order bias cannot blow up: exact GE 1/8 ceiling", rectL[0] + 96, rectL[1] - 10, T, "left", 19.5);
+    // Left: Exact GE Le Chatelier hump curve Q(t) / (z' S_0^+ z) = t / (2 (1 + t)^2) <= 1/8!
+    drawTitleText(ctx, "Why second-order bias cannot blow up: exact GE 1/8 ceiling", rectL[0] + 92, rectL[1] - 10, T, "left", 19);
     const ax = api.drawAxes(rectL, {
       xRange: [0, 6.2],
       yRange: [0, 0.17],
-      xLabel: "Relative household flexibility t = H_H / J_0 (grows with σ and ε)",
-      yLabel: "Aggregate 2nd-order gap / (Δz' J₀⁺ Δz)",
+      xLabel: "Relative household flexibility t = H / S₀ (grows with σ and ε)",
+      yLabel: "Aggregate 2nd-order gap / (Δz' S₀⁺ Δz)",
       xTicks: [0, 1, 2, 3, 4, 5, 6],
       yTicks: [{ v: 0, label: "0" }, { v: 0.0625, label: "1/16" }, { v: 0.125, label: "1/8" }],
-      pad: { left: 98, right: 24, top: 18, bottom: 54 },
+      pad: { left: 96, right: 20, top: 18, bottom: 54 },
     });
 
-    // Partial-equilibrium linear threat (dashed red shooting up: t / 2 -> clips!)
     const pePts = [];
     for (let t = 0; t <= 0.34; t += 0.02) pePts.push(ax.toPx(t, t * 0.5));
     api.drawCurve(pePts, { color: T.red, width: 2.2, dash: [5, 4] });
-    api.drawScreenLabel("PE threat (fixed p): grows linearly", ax.toPx(0.45, 0.157), { size: 15, weight: "600", color: T.red });
+    api.drawScreenLabel("PE threat (fixed p): grows linearly", ax.toPx(0.45, 0.157), { size: 14.8, weight: "600", color: T.red });
 
-    // Universal 1/8 ceiling dashed line
     const [cx0, cy8] = ax.toPx(0, 0.125);
     const [cx1] = ax.toPx(6.2, 0.125);
     ctx.save();
@@ -2428,16 +3145,14 @@
     ctx.beginPath(); ctx.moveTo(cx0, cy8); ctx.lineTo(cx1, cy8); ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
-    api.drawScreenLabel("Elasticity-free GE ceiling = 1/8", [cx1 - 8, cy8 - 13], { align: "right", size: 15.5, weight: "700", color: T.teal });
+    api.drawScreenLabel("Elasticity-free GE ceiling = 1/8", [cx1 - 8, cy8 - 13], { align: "right", size: 15, weight: "700", color: T.teal });
 
-    // Exact GE Le Chatelier hump curve t / (2 (1+t)^2)
     const gePts = [];
     for (let t = 0; t <= 6.1; t += 0.06) {
       gePts.push(ax.toPx(t, t / (2 * (1 + t) * (1 + t))));
     }
     api.drawCurve(gePts, { color: T.blue, width: 3.4, progress });
 
-    // Calibrated Barcelona ratios: Shopping sits at 96% of cap (t ≈ 1.48 at σ=3.46), Workplaces at 92% (t ≈ 0.56 at ε=3.30)
     const tShop = clamp(((sig - 1) / 2.46) * 1.48, 0.05, 6.0);
     const qShop = tShop / (2 * (1 + tShop) * (1 + tShop));
     const tWork = clamp(((eps - 1) / 2.30) * 0.56, 0.05, 6.0);
@@ -2451,38 +3166,83 @@
       ctx.fillStyle = col; ctx.fill();
       ctx.strokeStyle = T.bg; ctx.lineWidth = 2; ctx.stroke();
       ctx.restore();
-      api.drawScreenLabel(lbl, [px, py], { dx, dy, size: 14.8, weight: "700", color: col, pill: true });
+      api.drawScreenLabel(lbl, [px, py], { dx, dy, size: 14.5, weight: "700", color: col, pill: true });
     });
 
-    // Right: Barcelona Comparative GE Mobility Ordering (2.10 -> 2.02 -> 1.82 lp)
-    drawTitleText(ctx, "GE closure ordering: Tourism boom vs. tourist tax", rectR[0] + 68, rectR[1] - 10, T, "left", 19.5);
-    const ax2 = api.drawAxes(rectR, {
+    // Right 1: Tourism Boom Ordering (mobility lowers untaxed gain: 2.10 -> 2.02 -> 1.82 ↓)
+    drawTitleText(ctx, "Tourism boom (mobility ↓)", rectR1[0] + 54, rectR1[1] - 10, T, "left", 17.5);
+    const ax2 = api.drawAxes(rectR1, {
       xRange: [-0.5, 2.5],
-      yRange: [0, 2.5],
-      xLabel: "Workplace mobility closure (Barcelona QSM)",
-      yLabel: "Untaxed resident welfare (lp)",
-      xTicks: [{ v: 0, label: "Fixed (ε=1)" }, { v: 1, label: "Finite (ε=3.3)" }, { v: 2, label: "Perfect (ε→∞)" }],
+      yRange: [0, 2.55],
+      xLabel: "Workplace closure",
+      yLabel: "Welfare gain (lp)",
+      xTicks: [{ v: 0, label: "Fixed" }, { v: 1, label: "ε=3.3" }, { v: 2, label: "Perf." }],
       yTicks: [0, 0.5, 1.0, 1.5, 2.0],
-      pad: { left: 66, right: 20, top: 20, bottom: 52 },
+      pad: { left: 56, right: 12, top: 18, bottom: 54 },
     });
-
-    const mVals = [
-      { v: 2.10, lbl: "2.10 lp", sub: "Upper bound across closures; tax gain 1.14%", col: T.blue },
-      { v: 2.02, lbl: "2.02 lp", sub: "Workplace mobility compresses core prices; tax gain 1.17%", col: T.teal },
-      { v: 1.82, lbl: "1.82 lp", sub: "Perfect mobility leaks more terms-of-trade rents to tourists", col: T.amber },
+    const boomRows = [
+      { v: 2.10, lbl: "2.10", col: T.blue,  solid: true,  sub: "Fixed workplaces: upper bound across closures under an untaxed tourism boom." },
+      { v: 2.02, lbl: "2.02", col: T.teal,  solid: false, sub: "Finite mobility (ε = 3.3): labor reallocation compresses core prices, lowering boom windfall." },
+      { v: 1.82, lbl: "1.82", col: T.amber, solid: false, sub: "Perfect mobility (ε → ∞): leaks more terms-of-trade rents to tourists." },
     ];
-    mVals.forEach((m, i) => {
+    boomRows.forEach((m, i) => {
       const [bx, by] = ax2.toPx(i, m.v * progress);
       const [, yb] = ax2.toPx(i, 0);
-      const w = 94;
+      const w = 40;
       ctx.save();
-      api.roundedRectPath(ctx, bx - w / 2, by, w, Math.max(2, yb - by), 4);
-      ctx.fillStyle = m.col;
-      ctx.fill();
-      ctx.font = `700 17.5px ${MONO}`; ctx.fillStyle = m.col; ctx.textAlign = "center";
+      api.roundedRectPath(ctx, bx - w / 2, by, w, Math.max(2, yb - by), 1.5);
+      if (m.solid) {
+        ctx.fillStyle = m.col; ctx.fill();
+      } else {
+        ctx.save(); ctx.globalAlpha = api.isDark ? 0.28 : 0.20; ctx.fillStyle = m.col; ctx.fill(); ctx.restore();
+        ctx.strokeStyle = m.col; ctx.lineWidth = 2.0; ctx.stroke();
+      }
+      ctx.font = `700 15px ${MONO}`; ctx.fillStyle = m.col; ctx.textAlign = "center";
       ctx.fillText(m.lbl, bx, by - 10);
       ctx.restore();
-      api.addHitRect([bx - w / 2, by - 22, w, yb - by + 24], `<b>${m.lbl}</b>${m.sub}`);
+      api.addHitRect([bx - w / 2, by - 22, w, yb - by + 24], `<b>Boom welfare: ${m.lbl} lp</b>${m.sub}`);
+    });
+
+    // Right 2: Optimal 35% Tourist Tax Reversal — crisp Tufte 2-point slopegraph (honest zoomed scale)
+    drawTitleText(ctx, "35% Tax (mobility ↑)", rectR2[0] + 54, rectR2[1] - 10, T, "left", 17.5);
+    const ax3 = api.drawAxes(rectR2, {
+      xRange: [-0.38, 1.38],
+      yRange: [1.02, 1.24],
+      xLabel: "Tax closure",
+      yLabel: "Tax gain (%)",
+      xTicks: [{ v: 0, label: "Fixed" }, { v: 1, label: "ε=3.3" }],
+      yTicks: [1.05, 1.10, 1.15, 1.20],
+      pad: { left: 56, right: 16, top: 18, bottom: 54 },
+    });
+    const taxPts = [
+      { x: 0, v: 1.139, lbl: "+1.14%", col: T.blue, solid: false, sub: "Fixed workplaces: optimal uniform 35.2% tax raises resident welfare +1.14%." },
+      { x: 1, v: 1.169, lbl: "+1.17%", col: T.teal, solid: true,  sub: "Mobile workplaces (ε = 3.3): workers reallocate out of taxed hubs, cushioning earnings losses and raising tax gain to +1.17%!" },
+    ];
+    const tp0 = ax3.toPx(0, 1.139);
+    const tp1 = ax3.toPx(1, lerp(1.139, 1.169, progress));
+    ctx.save();
+    ctx.strokeStyle = T.gridLine; ctx.lineWidth = 1.2;
+    [0, 1].forEach((xv) => {
+      const [gx, gy0] = ax3.toPx(xv, 1.02);
+      const [, gy1] = ax3.toPx(xv, 1.235);
+      ctx.beginPath(); ctx.moveTo(gx, gy0); ctx.lineTo(gx, gy1); ctx.stroke();
+    });
+    ctx.strokeStyle = T.teal; ctx.lineWidth = 3.0;
+    ctx.beginPath(); ctx.moveTo(tp0[0], tp0[1]); ctx.lineTo(tp1[0], tp1[1]); ctx.stroke();
+    ctx.restore();
+    taxPts.forEach((m, i) => {
+      const [bx, by] = i === 0 ? tp0 : tp1;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(bx, by, 6.8, 0, Math.PI * 2);
+      ctx.fillStyle = m.solid ? m.col : T.bg; ctx.fill();
+      ctx.strokeStyle = m.solid ? T.bg : m.col; ctx.lineWidth = m.solid ? 2.0 : 2.6; ctx.stroke();
+      ctx.font = `700 14.8px ${MONO}`; ctx.fillStyle = m.col; ctx.textAlign = "center";
+      ctx.fillText(m.lbl, bx, by - 14);
+      ctx.restore();
+      api.addHitScreenCircle([bx, by], 18, `<b>35% Tax gain: ${m.lbl}</b>${m.sub}`);
+    });
+    api.drawScreenLabel("+0.03 pp ↗", [(tp0[0] + tp1[0]) * 0.5, (tp0[1] + tp1[1]) * 0.5 + 24], {
+      align: "center", size: 13.8, weight: "700", color: T.teal,
     });
   }
 
@@ -2747,6 +3507,26 @@
     ctx.restore();
 
     let running = 0;
+    const wBar = 56;
+    const endLevels = [];
+    RT.steps.forEach((st) => {
+      if (st.kind !== "total") running += st.val;
+      endLevels.push(st.kind === "total" ? st.val : running);
+    });
+
+    // Subtle horizontal dashed waterfall connectors linking consecutive staircase bars
+    ctx.save();
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = T.muted; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.65;
+    for (let idx = 0; idx < RT.steps.length - 1; idx++) {
+      const yv = endLevels[idx];
+      const [xA, yPx] = ax.toPx(idx, yv * progress);
+      const [xB] = ax.toPx(idx + 1, yv * progress);
+      ctx.beginPath(); ctx.moveTo(xA + wBar / 2, yPx); ctx.lineTo(xB - wBar / 2, yPx); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    running = 0;
     RT.steps.forEach((st, idx) => {
       const lo = st.kind === "total" ? 0 : Math.min(running, running + st.val);
       const hi = st.kind === "total" ? st.val : Math.max(running, running + st.val);
@@ -2754,17 +3534,29 @@
 
       const [bx, yTop] = ax.toPx(idx, hi * progress);
       const [, yBot] = ax.toPx(idx, lo * progress);
-      const w = 94;
-      const col = st.kind === "total" ? T.blue : (st.kind === "neg" ? T.red : T.teal);
+      const w = wBar;
+      const isFinal = st.kind === "total";
+      const col = isFinal ? T.blue : (st.kind === "neg" ? T.red : T.teal);
 
       ctx.save();
-      api.roundedRectPath(ctx, bx - w / 2, yTop, w, Math.max(4, yBot - yTop), 4);
-      ctx.fillStyle = col;
-      ctx.fill();
-      ctx.font = `700 16.5px ${MONO}`;
+      api.roundedRectPath(ctx, bx - w / 2, yTop, w, Math.max(4, yBot - yTop), 1.5);
+      if (isFinal) {
+        ctx.fillStyle = col;
+        ctx.fill();
+      } else {
+        ctx.save();
+        ctx.globalAlpha = api.isDark ? 0.28 : 0.20;
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+      }
+      ctx.font = `700 16px ${MONO}`;
       ctx.fillStyle = col;
       ctx.textAlign = "center";
-      const valStr = st.kind === "total" ? `${st.val.toFixed(1)}%` : `${st.val >= 0 ? "+" : ""}${st.val.toFixed(1)}%`;
+      const valStr = isFinal ? `${st.val.toFixed(1)}%` : `${st.val >= 0 ? "+" : ""}${st.val.toFixed(1)}%`;
       ctx.fillText(valStr, bx, yTop - 10);
       ctx.restore();
 
@@ -2777,9 +3569,18 @@
       ];
       api.addHitRect([bx - w / 2, yTop - 22, w, (yBot - yTop) + 26], `<b>${st.label.replace("\n", " ")}: ${valStr}</b>${tips[idx]}`);
     });
-    api.drawScreenLabel("Barcelona reform stay fee (~8.2% on €180 room)", [ax.toPx(2.0, 0)[0], syStat + 24], {
-      align: "center", size: 15, weight: "700", color: T.amber, pill: true,
-    });
+    ctx.save();
+    ctx.font = `700 14.8px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = T.bg; ctx.lineWidth = 5;
+    const statLbl = "Barcelona reform stay fee (~8.2% on €180 room)";
+    const statX = ax.toPx(1.9, 0)[0];
+    ctx.strokeText(statLbl, statX, syStat + 22);
+    ctx.fillStyle = T.amber;
+    ctx.fillText(statLbl, statX, syStat + 22);
+    ctx.restore();
   }
 
   /* ========================================================================
@@ -2793,7 +3594,7 @@
     drawTitleText(ctx, "Matching resident income growth to local factor payments (July 2018)", rect[0] + 74, rect[1] - 10, T, "left", 19.5);
     const ax = api.drawAxes(rect, {
       xRange: [-0.62, 0.28],
-      yRange: [4.38, 5.28],
+      yRange: [4.28, 5.28],
       xLabel: "Common income shift c (log points)",
       yLabel: "Barcelona July aggregate (log points)",
       xTicks: [
@@ -2839,7 +3640,7 @@
 
     // Dashed projection lines to intersection (-0.22, 4.74)
     const [xStar, yStar] = ax.toPx(-0.22, 4.74);
-    const [xAxisL, yAxisB] = ax.toPx(-0.62, 4.38);
+    const [xAxisL, yAxisB] = ax.toPx(-0.62, 4.28);
     ctx.save();
     ctx.setLineDash([5, 4]);
     ctx.strokeStyle = T.muted;
@@ -3012,7 +3813,7 @@
     const rectZoom = [652, 142, 600, 520];
     const centerBox = [2.136, 41.366, 2.202, 41.414];
 
-    const cMain = drawBcnChoropleth(api, rectMap, colorDensity, { alpha: clamp(0.35 + 0.65 * progress, 0, 1), tooltipFn: tipDensity });
+    const cMain = drawBcnChoropleth(api, rectMap, colorDensity, { alpha: clamp(0.35 + 0.65 * progress, 0, 1), tooltipFn: tipDensity, scaleBar: true });
     if (cMain) {
       const [x0, y0] = cMain.proj(centerBox[0], centerBox[3]);
       const [x1, y1] = cMain.proj(centerBox[2], centerBox[1]);
@@ -3494,6 +4295,13 @@
     const lblA = isMobCmp ? "(a) Nonlinear QSM: Fixed workplaces (35.3%)" : "(a) Empirical local tax index (35.4% uniform)";
     const lblB = isMobCmp ? "(b) Nonlinear QSM: Mobile ε = 3.3 (35.1%)" : "(b) QSM local tax index (35.2% uniform)";
 
+    const selTaxId = state.selectedTaxId != null ? String(state.selectedTaxId) : null;
+    const onSelectTax = (t) => {
+      const next = selTaxId === String(t.id) ? null : String(t.id);
+      api.updateInteractive({ selectedTaxId: next });
+    };
+    const maskPort = state.maskPort !== false;
+
     const tipTax = (t) => {
       const barri = data.barris[t.b] || "Barcelona";
       const distri = data.distris[t.d] || "";
@@ -3501,7 +4309,7 @@
       return `<b>${barri} <span class="tt-muted">(${distri})</span></b>`
         + `Empirical index: <strong>${tx[0] != null ? tx[0].toFixed(1) + "%" : "—"}</strong> · QSM index: <strong>${tx[1] != null ? tx[1].toFixed(1) + "%" : "—"}</strong><br>`
         + `Nonlinear QSM: Fixed <strong>${tx[2] != null ? tx[2].toFixed(1) + "%" : "—"}</strong> · Mobile <strong>${tx[3] != null ? tx[3].toFixed(1) + "%" : "—"}</strong><br>`
-        + `<span class="tt-muted">Annual tourist spending: €${(tx[4] || 0).toFixed(2)}M</span>`;
+        + `<span class="tt-muted">Annual tourist spending: €${(tx[4] || 0).toFixed(2)}M · click to cross-highlight</span>`;
     };
 
     const rectMapA = [56, 146, 456, 456];
@@ -3509,10 +4317,24 @@
     const rectScat = [1018, 146, 526, 456];
 
     drawTitleText(ctx, lblA, rectMapA[0] + rectMapA[2] * 0.5, rectMapA[1] - 10, T, "center", 17.5);
-    drawBcnChoropleth(api, rectMapA, (t) => taxColor(t.tx && t.tx[idxA]), { alpha: clamp(0.3 + 0.7 * progress, 0, 1), tooltipFn: tipTax });
+    drawBcnChoropleth(api, rectMapA, (t) => taxColor(t.tx && t.tx[idxA]), {
+      alpha: clamp(0.3 + 0.7 * progress, 0, 1),
+      tooltipFn: tipTax,
+      onClickTract: onSelectTax,
+      highlightId: selTaxId,
+      maskPort,
+      scaleBar: true,
+    });
 
     drawTitleText(ctx, lblB, rectMapB[0] + rectMapB[2] * 0.5, rectMapB[1] - 10, T, "center", 17.5);
-    drawBcnChoropleth(api, rectMapB, (t) => taxColor(t.tx && t.tx[idxB]), { alpha: clamp(0.3 + 0.7 * progress, 0, 1), tooltipFn: tipTax });
+    drawBcnChoropleth(api, rectMapB, (t) => taxColor(t.tx && t.tx[idxB]), {
+      alpha: clamp(0.3 + 0.7 * progress, 0, 1),
+      tooltipFn: tipTax,
+      onClickTract: onSelectTax,
+      highlightId: selTaxId,
+      maskPort,
+      showGeoLabels: false,
+    });
 
     // Shared colorbar under maps (a) & (b)
     const cbX = 180, cbW = 686, cbY = 618, cbH = 13;
@@ -3528,7 +4350,7 @@
     ctx.textAlign = "right";  ctx.fillText("52%+ (producer-price base)", cbX + cbW, cbY + 29);
     ctx.restore();
 
-    // Panel (c): Live Spatial Alignment Bubble Scatter
+    // Panel (c): Live Spatial Alignment Bubble Scatter with extended ceiling & size legend
     const ts = data.taxStats || { spearman: 0.719, weightedPearson: 0.893 };
     const scatTitle = isMobCmp
       ? "(c) Fixed vs. Mobile nonlinear QSM (r = 0.985)"
@@ -3536,8 +4358,8 @@
     drawTitleText(ctx, scatTitle, rectScat[0] + 64, rectScat[1] - 10, T, "left", 17.5);
 
     const axS = api.drawAxes(rectScat, {
-      xRange: [22, 54],
-      yRange: [22, 54],
+      xRange: [20, 56],
+      yRange: [20, 56],
       xLabel: isMobCmp ? "QSM Mobile optimal rate (%)" : "QSM local tax index (%)",
       yLabel: isMobCmp ? "QSM Fixed optimal rate (%)" : "Empirical local tax index (%)",
       xTicks: [25, 35, 45, 55],
@@ -3545,31 +4367,72 @@
       pad: { left: 60, right: 16, top: 14, bottom: 48 },
     });
 
-    api.drawCurve([axS.toPx(22, 22), axS.toPx(54, 54)], { color: T.muted, width: 1.5, dash: [6, 4], alpha: 0.75 });
+    api.drawCurve([axS.toPx(20, 20), axS.toPx(56, 56)], { color: T.muted, width: 1.5, dash: [6, 4], alpha: 0.75 });
 
     // Sort smallest-to-largest tourist spending so big hubs render crisply on top
     const activeT = data.tracts
       .filter((t) => t.tx && t.tx[idxA] != null && t.tx[idxB] != null && t.tx[idxA] >= 18 && t.tx[idxB] >= 18)
       .sort((a, b) => (a.tx[4] || 0) - (b.tx[4] || 0));
 
+    let selBubblePt = null;
+    let selTractObj = null;
     activeT.forEach((t) => {
-      const xv = clamp(t.tx[idxB], 22.3, 53.7);
-      const yv = clamp(t.tx[idxA], 22.3, 53.7);
-      const [px, py] = axS.toPx(xv, yv);
+      const rawX = t.tx[idxB], rawY = t.tx[idxA];
+      if (rawX > 55.6 || rawY > 55.6 || rawX < 20.4 || rawY < 20.4) return;
+      const [px, py] = axS.toPx(rawX, rawY);
       const spend = t.tx[4] || 0;
-      const rad = clamp(2.1 + Math.sqrt(spend) * 0.82, 2.2, 11.5);
+      const rad = clamp(2.1 + Math.sqrt(spend) * 0.80, 2.2, 11.2);
       const isHub = spend > 18;
+      const isSel = selTaxId && String(t.id) === selTaxId;
+      if (isSel) { selBubblePt = [px, py, rad]; selTractObj = t; }
       ctx.save();
       ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2);
-      ctx.fillStyle = isHub ? T.amber : T.blue;
-      ctx.globalAlpha = isHub ? 0.72 : (api.isDark ? 0.36 : 0.28);
+      ctx.fillStyle = isSel ? "#f59e0b" : (isHub ? T.amber : T.blue);
+      ctx.globalAlpha = isSel ? 0.95 : (isHub ? 0.72 : (api.isDark ? 0.36 : 0.28));
       ctx.fill();
-      if (isHub) { ctx.strokeStyle = T.bg; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.9; ctx.stroke(); }
+      if (isHub || isSel) {
+        ctx.strokeStyle = isSel ? T.ink : T.bg;
+        ctx.lineWidth = isSel ? 2.4 : 1.2;
+        ctx.globalAlpha = 0.95;
+        ctx.stroke();
+      }
       ctx.restore();
-      if (spend > 5 || rad > 4.2) {
-        api.addHitScreenCircle([px, py], Math.max(8, rad + 2), tipTax(t));
+      if (spend > 4 || rad > 3.8 || isSel) {
+        api.addHitScreenCircle([px, py], Math.max(8, rad + 2), tipTax(t), () => onSelectTax(t));
       }
     });
+
+    // Cross-highlighted bubble callout tag on Panel (c)
+    if (selBubblePt && selTractObj) {
+      const [bx, by, br] = selBubblePt;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(bx, by, br + 4.5, 0, Math.PI * 2);
+      ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.restore();
+      const bName = data.barris[selTractObj.b] || "Tract";
+      api.drawScreenLabel(
+        `${bName}: ${selTractObj.tx[idxA].toFixed(1)}% / ${selTractObj.tx[idxB].toFixed(1)}%`,
+        [bx, by],
+        { dx: bx > 1340 ? -12 : 12, dy: -14, align: bx > 1340 ? "right" : "left", size: 13.5, weight: "700", color: T.amber, pill: true }
+      );
+    }
+
+    // Crisp bubble-size legend in lower-right corner of Panel (c)
+    ctx.save();
+    const slX = rectScat[0] + 228, slY = rectScat[1] + 382;
+    ctx.font = `600 12px ${FONT}`; ctx.fillStyle = T.muted; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText("Tourist spend:", slX, slY);
+    [
+      { lbl: "€10M",  r: clamp(2.1 + Math.sqrt(10) * 0.80, 2.2, 11.2),  x: slX + 94,  col: T.blue },
+      { lbl: "€50M",  r: clamp(2.1 + Math.sqrt(50) * 0.80, 2.2, 11.2),  x: slX + 150, col: T.amber },
+      { lbl: "€150M", r: clamp(2.1 + Math.sqrt(150) * 0.80, 2.2, 11.2), x: slX + 216, col: T.amber },
+    ].forEach((b) => {
+      ctx.beginPath(); ctx.arc(b.x, slY, b.r, 0, Math.PI * 2);
+      ctx.fillStyle = b.col; ctx.globalAlpha = 0.65; ctx.fill();
+      ctx.globalAlpha = 1; ctx.fillStyle = T.muted;
+      ctx.font = `500 11.5px ${MONO}`; ctx.fillText(b.lbl, b.x + b.r + 4, slY + 0.5);
+    });
+    ctx.restore();
 
     // Bottom compact summary ribbon
     ctx.save();
@@ -3858,6 +4721,208 @@
   }
 
   /* ========================================================================
+     21. FACT 2: LIVE 6-ORIGIN INTERACTIVE SHOPPING vs. COMMUTING EXPLORER
+         (Slide 18 — Replaces Static WebPs with Native Dual Maps, 2× Zooms & Arcs)
+     ======================================================================== */
+  function drawFact2Explorer(api, state, { time, progress }) {
+    const ctx = api.ctx;
+    const T = api.theme;
+    const data = window.BCN_TRACTS;
+    const origins = (window.BCN_SPATIAL && window.BCN_SPATIAL.fact2Origins) || [];
+    if (!data || !origins.length) return;
+
+    const origKey = state.fact2Origin || "les_corts";
+    const orig = origins.find((o) => o.key === origKey) || origins[0];
+
+    // Hydrate sparse destination share maps for fast O(1) lookup across all 1,051 tracts
+    const shopMap = new Map();
+    (orig.shopSp || []).forEach(([idx, v]) => shopMap.set(idx, v));
+    const commMap = new Map();
+    (orig.commSp || []).forEach(([idx, v]) => commMap.set(idx, v));
+
+    const breaks = [0.05, 0.10, 0.50, 1.00, 1.50, 2.00, 2.50, 3.50];
+    const binLabels = [
+      "0.00 – 0.05", "0.05 – 0.10", "0.10 – 0.50", "0.50 – 1.00",
+      "1.00 – 1.50", "1.50 – 2.00", "2.00 – 2.50", "2.50 – 3.50", "3.50 – 18.0",
+    ];
+    // 9-bin Magma (Shopping) & Viridis (Commuting) matching SEA_25min Fact 2
+    const palShop = [
+      [36, 36, 44], [62, 42, 92], [104, 44, 126], [152, 50, 126],
+      [198, 66, 112], [232, 102, 96], [248, 152, 106], [253, 200, 140], [253, 244, 186],
+    ];
+    const palComm = [
+      [68, 22, 86], [70, 52, 126], [56, 86, 140], [42, 118, 142],
+      [32, 148, 140], [54, 178, 122], [114, 206, 88], [184, 224, 54], [246, 232, 48],
+    ];
+    const binColor = (val, pal) => {
+      let b = 0;
+      while (b < breaks.length && val > breaks[b]) b++;
+      const rgb = pal[clamp(b, 0, pal.length - 1)];
+      return `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+    };
+
+    const panels = [
+      {
+        title: `CaixaBank Card Spending — ${orig.label} (${orig.homeShopPct.toFixed(1)}% home)`,
+        titleCol: T.red,
+        legendHead: "Spending share (%)",
+        mapRect: [48, 176, 534, 482],
+        legX: 596,
+        zoomRect: [594, 468, 190, 190],
+        valMap: shopMap,
+        pal: palShop,
+        arcs: orig.shopTop || [],
+        arcCol: "#fbbf24",
+        homeCol: "#ef4444",
+      },
+      {
+        title: `INE Commuting — ${orig.label} (${orig.homeCommPct.toFixed(1)}% home)`,
+        titleCol: T.blue,
+        legendHead: "Commuting share (%)",
+        mapRect: [816, 176, 534, 482],
+        legX: 1364,
+        zoomRect: [1362, 468, 190, 190],
+        valMap: commMap,
+        pal: palComm,
+        arcs: orig.commTop || [],
+        arcCol: "#38bdf8",
+        homeCol: "#ef4444",
+      },
+    ];
+
+    panels.forEach((P, pi) => {
+      // Crisp colored panel title
+      ctx.save();
+      ctx.font = `700 18px ${FONT}`;
+      ctx.fillStyle = P.titleCol;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText(P.title, P.mapRect[0] + P.mapRect[2] * 0.5 + 80, P.mapRect[1] - 10);
+      ctx.restore();
+
+      const tipFn = (t, ti) => {
+        const barri = data.barris[t.b] || "Barcelona";
+        const distri = data.distris[t.d] || "";
+        const sPct = shopMap.get(ti) || 0;
+        const cPct = commMap.get(ti) || 0;
+        return `<b>${barri} <span class="tt-muted">(${distri})</span></b>`
+          + `From <strong>${orig.label}</strong>:<br>`
+          + `Card shopping share: <strong>${sPct.toFixed(2)}%</strong><br>`
+          + `Workplace commuting share: <strong>${cPct.toFixed(2)}%</strong>`;
+      };
+
+      const cacheM = drawBcnChoropleth(
+        api,
+        P.mapRect,
+        (_t, ti) => binColor(P.valMap.get(ti) || 0, P.pal),
+        {
+          alpha: clamp(0.35 + 0.65 * progress, 0, 1),
+          tooltipFn: tipFn,
+          scaleBar: pi === 0,
+          showGeoLabels: pi === 0,
+        }
+      );
+
+      if (cacheM) {
+        // Zoom box outline + home marker + animated curved flow arcs to top 6 hubs
+        const zb = orig.zoomBox;
+        const [zx0, zy0] = cacheM.proj(zb[0], zb[3]);
+        const [zx1, zy1] = cacheM.proj(zb[2], zb[1]);
+        const [hx, hy] = cacheM.proj(orig.homeLonLat[0], orig.homeLonLat[1]);
+
+        ctx.save();
+        api.roundedRectPath(ctx, P.mapRect[0], P.mapRect[1], P.mapRect[2], P.mapRect[3], 5);
+        ctx.clip();
+
+        // Subtle zoom box around home neighborhood
+        ctx.strokeStyle = "rgba(255,255,255,0.85)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(zx0, zy0, zx1 - zx0, zy1 - zy0);
+
+        // Animated curved flow arcs from home tract to top 6 destinations!
+        P.arcs.forEach((a, ai) => {
+          const dt = data.tracts[a.idx];
+          if (!dt) return;
+          const [dx, dy] = cacheM.proj(dt.c[0], dt.c[1]);
+          const dist = Math.hypot(dx - hx, dy - hy);
+          const bend = (ai % 2 === 0 ? -1 : 1) * clamp(dist * 0.22, 12, 34);
+          const mx = (hx + dx) * 0.5 + (-(dy - hy) / Math.max(dist, 1)) * bend;
+          const my = (hy + dy) * 0.5 + ((dx - hx) / Math.max(dist, 1)) * bend;
+          const lw = clamp(1.1 + Math.sqrt(a.pct) * 0.9, 1.2, 3.2);
+
+          ctx.beginPath();
+          ctx.moveTo(hx, hy);
+          ctx.quadraticCurveTo(mx, my, dx, dy);
+          ctx.strokeStyle = P.arcCol;
+          ctx.globalAlpha = 0.68;
+          ctx.lineWidth = lw;
+          ctx.stroke();
+
+          // Travelling glowing packet along each flow arc
+          const u = (time * 0.36 + ai * 0.19) % 1;
+          const px = (1 - u) * (1 - u) * hx + 2 * (1 - u) * u * mx + u * u * dx;
+          const py = (1 - u) * (1 - u) * hy + 2 * (1 - u) * u * my + u * u * dy;
+          ctx.globalAlpha = 0.96;
+          ctx.beginPath(); ctx.arc(px, py, 3.4, 0, Math.PI * 2);
+          ctx.fillStyle = "#ffffff"; ctx.fill();
+          ctx.strokeStyle = P.arcCol; ctx.lineWidth = 1.5; ctx.stroke();
+
+          // Destination endpoint dot
+          ctx.beginPath(); ctx.arc(dx, dy, 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = P.arcCol; ctx.fill();
+        });
+
+        // Glowing home origin beacon + red tag matching SEA_25min Fact 2
+        ctx.globalAlpha = 1;
+        ctx.beginPath(); ctx.arc(hx, hy, 6.2, 0, Math.PI * 2);
+        ctx.fillStyle = P.homeCol; ctx.fill();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.0; ctx.stroke();
+        ctx.restore();
+
+        // Crisp home pill tag
+        api.drawScreenLabel(`${orig.label}`, [hx, hy], {
+          dx: hx > P.mapRect[0] + P.mapRect[2] * 0.62 ? -10 : 10,
+          dy: -14,
+          align: hx > P.mapRect[0] + P.mapRect[2] * 0.62 ? "right" : "left",
+          size: 13.5, weight: "700", color: T.red, pill: true,
+        });
+      }
+
+      // Discrete vertical legend (top-right of each half)
+      ctx.save();
+      ctx.font = `600 14.5px ${FONT}`; ctx.fillStyle = T.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(P.legendHead, P.legX, P.mapRect[1] + 2);
+      binLabels.forEach((lbl, i) => {
+        const sy = P.mapRect[1] + 28 + i * 25;
+        const rgb = P.pal[i];
+        ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+        ctx.fillRect(P.legX, sy, 18, 17);
+        ctx.strokeStyle = T.hairline || T.gridLine; ctx.lineWidth = 0.7; ctx.strokeRect(P.legX, sy, 18, 17);
+        ctx.font = `500 13px ${MONO}`; ctx.fillStyle = T.inkSoft; ctx.textBaseline = "middle";
+        ctx.fillText(lbl, P.legX + 25, sy + 9);
+      });
+      ctx.restore();
+
+      // Embedded 2× native vector zoom inset (bottom-right of each half)
+      drawTitleText(ctx, "Detail (2×)", P.zoomRect[0] + P.zoomRect[2] * 0.5, P.zoomRect[1] - 7, T, "center", 14.5);
+      const cacheZ = drawBcnChoropleth(
+        api,
+        P.zoomRect,
+        (_t, ti) => binColor(P.valMap.get(ti) || 0, P.pal),
+        { bbox: orig.zoomBox, frame: true, alpha: 1.0, tooltipFn: tipFn }
+      );
+      if (cacheZ) {
+        const [hx, hy] = cacheZ.proj(orig.homeLonLat[0], orig.homeLonLat[1]);
+        ctx.save();
+        ctx.beginPath(); ctx.arc(hx, hy, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = P.homeCol; ctx.fill();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.restore();
+      }
+    });
+  }
+
+  /* ========================================================================
      DISPATCHER
      ======================================================================== */
   function cameraFor() {
@@ -3873,6 +4938,7 @@
       case "percolation_loop":      return drawPercolationLoop(api, state, ctxObj);
       case "spatial_cov":           return drawSpatialCov(api, state, ctxObj);
       case "fact1_native":          return drawFact1(api, state, ctxObj);
+      case "fact2_explorer":        return drawFact2Explorer(api, state, ctxObj);
       case "horizons_validation":   return drawHorizons(api, state, ctxObj);
       case "sector_kappas":         return drawSectorKappas(api, state, ctxObj);
       case "level_anchor":          return drawLevelAnchor(api, state, ctxObj);
@@ -3892,7 +4958,7 @@
   }
 
   function needsContinuousFrame(state) {
-    return !!(state && state.mode === "percolation_loop");
+    return !!(state && (state.mode === "percolation_loop" || state.mode === "fact2_explorer"));
   }
 
   window.DECK_CANVAS_LAYER = { cameraFor, draw, needsContinuousFrame };
