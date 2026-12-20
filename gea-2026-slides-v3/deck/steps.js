@@ -2273,38 +2273,47 @@
             </div>
           `;
         }
-        const cps = (rm && rm.chokepoints ? rm.chokepoints.slice() : [])
-          .sort((a, b) => b.val_bn - a.val_bn)
-          .slice(0, 6);
-        const cpRows = [
-          `<div class="tufte-row is-static is-active">
-            <span>Any of 8 straits</span>
-            <div class="tufte-track"><div class="tufte-fill" style="width:68.4%;background:var(--bq-red)"></div></div>
-            <span class="tufte-val" style="color:var(--bq-red)">68% ($3.97T)</span>
-          </div>`,
-          ...cps.map((cp) => {
-            const pct = (cp.val_bn / 5800) * 100;
-            const valStr = cp.val_bn >= 1000 ? `$${(cp.val_bn / 1000).toFixed(2)}T` : `$${Math.round(cp.val_bn)}B`;
-            const col = pct >= 25 ? "var(--bq-red)" : "var(--bq-blue)";
-            return `
-              <div class="tufte-row is-static">
-                <span>${cp.short}</span>
-                <div class="tufte-track"><div class="tufte-fill" style="width:${Math.min(100, pct).toFixed(1)}%;background:${col}"></div></div>
-                <span class="tufte-val" style="color:${col}">${Math.round(pct)}% (${valStr})</span>
+        const straitBins = [
+          { lbl: "0",  pct: 31.6, tone: "muted" },
+          { lbl: "1",  pct: 35.7, tone: "blue" },
+          { lbl: "2",  pct: 15.4, tone: "red" },
+          { lbl: "3",  pct: 5.2,  tone: "red" },
+          { lbl: "4",  pct: 5.0,  tone: "red" },
+          { lbl: "5",  pct: 3.7,  tone: "red" },
+          { lbl: "6+", pct: 3.4,  tone: "red" },
+        ];
+        const maxPct = 35.7;
+        const straitCols = straitBins.map((b) => {
+          const hPx = Math.max(4, (b.pct / maxPct) * 82);
+          const col = b.tone === "red" ? "var(--bq-red)" : b.tone === "blue" ? "var(--bq-blue)" : "var(--bq-muted)";
+          const op = b.tone === "muted" ? "0.40" : "0.90";
+          const hi = b.tone !== "muted";
+          return `
+            <div class="tufte-hist-col ${hi ? "is-hi" : ""}">
+              <div class="tufte-hist-bar-area" style="height:106px">
+                <span class="tufte-hist-pct" style="font-size:15px${b.tone === "red" ? ";color:var(--bq-red)" : b.tone === "blue" ? ";color:var(--bq-blue)" : ""}">${b.pct.toFixed(1)}%</span>
+                <div class="tufte-hist-bar" style="height:${hPx.toFixed(1)}px;background:${col};opacity:${op}"></div>
               </div>
-            `;
-          }),
-        ].join("");
+              <span class="tufte-hist-lbl">${b.lbl}</span>
+            </div>
+          `;
+        }).join("");
         return `
           <ul class="bq-list split-scale compact">
             <li><strong>BACI 2023 trade:</strong> convert <strong>$5.8T</strong> in bilateral flows into port-to-port container demand <span data-math="\\mathcal{D}_{od}"></span>.</li>
             <li><strong>Constrained assignment:</strong> route direct &amp; transshipment cargo within vessel capacity <span style="white-space:nowrap">(<span class="c-blue" data-math="F_e \\le T_e"></span>)</span>.</li>
             <li><strong>Validation &amp; exposure:</strong> fits held-out <strong>Panjiva</strong> bills of lading and yields exposure <span class="c-blue" data-math="\\Xi^X_{m,e}"></span>.</li>
-            <li><strong>Chokepoint concentration:</strong> <strong>two-thirds</strong> of container trade crosses eight straits &mdash; led by <strong>Taiwan</strong> &amp; <strong>Malacca</strong>.</li>
+            <li><strong>Chokepoint concentration:</strong> <strong>68%</strong> of container trade crosses eight straits; <strong>33%</strong> crosses <strong>&ge;2</strong> and <strong>17%</strong> crosses <strong>&ge;3</strong>.</li>
           </ul>
-          <div class="tufte-panel compact">
-            <div class="tufte-panel-title">Share of world container trade ($5.8T)</div>
-            ${cpRows}
+          <div class="tufte-panel">
+            <div class="tufte-panel-title">Distinct straits crossed per journey &middot; 8 major chokepoints</div>
+            <div class="tufte-panel-sub">Share of $5.8T container value (each shipment counted once)</div>
+            <div class="tufte-hist" style="grid-template-columns:repeat(7,1fr);gap:8px">
+              ${straitCols}
+            </div>
+            <div class="tufte-panel-sub" style="margin-top:8px;margin-bottom:0">
+              <strong style="color:var(--bq-ink)">&ge;1 strait:</strong> 68.4% ($3.97T) &nbsp;&middot;&nbsp; <strong style="color:var(--bq-red)">&ge;2:</strong> 32.7% &nbsp;&middot;&nbsp; <strong style="color:var(--bq-red)">&ge;3:</strong> 17.3%
+            </div>
           </div>
         `;
       },
