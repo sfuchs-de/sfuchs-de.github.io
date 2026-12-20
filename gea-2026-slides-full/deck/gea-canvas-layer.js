@@ -279,6 +279,52 @@
       }
     }
 
+    function buildLoopTrack(segs, { smoothStride = 0 } = {}) {
+      if (!segs || !segs.length) return null;
+      const edges = [];
+      let totalLen = 0;
+      for (let s = 0; s < segs.length; s++) {
+        const rawPts = segs[s];
+        if (!rawPts || rawPts.length < 2) continue;
+        const pts = smoothStride > 1 ? gentleSmoothPts(rawPts, smoothStride) : rawPts;
+        let prev = api.worldProject(pts[0]);
+        for (let i = 1; i < pts.length; i++) {
+          const cur = api.worldProject(pts[i]);
+          const dx = cur[0] - prev[0];
+          const dy = cur[1] - prev[1];
+          const len = Math.hypot(dx, dy);
+          if (len > 1e-4) {
+            edges.push({
+              x1: prev[0],
+              y1: prev[1],
+              dx,
+              dy,
+              ux: dx / len,
+              uy: dy / len,
+              len,
+              c0: totalLen,
+              c1: totalLen + len,
+            });
+            totalLen += len;
+          }
+          prev = cur;
+        }
+      }
+      return totalLen > 1e-4 && edges.length ? { edges, totalLen } : null;
+    }
+
+    const fleetTracks = (rm.fleet_rotations || [])
+      .map((rot, idx) => {
+        const track = buildLoopTrack(rot.segs);
+        return track ? { rot, track, phase0: (idx * 0.61803398875) % 1 } : null;
+      })
+      .filter(Boolean);
+
+    const irinaTrack = rm.irina_loop && rm.irina_loop.segs ? buildLoopTrack(rm.irina_loop.segs, { smoothStride: 2 }) : null;
+    const topRotTracks = (rm.top_rotations || []).map((rot) =>
+      rot && rot.segs ? buildLoopTrack(rot.segs, { smoothStride: 2 }) : null
+    );
+
     netCache = {
       W,
       E,
@@ -295,8 +341,122 @@
       expBuckets,
       ratioBuckets,
       hops,
+      fleetTracks,
+      irinaTrack,
+      topRotTracks,
     };
     return netCache;
+  }
+
+  function sampleLoopTrack(track, phase01) {
+    const p = ((phase01 % 1) + 1) % 1;
+    const target = p * track.totalLen;
+    const edges = track.edges;
+    let lo = 0;
+    let hi = edges.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (edges[mid].c1 < target) lo = mid + 1;
+      else hi = mid;
+    }
+    const e = edges[lo];
+    const frac = e.len > 1e-6 ? (target - e.c0) / e.len : 0;
+    return {
+      wx: e.x1 + e.dx * frac,
+      wy: e.y1 + e.dy * frac,
+      ux: e.ux,
+      uy: e.uy,
+    };
+  }
+
+  function drawDirectionalShip(ctx, sx, sy, ux, uy, r, fillCol, strokeCol, alpha) {
+    const nx = -uy;
+    const ny = ux;
+    // Soft luminous halo for legibility over dense sea lanes
+    ctx.globalAlpha = alpha * 0.24;
+    ctx.fillStyle = fillCol;
+    ctx.beginPath();
+    ctx.arc(sx, sy, r + 1.85, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sleek pointed vessel silhouette aligned with route tangent (ux, uy)
+    const bow = r * 1.48;
+    const mid = r * 0.22;
+    const stern = -r * 1.05;
+    const beam = r * 0.78;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = fillCol;
+    ctx.strokeStyle = strokeCol;
+    ctx.lineWidth = 0.95;
+    ctx.beginPath();
+    ctx.moveTo(sx + ux * bow, sy + uy * bow);
+    ctx.lineTo(sx + ux * mid + nx * beam, sy + uy * mid + ny * beam);
+    ctx.lineTo(sx + ux * stern + nx * (beam * 0.58), sy + uy * stern + ny * (beam * 0.58));
+    ctx.lineTo(sx + ux * (stern * 0.76), sy + uy * (stern * 0.76));
+    ctx.lineTo(sx + ux * stern - nx * (beam * 0.58), sy + uy * stern - ny * (beam * 0.58));
+    ctx.lineTo(sx + ux * mid - nx * beam, sy + uy * mid - ny * beam);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  function drawClosedLoopShips(api, track, { count, loopDays, time, color, radius = 3.4, simDaysPerSec = 3.6, phase0 = 0, alpha = 0.95 } = {}) {
+    if (!track || !count || count < 1) return;
+    const { ctx, theme: T } = api;
+    const cam = api.getCamera();
+    const omega = simDaysPerSec / Math.max(6, loopDays || 45);
+    ctx.save();
+    api.resetScreen();
+    for (let j = 0; j < count; j++) {
+      const ph = phase0 + j / count + time * omega;
+      const pt = sampleLoopTrack(track, ph);
+      const sx = pt.wx * cam.k + cam.x;
+      const sy = pt.wy * cam.k + cam.y;
+      drawDirectionalShip(ctx, sx, sy, pt.ux, pt.uy, radius, color, T.strokeContrast, alpha);
+    }
+    ctx.restore();
+  }
+
+  function drawFleetVessels(api, cache, { mode = "slots", hubBit = null, time = 0, color = null, simDaysPerSec = 4.2, alpha = 0.92 } = {}) {
+    const list = cache && cache.fleetTracks;
+    if (!list || !list.length) return;
+    const { ctx, theme: T } = api;
+    const cam = api.getCamera();
+    const fillCol = color || T.red;
+    ctx.save();
+    api.resetScreen();
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      const rot = item.rot;
+      if (hubBit != null && (rot.hm & (1 << hubBit)) === 0) continue;
+
+      let nShips = 1;
+      if (mode === "ships") {
+        nShips = Math.max(1, Math.min(7, Math.round((rot.v || 2) * 0.42)));
+      } else if (mode === "freq") {
+        nShips = Math.max(1, Math.min(7, Math.round(((rot.f || 52) / 52) * Math.max(1.3, (rot.v || 2) * 0.24))));
+      } else if (mode === "flows") {
+        nShips = Math.max(1, Math.min(6, Math.round(Math.sqrt(Math.max(0.25, rot.val || 1)) * 0.68)));
+      } else if (mode === "hub") {
+        nShips = Math.max(1, Math.min(8, Math.round((rot.v || 2) * 0.55)));
+      } else {
+        // Default: TEU slot capacity weighted (vessels * avg_teu)
+        nShips = Math.max(1, Math.min(6, Math.round(Math.sqrt(Math.max(1, (rot.v || 2) * (rot.teu || 4))) * 0.30)));
+      }
+
+      const days = Math.max(7, rot.d || 35);
+      const omega = simDaysPerSec / days;
+      const r = 1.85 + Math.min(1.55, Math.sqrt(Math.max(0.5, rot.teu || 2)) * 0.30);
+
+      for (let j = 0; j < nShips; j++) {
+        const ph = item.phase0 + j / nShips + time * omega;
+        const pt = sampleLoopTrack(item.track, ph);
+        const sx = pt.wx * cam.k + cam.x;
+        const sy = pt.wy * cam.k + cam.y;
+        drawDirectionalShip(ctx, sx, sy, pt.ux, pt.uy, r, fillCol, T.strokeContrast, alpha);
+      }
+    }
+    ctx.restore();
   }
 
   function strokeEdgeBucketWithCam(ctx, dpr, cam, cache, indices, color, pxWidth, alpha, dashPx = null) {
@@ -2141,6 +2301,17 @@
           strokeEdgeBucket(api, cache, hb.directLo, T.red, 1.8, 0.72);
           strokeEdgeBucket(api, cache, hb.directHi, T.red, 3.4, 0.96);
 
+          if (!motionPaused) {
+            drawFleetVessels(api, cache, {
+              mode: "hub",
+              hubBit: hRec.bit,
+              time,
+              color: T.isDark ? "#fb7185" : "#b22c2c",
+              simDaysPerSec: 4.0,
+              alpha: 0.92,
+            });
+          }
+
           const pt = [hRec.lon, hRec.lat];
           api.drawPulseRing(pt, 12, { color: T.red, time, active: !motionPaused });
           api.drawDot(pt, 7.2, { fill: T.red, stroke: T.strokeContrast, strokeWidth: 2.2 });
@@ -2207,9 +2378,18 @@
             arrows: selIdx === idx ? [0.22, 0.55, 0.82] : [],
           });
           if (selIdx === idx && !motionPaused && progress > 0.7) {
-            drawSegmentedPulses(api, rot.segs, {
-              color: col, count: Math.min(8, Math.max(3, Math.round((rot.vessels || 10) / 2.5))), speed: 0.045, time, radius: 4.0, alpha: 0.95, smooth: true, gentleSmooth: true, stride: 2,
-            });
+            const trk = cache.topRotTracks && cache.topRotTracks[idx];
+            if (trk) {
+              drawClosedLoopShips(api, trk, {
+                count: Math.max(3, Math.min(20, rot.vessels || 10)),
+                loopDays: rot.days || 60,
+                time,
+                color: col,
+                radius: 3.7,
+                simDaysPerSec: 3.8,
+                alpha: 0.96,
+              });
+            }
           }
         });
 
@@ -2337,13 +2517,16 @@
         }
 
         if (!motionPaused) {
-          const pulseCol = styles[5].color;
-          const pulseCnt = isFreq ? 5 : isShips ? 4 : 3;
-          const pulseSpd = isFreq ? 0.072 : 0.048;
-          corridors.forEach((c) => {
-            if (c.group === "suez_primary" || c.group === "pacific" || c.id === "transatlantic") {
-              api.drawFlowPulses(c.pts, { color: pulseCol, count: pulseCnt, speed: pulseSpd, time, radius: 2.9, alpha: 0.86 });
-            }
+          drawFleetVessels(api, cache, {
+            mode: isFreq ? "freq" : isShips ? "ships" : "slots",
+            time,
+            color: isFreq
+              ? (T.isDark ? "#5eead4" : "#0d9488")
+              : isShips
+              ? (T.isDark ? "#fb7185" : "#b91c1c")
+              : (T.isDark ? "#fb7185" : "#b22c2c"),
+            simDaysPerSec: isFreq ? 5.2 : 4.2,
+            alpha: 0.92,
           });
         }
 
@@ -2412,9 +2595,17 @@
           color: irinaCol, width: 3.6, alpha: 0.96, frac: progress, smooth: true, gentleSmooth: true, stride: 2, halo: true, arrows: [0.10, 0.26, 0.44, 0.66, 0.86],
         });
         if (!motionPaused && progress > 0.85) {
-          drawSegmentedPulses(api, loop.segs, {
-            color: irinaCol, count: 6, speed: 0.042, time, radius: 3.9, alpha: 0.96, smooth: true, gentleSmooth: true, stride: 2,
-          });
+          if (cache.irinaTrack) {
+            drawClosedLoopShips(api, cache.irinaTrack, {
+              count: Math.max(6, Math.min(20, loop.vessels || 17)),
+              loopDays: loop.loop_days || 64,
+              time,
+              color: irinaCol,
+              radius: 3.8,
+              simDaysPerSec: 3.6,
+              alpha: 0.96,
+            });
+          }
         }
         const labelOffsets = {
           Qingdao:       { dx: -10, dy: -13, align: "right" },
@@ -2474,10 +2665,12 @@
         strokeEdgeBucket(api, cache, cache.valBuckets[b], valStyles[b].color, valStyles[b].w, valStyles[b].a);
       }
       if (!motionPaused) {
-        corridors.forEach((c) => {
-          if (c.group === "suez_primary" || c.group === "pacific") {
-            api.drawFlowPulses(c.pts, { color: valStyles[5].color, count: 3, speed: 0.052, time, radius: 2.8, alpha: 0.82 });
-          }
+        drawFleetVessels(api, cache, {
+          mode: "flows",
+          time,
+          color: T.isDark ? "#93c5fd" : "#1d4ed8",
+          simDaysPerSec: 4.2,
+          alpha: 0.88,
         });
       }
 
