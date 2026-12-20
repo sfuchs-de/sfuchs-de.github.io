@@ -138,7 +138,7 @@
           <li class="${stage < 3 ? "bq-dim" : ""}">
             <strong>Chokepoints concentrate both <span class="c-blue">cargo demand</span> and <span class="c-red">vessel supply</span>.</strong>
             <ul class="bq-sub">
-              <li>With a fixed short-run fleet, detours <strong>leave less shipping to go around</strong> &mdash; lifting freight globally (<strong>~5%+</strong> on unexposed U.S. routes in the Red Sea).</li>
+              <li><strong>Indivisible ships on closed rotations</strong> mean detours <strong>leave less shipping to go around</strong> &mdash; lifting freight globally (<strong>~5%+</strong> on unexposed U.S. routes in the Red Sea).</li>
             </ul>
           </li>
           <li class="${stage < 4 ? "bq-dim" : ""}">
@@ -168,27 +168,27 @@
       copy: `
         <ol class="bq-enum top-level">
           <li>
-            Measure <span class="c-blue">exposure</span>, <span class="c-teal">detours</span>, and <span class="c-red">multi-stop vessel loops</span> from global liner schedules.
+            Measure <span class="c-blue">exposure</span>, <span class="c-teal">detours</span>, and <span class="c-red">vessel rotations</span> from global liner schedules.
             <ul class="bq-sub">
               <li>Most trade crosses foreign/rival waters; rotations link <strong>25–43%</strong> of slots to major straits.</li>
             </ul>
           </li>
           <li class="${stage < 2 ? "bq-dim" : ""}">
-            Build a spatial GE model with <span class="c-blue">cargo routing</span> and <span class="c-red">multi-stop fleet supply</span>.
+            Build a spatial GE model with <span class="c-blue">endogenous disaggregated freight markets</span> and <span class="c-red">rotations</span>.
             <ul class="bq-sub">
-              <li>Shared fleets, empty backhauls, and trip chaining; yields a first-order welfare decomposition.</li>
+              <li><strong>Indivisible fleets</strong> on closed rotations create <strong>complementarity</strong>, empty backhauls, and shared-fleet ripples.</li>
             </ul>
           </li>
           <li class="${stage < 3 ? "bq-dim" : ""}">
             Validate out of sample on the <strong>2024 Red Sea crisis</strong>.
             <ul class="bq-sub">
-              <li>Matches rerouting, freight, and cargo &mdash; including off-Suez freight spillovers &mdash; <strong>rejecting fixed freight</strong>.</li>
+              <li>Matches rerouting, freight, and cargo &mdash; including off-Suez spillovers &mdash; <strong>rejecting fixed freight</strong>.</li>
             </ul>
           </li>
           <li class="${stage < 4 ? "bq-dim" : ""}">
             Quantify <strong>global closures</strong>, a <strong>Taiwan blockade</strong>, and <strong>counterblockades</strong>.
             <ul class="bq-sub">
-              <li>Supply turns <strong>localized shocks into global ripples</strong> &mdash; lifting losses <strong>4–6&times;</strong> (&gt;<strong>$1T</strong>).</li>
+              <li>Supply turns <strong>local shocks into global ripples</strong> &mdash; lifting losses <strong>4–6&times;</strong> (&gt;<strong>$1T</strong>).</li>
               <li><strong>Taiwan blockade</strong> hits regional hubs; adding <strong>Malacca</strong> flips China &amp; activates <strong>Sunda (~8&times;)</strong>.</li>
             </ul>
           </li>
@@ -305,7 +305,7 @@
               <div class="bq-eq" data-display="true" data-math="\\sum_{e\\in\\mathcal{E}} ${expTerm} \\;\\times\\; ${costTerm} ${prodPart}"></div>
               <ul class="bq-sub">
                 <li data-eq-target="exp"><span class="c-blue" data-math="\\Xi^X_{m,e}"></span>: value of country <span data-math="m"></span>'s purchases routed via lane <span data-math="e"></span>.</li>
-                <li data-eq-target="cost" class="${stage < 3 ? "bq-dim" : ""}"><strong>Chokepoints:</strong> shared fleets &amp; loops turn local detours into global <strong>freight multipliers</strong>.</li>
+                <li data-eq-target="cost" class="${stage < 3 ? "bq-dim" : ""}"><strong>Chokepoints:</strong> fleet <strong>indivisibility</strong> &amp; rotation <strong>complementarity</strong> turn local detours into global freight multipliers.</li>
               </ul>
             </li>
             <li data-eq-target="tot" class="${stage < 4 ? "bq-dim" : ""}"><strong>Data roadmap:</strong> measure <span class="c-blue">exposure</span>, <span class="c-teal">geography</span>, and <span class="c-red">shipping supply</span>.</li>
@@ -509,7 +509,7 @@
         return `
           <div class="exhibit-bottom">
             <ul class="bq-list tight">
-              <li><strong>Multi-stop loops</strong> link distant ports far beyond the closed strait.</li>
+              <li><strong>Multi-stop vessel rotations</strong> create cross-leg <strong>complementarity</strong> far beyond the closed strait.</li>
               <li class="${hm < 3 ? "bq-dim" : ""}"><strong>25–43%</strong> of world container slots sit within <strong>3 calls</strong> of Suez, Malacca, or Taiwan (vs. <strong>&lt;1%</strong> elsewhere).</li>
             </ul>
           </div>
@@ -639,7 +639,7 @@
             <div class="bq-eq compact" data-display="true" data-math="W_m = u_i\\frac{E_i/L_i}{P_i} \\quad (L_i>0), \\qquad \\sum_{i\\in\\mathcal{N}_m} L_i = \\bar L_m."></div>
           </li>
           <li class="${stage < 4 ? "bq-dim" : ""}">
-            <strong>Shipping link:</strong> delivered prices <span data-math="p_{ij}=p_i\\tau_{ij}"></span> couple <strong class="c-blue">cargo routing</strong> and <strong class="c-red">fixed-fleet vessel supply</strong>.
+            <strong>Shipping link:</strong> delivered prices <span data-math="p_{ij}=p_i\\tau_{ij}"></span> couple <strong class="c-blue">cargo routing</strong> with <strong class="c-red">endogenous disaggregated freight markets</strong> (indivisible fleets on rotations).
           </li>
         </ul>
       `,
@@ -710,7 +710,7 @@
       copy: `
         <ul class="bq-list deriv">
           <li>
-            <strong>Flexible loads &amp; leg surplus:</strong> fixed fleets <span data-math="K_h"></span> (home port <span data-math="n_h"></span>, daily rent <span data-math="\\rho_h"></span>) pick slot load <span data-math="u_{he}"></span> (empty slots save port time &rarr; <span data-math="q_e&gt;0"></span>) and chain loops (Gumbel <span data-math="\\varphi"></span>):
+            <strong>Indivisible fleets &amp; flexible loads:</strong> fixed fleets <span data-math="K_h"></span> (home port <span data-math="n_h"></span>, daily rent <span data-math="\\rho_h"></span>) pick slot load <span data-math="u_{he}"></span> (empty slots save port time &rarr; <span data-math="q_e&gt;0"></span>) and chain closed rotations (Gumbel <span data-math="\\varphi"></span>):
             <div class="bq-eq compact" data-display="true" data-math="${weightTex}"></div>
           </li>
           <li class="${stage < 2 ? "bq-dim" : ""}">
@@ -751,14 +751,14 @@
         <div data-eq-scope="v3model">
           <ul class="bq-list deriv">
             <li>
-              <strong>Symmetric link clearing (<span data-math="S_e^D = S_e^S"></span>):</strong> every directed ocean leg equates recursive cargo demand to multi-stop vessel supply:
+              <strong>Disaggregated link clearing (<span data-math="S_e^D = S_e^S"></span>):</strong> every directed ocean leg clears recursive cargo demand against multi-stop vessel supply:
               <div class="bq-eq-wrap"><div class="bq-eq boxed" data-display="true" data-math="${demPart} \\;=\\; ${supPart}"></div></div>
             </li>
             <li class="${stage < 2 ? "bq-dim" : ""}">
               <strong>Two propagation channels</strong> operate inside vessel supply:
               <ul class="bq-sub">
-                <li><strong class="c-amber">Shared fleets (<span data-math="\\rho_h"></span>):</strong> longer detours tie up ship days and bid up charter rents across oceans.</li>
-                <li><strong class="c-red">Multi-stop loops (<span data-math="\\mathcal{P}^S\\mathcal{Q}^S"></span>):</strong> disrupting one leg shrinks revenue on sibling legs along the same rotation.</li>
+                <li><strong class="c-amber">Fleet indivisibility (<span data-math="\\rho_h"></span>):</strong> longer detours tie up ship days and bid up shared charter rents across oceans.</li>
+                <li><strong class="c-red">Rotation complementarity (<span data-math="\\mathcal{P}^S\\mathcal{Q}^S"></span>):</strong> disrupting one leg shrinks supply on sibling legs along the same rotation.</li>
               </ul>
             </li>
           </ul>
@@ -1385,7 +1385,7 @@
       print,
       copy: `
         <ul class="bq-list">
-          <li><strong>Geography &amp; shipping supply:</strong> missing bypasses and tied-up fleets multiply and spread losses worldwide.</li>
+          <li><strong>Geography, indivisibility &amp; complementarity:</strong> missing bypasses and indivisible fleets on closed rotations multiply and spread losses worldwide.</li>
           <li class="${stage < 2 ? "bq-dim" : ""}"><strong>Spillovers &amp; compounding:</strong> connected third-country hubs lose heavily; joint closures activate dormant straits (Sunda ~8&times;).</li>
           <li class="${stage < 3 ? "bq-dim" : ""}"><strong>Exposure is not vulnerability:</strong> it depends on alternatives for <strong>both cargo and ships</strong>.</li>
           <li class="${stage < 4 ? "bq-dim" : ""}"><strong>Next steps:</strong> long-run shipbuilding and strategic attack–defense on networks.</li>
