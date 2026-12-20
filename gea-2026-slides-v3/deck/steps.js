@@ -159,7 +159,7 @@
           <li class="${stage < 2 ? "bq-dim" : ""}">
             Build a spatial GE model with <span class="c-blue">cargo routing</span> and <span class="c-red">multi-stop fleet supply</span>.
             <ul class="bq-sub">
-              <li>Captures shared fleets, empty backhauls, and trip chaining; yields an exact first-order welfare decomposition.</li>
+              <li>Shared fleets, empty backhauls, and trip chaining; yields a first-order welfare decomposition.</li>
             </ul>
           </li>
           <li class="${stage < 3 ? "bq-dim" : ""}">
@@ -171,7 +171,8 @@
           <li class="${stage < 4 ? "bq-dim" : ""}">
             Quantify <strong>global closures</strong>, a <strong>Taiwan blockade</strong>, and <strong>counterblockades</strong>.
             <ul class="bq-sub">
-              <li>Supply lifts losses <strong>4–6&times;</strong> (&gt;<strong>$1T</strong>) globally; adding <strong>Malacca</strong> flips China &amp; activates <strong>Sunda (~8&times;)</strong>.</li>
+              <li>Supply turns <strong>localized shocks into global ripples</strong> &mdash; lifting losses <strong>4–6&times;</strong> (&gt;<strong>$1T</strong>).</li>
+              <li><strong>Taiwan blockade</strong> hits regional hubs; adding <strong>Malacca</strong> flips China &amp; activates <strong>Sunda (~8&times;)</strong>.</li>
             </ul>
           </li>
         </ol>
