@@ -454,11 +454,11 @@
     ctx.stroke();
   }
 
-  function drawClosedLoopShips(api, track, { count, loopDays, time, color, radius = 3.4, simDaysPerSec = 3.6, phase0 = 0, alpha = 0.95 } = {}) {
+  function drawClosedLoopShips(api, track, { count, loopDays, time, color, radius = 3.4, simDaysPerSec = 0.72, phase0 = 0, alpha = 0.95 } = {}) {
     if (!track || !count || count < 1) return;
     const { ctx, theme: T } = api;
     const cam = api.getCamera();
-    const omega = simDaysPerSec / Math.max(6, loopDays || 45);
+    const omega = simDaysPerSec / Math.max(12, loopDays || 45);
     ctx.save();
     api.resetScreen();
     for (let j = 0; j < count; j++) {
@@ -471,7 +471,7 @@
     ctx.restore();
   }
 
-  function drawFleetVessels(api, cache, { mode = "slots", hubBit = null, time = 0, color = null, simDaysPerSec = 4.2, alpha = 0.92 } = {}) {
+  function drawFleetVessels(api, cache, { mode = "slots", hubBit = null, time = 0, color = null, simDaysPerSec = 0.85, alpha = 0.92 } = {}) {
     const list = cache && cache.fleetTracks;
     if (!list || !list.length) return;
     const { ctx, theme: T } = api;
@@ -498,7 +498,7 @@
         nShips = Math.max(1, Math.min(6, Math.round(Math.sqrt(Math.max(1, (rot.v || 2) * (rot.teu || 4))) * 0.30)));
       }
 
-      const days = Math.max(7, rot.d || 35);
+      const days = Math.max(14, rot.d || 35);
       const omega = simDaysPerSec / days;
       const r = 1.85 + Math.min(1.55, Math.sqrt(Math.max(0.5, rot.teu || 2)) * 0.30);
 
@@ -2367,7 +2367,7 @@
               hubBit: hRec.bit,
               time,
               color: T.isDark ? "#fb7185" : "#b22c2c",
-              simDaysPerSec: 4.0,
+              simDaysPerSec: 0.80,
               alpha: 0.92,
             });
           }
@@ -2446,7 +2446,7 @@
                 time,
                 color: col,
                 radius: 3.7,
-                simDaysPerSec: 3.8,
+                simDaysPerSec: 0.72,
                 alpha: 0.96,
               });
             }
@@ -2585,7 +2585,7 @@
               : isShips
               ? (T.isDark ? "#fb7185" : "#b91c1c")
               : (T.isDark ? "#fb7185" : "#b22c2c"),
-            simDaysPerSec: isFreq ? 5.2 : 4.2,
+            simDaysPerSec: isFreq ? 1.00 : 0.85,
             alpha: 0.92,
           });
         }
@@ -2662,7 +2662,7 @@
               time,
               color: irinaCol,
               radius: 3.8,
-              simDaysPerSec: 3.6,
+              simDaysPerSec: 0.65,
               alpha: 0.96,
             });
           }
@@ -2729,7 +2729,7 @@
           mode: "flows",
           time,
           color: T.isDark ? "#93c5fd" : "#1d4ed8",
-          simDaysPerSec: 4.2,
+          simDaysPerSec: 0.85,
           alpha: 0.88,
         });
       }
@@ -2939,7 +2939,7 @@
           }
           if (!motionPaused && progress > 0.85) {
             drawSegmentedPulses(api, det.bypass_segs, {
-              color: T.teal, count: 4, speed: 0.058, time, radius: 3.9, alpha: 0.95, smooth: true, gentleSmooth: true, stride: 2,
+              color: T.teal, count: 4, speed: 0.022, time, radius: 3.9, alpha: 0.95, smooth: true, gentleSmooth: true, stride: 2,
             });
           }
           api.drawPulseRing(cpMeta.marker, 10, { color: T.red, time, active: !motionPaused });
@@ -3051,7 +3051,7 @@
         });
         if (!motionPaused && progress > 0.85) {
           drawSegmentedPulses(api, dRot.bypass_segs, {
-            color: T.teal, count: 5, speed: 0.056 * sp, time, radius: 4.1, alpha: 0.96, smooth: true, gentleSmooth: true, stride: 3,
+            color: T.teal, count: 5, speed: 0.022 * sp, time, radius: 4.1, alpha: 0.96, smooth: true, gentleSmooth: true, stride: 3,
           });
         }
       }
@@ -3338,7 +3338,7 @@
           });
           if (!motionPaused && progress > 0.85) {
             drawSegmentedPulses(api, twnDet.bypass_segs, {
-              color: T.blue, count: 3, speed: 0.08, time, radius: 3.7, smooth: true, gentleSmooth: true, stride: 1,
+              color: T.blue, count: 3, speed: 0.030, time, radius: 3.7, smooth: true, gentleSmooth: true, stride: 1,
             });
           }
         }
@@ -3363,7 +3363,7 @@
           }
           if (!motionPaused && progress > 0.85) {
             drawSegmentedPulses(api, malDet.bypass_segs, {
-              color: T.amber, count: 4, speed: 0.068, time, radius: 4.1, smooth: true, gentleSmooth: true, stride: 2,
+              color: T.amber, count: 4, speed: 0.026, time, radius: 4.1, smooth: true, gentleSmooth: true, stride: 2,
             });
           }
         }
