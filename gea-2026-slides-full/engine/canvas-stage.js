@@ -1067,6 +1067,7 @@
     canvas.addEventListener("click", (e) => {
       const { hit } = findHitAt(e.clientX, e.clientY);
       if (hit && typeof hit.onClick === "function") {
+        if (tooltipEl) tooltipEl.classList.remove("visible");
         hit.onClick(hit);
       }
     });

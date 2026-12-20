@@ -1869,7 +1869,7 @@
       start: 410,
       end: 455,
       print: true,
-      resetInteractive: { hubFocus: "all", rotIdx: 0, portFocus: null },
+      resetInteractive: { hubFocus: "grid", rotIdx: 0, portFocus: null },
       viewsLabel: "Layer:",
       state: { mode: "global_network" },
       views: [
@@ -1877,8 +1877,8 @@
           id: "slots",
           label: "TEU slots",
           state: { netView: "slots" },
-          mapHeading: `<span class="map-kicker">1,606 liner services &middot; 4,817 legs &middot; 768 ports</span><span class="map-meta">Hover or click any port for full profile</span>`,
-          legend: `<span class="legend-item"><i class="legend-swatch" style="background:#157a4c;border-radius:50%"></i>Ports (768)</span><span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>Scheduled ships</span><span class="legend-item"><i class="legend-line" style="background:#64748b;opacity:.45"></i>Feeder</span><span class="legend-item"><i class="legend-line" style="background:#3b42c4"></i>Regional</span><span class="legend-item"><i class="legend-line" style="background:#1e1f85;height:4px"></i>Trunk (&gt;40M)</span>`,
+          mapHeading: `<span class="map-kicker">1,606 liner services &middot; 4,817 legs &middot; 768 ports</span><span class="map-meta">Dot density &prop; TEU slots &middot; click any port</span>`,
+          legend: `<span class="legend-item"><i class="legend-swatch" style="background:#157a4c;border-radius:50%"></i>Ports (768)</span><span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>Ships (&prop; TEU slots)</span><span class="legend-item"><i class="legend-line" style="background:#64748b;opacity:.45"></i>Feeder</span><span class="legend-item"><i class="legend-line" style="background:#3b42c4"></i>Regional</span><span class="legend-item"><i class="legend-line" style="background:#1e1f85;height:4px"></i>Trunk (&gt;40M)</span>`,
         },
         {
           id: "freq",
@@ -1886,8 +1886,8 @@
           accent: "teal",
           backup: true,
           state: { netView: "freq" },
-          mapHeading: `<span class="map-kicker">Sailing frequency across 10,457 ocean segments (82,772 sailings/yr)</span><span class="map-meta">83% of services run weekly</span>`,
-          legend: `<span class="legend-item"><i class="legend-line" style="background:#5eead4"></i>&lt;500/yr</span><span class="legend-item"><i class="legend-line" style="background:#0d9488"></i>1.4k–9k/yr</span><span class="legend-item"><i class="legend-line" style="background:#115e59;height:4px"></i>&gt;9,000 sailings/yr</span>`,
+          mapHeading: `<span class="map-kicker">Sailing frequency across 10,457 ocean segments (82,772 sailings/yr)</span><span class="map-meta">1 dot &approx; 230 sailings/yr</span>`,
+          legend: `<span class="legend-item"><i class="legend-swatch" style="background:#0d9488;border-radius:50%"></i>1 dot &approx; 230 sailings/yr</span><span class="legend-item"><i class="legend-line" style="background:#5eead4"></i>&lt;500/yr</span><span class="legend-item"><i class="legend-line" style="background:#0d9488"></i>1.4k–9k/yr</span><span class="legend-item"><i class="legend-line" style="background:#115e59;height:4px"></i>&gt;9,000 sailings/yr</span>`,
         },
         {
           id: "ships",
@@ -1895,25 +1895,34 @@
           accent: "red",
           backup: true,
           state: { netView: "ships" },
-          mapHeading: `<span class="map-kicker">Active container ships deployed across rotations (5,246 ships)</span><span class="map-meta">Ports &amp; trunks sized by ships</span>`,
-          legend: `<span class="legend-item"><i class="legend-line" style="background:#fdba74"></i>&lt;25 ships</span><span class="legend-item"><i class="legend-line" style="background:#dc2626"></i>75–550</span><span class="legend-item"><i class="legend-line" style="background:#7f1d1d;height:4px"></i>&gt;550 ships</span>`,
+          mapHeading: `<span class="map-kicker">Active container ships deployed across rotations (5,246 ships)</span><span class="map-meta">1 dot = 15 active ships</span>`,
+          legend: `<span class="legend-item"><i class="legend-swatch" style="background:#b91c1c;border-radius:50%"></i>1 dot = 15 active ships</span><span class="legend-item"><i class="legend-line" style="background:#fdba74"></i>&lt;25 ships</span><span class="legend-item"><i class="legend-line" style="background:#dc2626"></i>75–550</span><span class="legend-item"><i class="legend-line" style="background:#7f1d1d;height:4px"></i>&gt;550 ships</span>`,
         },
         {
           id: "hubs",
-          label: "Hub views",
+          label: "Hub maps",
           accent: "amber",
           backup: true,
           state: { netView: "hubs" },
           renderMapHeading: (st) => {
             const rm = window.REAL_MARITIME;
-            const hf = st.hubFocus || "all";
+            const hf = st.hubFocus || "grid";
+            if (hf === "grid") {
+              return `<span class="map-kicker">Hub rotation portfolios &middot; Singapore, Rotterdam, Busan &amp; Balboa</span><span class="map-meta">Click any globe or hub chip below</span>`;
+            }
             const h = rm && rm.hubs && rm.hubs.find((x) => x.id === hf);
             if (!h) {
-              return `<span class="map-kicker">Global mega-hubs: click any hub below or on map</span><span class="map-meta">Shanghai 66% · Singapore 59% world reach</span>`;
+              return `<span class="map-kicker">Seven global mega-hubs &middot; multi-stop loop reach</span><span class="map-meta">Click any hub for its rotation map</span>`;
             }
-            return `<span class="map-kicker">Hub view: ${h.name} (${h.services} services · ${h.vessels.toLocaleString()} ships)</span><span class="map-meta">${h.reach_pct}% of world slots on its loops</span>`;
+            return `<span class="map-kicker">Hub map: ${h.name} (${h.services} services &middot; ${h.vessels.toLocaleString()} ships)</span><span class="map-meta">${h.reach_pct}% of world slots &middot; 1 dot &approx; 12 ships</span>`;
           },
-          legend: `<span class="legend-item"><i class="legend-line" style="background:#b22c2c;height:3.5px"></i>Direct hub spokes</span><span class="legend-item"><i class="legend-line" style="background:#007a72"></i>Multi-stop loop reach</span>`,
+          renderLegend: (st) => {
+            const hf = st.hubFocus || "grid";
+            if (hf === "grid") {
+              return `<span class="legend-item">All legs &amp; ports on loops calling at each hub</span><span class="legend-item">Moving dots &prop; hub fleet</span>`;
+            }
+            return `<span class="legend-item"><i class="legend-line" style="background:#b22c2c;height:3.5px"></i>Direct hub spokes</span><span class="legend-item"><i class="legend-line" style="background:#007a72"></i>Multi-stop loop reach</span><span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>Ships (&prop; hub fleet)</span>`;
+          },
         },
         {
           id: "rotations",

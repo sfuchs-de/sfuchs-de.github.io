@@ -183,8 +183,9 @@
     const taiwanDirect = { hi: [], lo: [] };
     const chinaLanes = { hi: [], lo: [] };
 
-    // Per-hub edge buckets (6 hubs x { reachLo, reachHi, directLo, directHi })
-    const hubBuckets = Array.from({ length: 6 }, () => ({
+    // Per-hub edge buckets (dynamic N hubs x { reachLo, reachHi, directLo, directHi })
+    const nHubs = (rm.hubs && rm.hubs.length) || 7;
+    const hubBuckets = Array.from({ length: nHubs }, () => ({
       reachLo: [], reachHi: [], directLo: [], directHi: [],
     }));
 
@@ -246,8 +247,8 @@
       if (fl & 128) chinaLanes[tier].push(idx);
 
       if (hMask) {
-        for (let h = 0; h < 6; h++) {
-          if (hMask & (1 << (h + 6))) {
+        for (let h = 0; h < nHubs; h++) {
+          if (hMask & (1 << (h + nHubs))) {
             hubBuckets[h][slots >= 6 ? "directHi" : "directLo"].push(idx);
           } else if (hMask & (1 << h)) {
             hubBuckets[h][slots >= 8 ? "reachHi" : "reachLo"].push(idx);
@@ -471,36 +472,94 @@
     ctx.restore();
   }
 
-  function drawFleetVessels(api, cache, { mode = "slots", hubBit = null, time = 0, color = null, simDaysPerSec = 0.85, alpha = 0.92 } = {}) {
+  function allocateDotsHamilton(items, weightFn, totalDots) {
+    const n = items.length;
+    const out = new Int32Array(n);
+    if (!n || totalDots <= 0) return out;
+    const weights = new Float64Array(n);
+    let wSum = 0;
+    for (let i = 0; i < n; i++) {
+      const w = Math.max(0, Number(weightFn(items[i])) || 0);
+      weights[i] = w;
+      wSum += w;
+    }
+    if (wSum <= 0) return out;
+    let assigned = 0;
+    const rem = [];
+    for (let i = 0; i < n; i++) {
+      const exact = (totalDots * weights[i]) / wSum;
+      const fl = Math.floor(exact);
+      out[i] = fl;
+      assigned += fl;
+      rem.push([exact - fl, i]);
+    }
+    rem.sort((a, b) => b[0] - a[0]);
+    const left = totalDots - assigned;
+    for (let k = 0; k < left && k < rem.length; k++) {
+      out[rem[k][1]] += 1;
+    }
+    return out;
+  }
+
+  function drawFleetVessels(api, cache, { mode = "slots", hubBit = null, hubVessels = null, time = 0, color = null, simDaysPerSec = 0.85, alpha = 0.92 } = {}) {
     const list = cache && cache.fleetTracks;
     if (!list || !list.length) return;
     const { ctx, theme: T } = api;
     const cam = api.getCamera();
     const fillCol = color || T.red;
+
+    // Cache exact Largest-Remainder (Hamilton) dot allocation per (mode, hubBit) so 100% of
+    // moving ship markers strictly match the empirical 1,606-service / 5,246-ship / 82,772-sailing distribution!
+    if (!cache._dotAlloc) cache._dotAlloc = {};
+    const allocKey = `${mode}|${hubBit == null ? "all" : hubBit}|${hubVessels || 0}`;
+    let alloc = cache._dotAlloc[allocKey];
+    if (!alloc) {
+      let targetTotal = 340;
+      let weightFn = (it) => it.rot.ts || ((it.rot.f || 52) * (it.rot.teu || 4) / 1000);
+      if (mode === "ships") {
+        // 1 dot = 15 real active ships (5,246 / 15 ≈ 350)
+        targetTotal = 350;
+        weightFn = (it) => it.rot.tv || it.rot.v || 1;
+      } else if (mode === "freq") {
+        // 1 dot ≈ 230 annual sailings across all 1,606 services (82,772 / 230 ≈ 360)
+        targetTotal = 360;
+        weightFn = (it) => it.rot.tf || it.rot.f || 52;
+      } else if (mode === "flows") {
+        // Proportional to represented routed container trade ($5.8T)
+        targetTotal = 320;
+        weightFn = (it) => it.rot.val || 1;
+      } else if (mode === "hub") {
+        // Proportional to this hub's real active vessel fleet (~1 dot per 12 active ships calling at hub)
+        targetTotal = Math.max(16, Math.min(155, Math.round((hubVessels || 400) / 12)));
+        weightFn = (it) => it.rot.tv || it.rot.v || 1;
+      }
+      const subset = [];
+      const subIdx = [];
+      for (let i = 0; i < list.length; i++) {
+        if (hubBit != null && (list[i].rot.hm & (1 << hubBit)) === 0) continue;
+        subset.push(list[i]);
+        subIdx.push(i);
+      }
+      const counts = allocateDotsHamilton(subset, weightFn, targetTotal);
+      alloc = [];
+      for (let k = 0; k < subset.length; k++) {
+        if (counts[k] > 0) alloc.push([subIdx[k], counts[k]]);
+      }
+      cache._dotAlloc[allocKey] = alloc;
+    }
+
     ctx.save();
     api.resetScreen();
-    for (let i = 0; i < list.length; i++) {
-      const item = list[i];
+    const uniformRadius = mode === "freq" || mode === "ships";
+    for (let a = 0; a < alloc.length; a++) {
+      const item = list[alloc[a][0]];
+      const nShips = alloc[a][1];
       const rot = item.rot;
-      if (hubBit != null && (rot.hm & (1 << hubBit)) === 0) continue;
-
-      let nShips = 1;
-      if (mode === "ships") {
-        nShips = Math.max(1, Math.min(7, Math.round((rot.v || 2) * 0.42)));
-      } else if (mode === "freq") {
-        nShips = Math.max(1, Math.min(7, Math.round(((rot.f || 52) / 52) * Math.max(1.3, (rot.v || 2) * 0.24))));
-      } else if (mode === "flows") {
-        nShips = Math.max(1, Math.min(6, Math.round(Math.sqrt(Math.max(0.25, rot.val || 1)) * 0.68)));
-      } else if (mode === "hub") {
-        nShips = Math.max(1, Math.min(8, Math.round((rot.v || 2) * 0.55)));
-      } else {
-        // Default: TEU slot capacity weighted (vessels * avg_teu)
-        nShips = Math.max(1, Math.min(6, Math.round(Math.sqrt(Math.max(1, (rot.v || 2) * (rot.teu || 4))) * 0.30)));
-      }
-
       const days = Math.max(14, rot.d || 35);
       const omega = simDaysPerSec / days;
-      const r = 1.85 + Math.min(1.55, Math.sqrt(Math.max(0.5, rot.teu || 2)) * 0.30);
+      const r = uniformRadius
+        ? (mode === "freq" ? 2.15 : 2.25)
+        : (1.72 + Math.min(1.50, Math.sqrt(Math.max(0.5, rot.teu || 2)) * 0.28));
 
       for (let j = 0; j < nShips; j++) {
         const ph = item.phase0 + j / nShips + time * omega;
@@ -954,7 +1013,7 @@
     const rect = activeMapRectFor(mode);
     const rm = window.REAL_MARITIME;
 
-    if (mode === "global_network" && (state.netView === "hubs") && state.hubFocus && state.hubFocus !== "all") {
+    if (mode === "global_network" && (state.netView === "hubs") && state.hubFocus && state.hubFocus !== "all" && state.hubFocus !== "grid") {
       const hRec = rm && rm.hubs && rm.hubs.find((h) => h.id === state.hubFocus);
       if (hRec && hRec.bounds) return api.fitBounds(hRec.bounds, rect);
     }
@@ -2173,6 +2232,9 @@
     }
 
     const baseNet = new Path2D();
+    const nHubsRob = (rm.hubs && rm.hubs.length) || 7;
+    const hubReachPaths = Array.from({ length: nHubsRob }, () => new Path2D());
+    const hubDirectPaths = Array.from({ length: nHubsRob }, () => new Path2D());
     const expPaths = {
       us: Array.from({ length: 9 }, () => new Path2D()),
       cn: Array.from({ length: 9 }, () => new Path2D()),
@@ -2196,6 +2258,19 @@
       if (e[2] >= 1.5) {
         baseNet.moveTo(x1, y1);
         baseNet.lineTo(x2, y2);
+      }
+
+      const hMaskRob = e[13] || 0;
+      if (hMaskRob) {
+        for (let h = 0; h < nHubsRob; h++) {
+          if (hMaskRob & (1 << (h + nHubsRob))) {
+            hubDirectPaths[h].moveTo(x1, y1);
+            hubDirectPaths[h].lineTo(x2, y2);
+          } else if (hMaskRob & (1 << h)) {
+            hubReachPaths[h].moveTo(x1, y1);
+            hubReachPaths[h].lineTo(x2, y2);
+          }
+        }
       }
 
       const pVals = [
@@ -2227,12 +2302,41 @@
       }
     }
 
+    // Precompute Robinson-space fleet tracks for animated mini-globes on the 2x2 Hub Portfolio Grid
+    const robFleetTracks = (rm.fleet_rotations || [])
+      .map((rot, idx) => {
+        const edges = [];
+        let totalLen = 0;
+        const segs = rot.segs || [];
+        for (let s = 0; s < segs.length; s++) {
+          const pts = segs[s];
+          if (!pts || pts.length < 2) continue;
+          let prev = robProject(pts[0][0], pts[0][1]);
+          for (let i = 1; i < pts.length; i++) {
+            const cur = robProject(pts[i][0], pts[i][1]);
+            const dx = cur[0] - prev[0];
+            const dy = cur[1] - prev[1];
+            const len = Math.hypot(dx, dy);
+            if (len > 1e-4 && len < 2.2) {
+              edges.push({ x1: prev[0], y1: prev[1], dx, dy, ux: dx / len, uy: dy / len, len, c0: totalLen, c1: totalLen + len });
+              totalLen += len;
+            }
+            prev = cur;
+          }
+        }
+        return totalLen > 1e-4 && edges.length ? { rot, track: { edges, totalLen }, phase0: (idx * 0.61803398875) % 1 } : null;
+      })
+      .filter(Boolean);
+
     robCache = {
       outline,
       graticule,
       landAll,
       homePaths,
       baseNet,
+      hubReachPaths,
+      hubDirectPaths,
+      robFleetTracks,
       expPaths,
       ratioPaths,
       ratioGlow,
@@ -2242,6 +2346,174 @@
       yBot,
     };
     return robCache;
+  }
+
+  function drawHubPortfolioGrid(api, mapRect, time, motionPaused, frameInfo) {
+    const { ctx, dpr, theme: T } = api;
+    const rm = window.REAL_MARITIME;
+    const rc = ensureRobCache();
+    if (!rc || !rm || !rm.hubs) return;
+
+    // 4 signature hubs matching TeX hub_portfolios.pdf: Singapore, Rotterdam, Busan, Balboa
+    const portfolioSpec = [
+      { id: "singapore", col: T.isDark ? "#2dd4bf" : "#137a72" },
+      { id: "rotterdam", col: T.isDark ? "#fb7185" : "#ba563d" },
+      { id: "busan",     col: T.isDark ? "#818cf8" : "#3333b2" },
+      { id: "balboa",    col: T.isDark ? "#fbbf24" : "#a78032" },
+    ];
+
+    const padX = 10;
+    const padTop = 8;
+    const padBot = 36; // space for bottom hub chip bar
+    const gapX = 18;
+    const gapY = 12;
+    const cellW = (mapRect[2] - padX * 2 - gapX) / 2;
+    const cellH = (mapRect[3] - padTop - padBot - gapY) / 2;
+    const spanX = rc.xMax - rc.xMin;
+    const spanY = rc.yBot - rc.yTop;
+
+    portfolioSpec.forEach((spec, idx) => {
+      const hRec = rm.hubs.find((h) => h.id === spec.id);
+      if (!hRec) return;
+      const colIdx = idx % 2;
+      const rowIdx = Math.floor(idx / 2);
+      const cellX = mapRect[0] + padX + colIdx * (cellW + gapX);
+      const cellY = mapRect[1] + padTop + rowIdx * (cellH + gapY);
+
+      const headerH = 22;
+      const globeRect = [cellX, cellY + headerH, cellW, cellH - headerH - 2];
+      const k = Math.min(globeRect[2] / spanX, globeRect[3] / spanY);
+      const tx = globeRect[0] + globeRect[2] / 2 - ((rc.xMin + rc.xMax) / 2) * k;
+      const ty = globeRect[1] + globeRect[3] / 2 - ((rc.yTop + rc.yBot) / 2) * k;
+
+      // Crisp panel header: Hub Name + empirical services & world slot reach
+      ctx.save();
+      api.resetScreen();
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.font = `700 14.5px ${FONT}`;
+      ctx.fillStyle = spec.col;
+      ctx.fillText(hRec.name, cellX + 4, cellY + 2);
+      ctx.font = `500 11.5px ${FONT}`;
+      ctx.fillStyle = T.muted;
+      ctx.textAlign = "right";
+      ctx.fillText(
+        `${hRec.services} svcs · ${hRec.vessels.toLocaleString()} ships · ${Math.round(hRec.reach_pct)}% slots`,
+        cellX + cellW - 4,
+        cellY + 4
+      );
+      ctx.restore();
+
+      // Robinson globe base + hub multi-stop rotation network
+      ctx.save();
+      ctx.setTransform(k * dpr, 0, 0, k * dpr, tx * dpr, ty * dpr);
+      ctx.clip(rc.outline);
+
+      ctx.fillStyle = T.isDark ? "#0e1726" : "#f2f7fa";
+      ctx.fill(rc.outline);
+
+      ctx.fillStyle = T.isDark ? "#1a2436" : "#e8edf0";
+      ctx.fill(rc.landAll);
+      ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.22)" : "#c5cfd7";
+      ctx.lineWidth = 0.5 / k;
+      ctx.stroke(rc.landAll);
+
+      // Full rotation reach legs of all services calling at this hub
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = spec.col;
+      ctx.globalAlpha = T.isDark ? 0.66 : 0.62;
+      ctx.lineWidth = 0.95 / k;
+      ctx.stroke(rc.hubReachPaths[hRec.bit]);
+
+      // Direct spokes arriving/departing hub slightly bolder
+      ctx.globalAlpha = T.isDark ? 0.92 : 0.88;
+      ctx.lineWidth = 1.45 / k;
+      ctx.stroke(rc.hubDirectPaths[hRec.bit]);
+
+      // Called ports along every rotation touching this hub
+      ctx.fillStyle = spec.col;
+      ctx.globalAlpha = 0.72;
+      const cpts = hRec.called_pts || [];
+      const pr = 1.75 / k;
+      ctx.beginPath();
+      for (let i = 0; i < cpts.length; i++) {
+        const [rx, ry] = robProject(cpts[i][0], cpts[i][1]);
+        ctx.moveTo(rx + pr, ry);
+        ctx.arc(rx, ry, pr, 0, Math.PI * 2);
+      }
+      ctx.fill();
+
+      // Subtly moving fleet dots scaled strictly to this hub's real vessel count
+      if (!motionPaused && rc.robFleetTracks) {
+        if (!rc._hubDotAlloc) rc._hubDotAlloc = {};
+        let hAlloc = rc._hubDotAlloc[hRec.bit];
+        if (!hAlloc) {
+          const subset = [];
+          const subIdx = [];
+          for (let i = 0; i < rc.robFleetTracks.length; i++) {
+            if ((rc.robFleetTracks[i].rot.hm & (1 << hRec.bit)) !== 0) {
+              subset.push(rc.robFleetTracks[i]);
+              subIdx.push(i);
+            }
+          }
+          const nDots = Math.max(8, Math.min(48, Math.round(hRec.vessels / 32)));
+          const cts = allocateDotsHamilton(subset, (it) => it.rot.tv || it.rot.v || 1, nDots);
+          hAlloc = [];
+          for (let j = 0; j < subset.length; j++) if (cts[j] > 0) hAlloc.push([subIdx[j], cts[j]]);
+          rc._hubDotAlloc[hRec.bit] = hAlloc;
+        }
+        ctx.globalAlpha = 0.94;
+        ctx.fillStyle = T.isDark ? "#ffffff" : spec.col;
+        ctx.strokeStyle = T.isDark ? spec.col : "#ffffff";
+        ctx.lineWidth = 0.75 / k;
+        const dr = 2.05 / k;
+        for (let a = 0; a < hAlloc.length; a++) {
+          const item = rc.robFleetTracks[hAlloc[a][0]];
+          const cnt = hAlloc[a][1];
+          const days = Math.max(14, item.rot.d || 35);
+          const omega = 0.72 / days;
+          for (let j = 0; j < cnt; j++) {
+            const pt = sampleLoopTrack(item.track, item.phase0 + j / cnt + time * omega);
+            ctx.beginPath();
+            ctx.arc(pt.wx, pt.wy, dr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Hub focal marker (crisp white-ringed circle)
+      const [hrx, hry] = robProject(hRec.lon, hRec.lat);
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.arc(hrx, hry, 5.4 / k, 0, Math.PI * 2);
+      ctx.fillStyle = spec.col;
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.65 / k;
+      ctx.stroke();
+
+      ctx.restore();
+
+      // Delicate outer Robinson rim
+      ctx.save();
+      ctx.setTransform(k * dpr, 0, 0, k * dpr, tx * dpr, ty * dpr);
+      ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.28)" : "#cbd5de";
+      ctx.lineWidth = 0.85 / k;
+      ctx.stroke(rc.outline);
+      ctx.restore();
+
+      // Click anywhere on this mini-globe to zoom into the hub's full interactive map!
+      api.addHitRect(
+        [cellX, cellY, cellW, cellH],
+        formatPortTooltip(hRec, {
+          titleSuffix: " · Hub Portfolio",
+          clickHint: "Click globe to zoom into direct spokes, fleet flow & full profile →",
+        }),
+        () => frameInfo.updateInteractive({ hubFocus: hRec.id })
+      );
+    });
   }
 
   function drawExposureDual(api, state, meta, cache) {
@@ -2978,17 +3250,24 @@
         ? (uCtx, uCam) => drawEezUnderlyingAreas(uCtx, uCam, cache, T, (state.eezView || "own_foreign") === "blocs")
         : null;
 
-    // Frameless TeX-faithful ocean canvas (blends seamlessly into pure white / obsidian slide bg)
-    api.drawBaseMap({
-      oceanFill: T.ocean,
-      landFill: T.land,
-      coastStroke: T.coast,
-      graticule: null,
-      choropleth,
-      underLand,
-      clipRect: mapRect,
-      radius: 0,
-    });
+    const isHubGrid =
+      mapMode === "global_network" &&
+      (state.netView || "slots") === "hubs" &&
+      (state.hubFocus || "grid") === "grid";
+
+    // Frameless TeX-faithful ocean canvas (skipped on 2x2 Robinson Hub Portfolio Grid)
+    if (!isHubGrid) {
+      api.drawBaseMap({
+        oceanFill: T.ocean,
+        landFill: T.land,
+        coastStroke: T.coast,
+        graticule: null,
+        choropleth,
+        underLand,
+        clipRect: mapRect,
+        radius: 0,
+      });
+    }
 
     ctx.save();
     api.resetScreen();
@@ -3006,11 +3285,14 @@
       const ports = rm.P || [];
 
       if (netView === "hubs") {
-        // Interactive Hub Views! Direct hub spokes vs. full multi-stop rotation reach
-        const hubFocus = state.hubFocus || "all";
+        // Interactive Hub Views: 2x2 Robinson Portfolio Grid (Singapore/Rotterdam/Busan/Balboa),
+        // All 7 Hubs overview, or individual zoomed hub spokes + multi-stop reach + live fleet!
+        const hubFocus = state.hubFocus || "grid";
         const hubs = rm.hubs || [];
 
-        if (hubFocus === "all") {
+        if (hubFocus === "grid") {
+          drawHubPortfolioGrid(api, mapRect, time, motionPaused, frameInfo);
+        } else if (hubFocus === "all") {
           drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.24 : 0.18, scale: 0.88 });
           // Draw all 140 ports sized by active ships & color-coded by service count (hoverable!)
           const hubCoords = hubs.map((h) => [h.lon, h.lat]);
@@ -3029,14 +3311,15 @@
               api.addHitCircle(pt, Math.max(rad + 3.5, 8), formatPortTooltip(portRecFromArray(p, i + 1)));
             }
           }
-          // Spotlight all 6 clickable mega-hubs with pulse rings & click-to-zoom!
+          // Spotlight all 7 clickable mega-hubs with pulse rings & click-to-zoom!
           const lblOff = {
             singapore:   { dx: 12,  dy: 17,  align: "left" },
             shanghai:    { dx: -14, dy: -16, align: "right" },
             rotterdam:   { dx: -12, dy: -12, align: "right" },
-            busan:       { dx: -14, dy: 18,  align: "right" },
+            busan:       { dx: 12,  dy: -12, align: "left" },
+            balboa:      { dx: 12,  dy: 14,  align: "left" },
             jebel_ali:   { dx: -12, dy: 14,  align: "right" },
-            los_angeles: { dx: 12,  dy: 14,  align: "left" },
+            los_angeles: { dx: -12, dy: -12, align: "right" },
           };
           hubs.forEach((h) => {
             const pt = [h.lon, h.lat];
@@ -3044,7 +3327,7 @@
             api.drawDot(pt, 6.2, { fill: T.red, stroke: T.strokeContrast, strokeWidth: 2 });
             const o = lblOff[h.id] || { dx: 10, dy: -10, align: "left" };
             api.drawLabel(`${h.name} (${Math.round(h.reach_pct)}%)`, pt, {
-              dx: o.dx, dy: o.dy, align: o.align, size: 12.5, weight: "600", color: T.red, pill: true,
+              dx: o.dx, dy: o.dy, align: o.align, size: 12, weight: "600", color: T.red, pill: true,
             });
             api.addHitCircle(
               pt,
@@ -3071,6 +3354,7 @@
             drawFleetVessels(api, cache, {
               mode: "hub",
               hubBit: hRec.bit,
+              hubVessels: hRec.vessels,
               time,
               color: T.isDark ? "#fb7185" : "#b22c2c",
               simDaysPerSec: 0.80,
@@ -3089,9 +3373,9 @@
             18,
             formatPortTooltip(hRec, {
               titleSuffix: " · Mega-Hub",
-              clickHint: "Click to return to all 6 hubs",
+              clickHint: "Click to return to 4-hub portfolio grid",
             }),
-            () => frameInfo.updateInteractive({ hubFocus: "all" })
+            () => frameInfo.updateInteractive({ hubFocus: "grid" })
           );
           // Rich Hub Profile Card: auto-places in top-left when hub lies in lower half (e.g. Singapore) so hub & Malacca stay 100% clear!
           const cardW = Math.min(426, mapRect[2] - 24);
@@ -3107,20 +3391,26 @@
             {
               accent: T.red,
               tag: `Mega-Hub · ${hRec.reach_pct}% world slot reach · ${hRec.direct_arcs} direct arcs`,
-              onClose: () => frameInfo.updateInteractive({ hubFocus: "all" }),
+              onClose: () => frameInfo.updateInteractive({ hubFocus: "grid" }),
             }
           );
         }
 
-        // Clickable mini hub selector chips along bottom-left of map canvas
+        // Clickable hub selector chips along bottom of map canvas (4-hub grid, All 7, and every individual hub)
         ctx.save();
         api.resetScreen();
-        const chips = [{ id: "all", name: "All 6 hubs" }, ...hubs.map((h) => ({ id: h.id, name: h.name }))];
-        let cx = mapRect[0] + 12;
-        const cy = mapRect[1] + mapRect[3] - 28;
-        ctx.font = `600 12px ${FONT}`;
+        const chipOrder = ["singapore", "rotterdam", "busan", "balboa", "shanghai", "jebel_ali", "los_angeles"];
+        const orderedHubs = chipOrder.map((id) => hubs.find((h) => h.id === id)).filter(Boolean);
+        const chips = [
+          { id: "grid", name: "4-hub grid" },
+          { id: "all", name: "All 7" },
+          ...orderedHubs.map((h) => ({ id: h.id, name: h.name })),
+        ];
+        let cx = mapRect[0] + 10;
+        const cy = mapRect[1] + mapRect[3] - 27;
+        ctx.font = `600 11.5px ${FONT}`;
         chips.forEach((chItem) => {
-          const w = ctx.measureText(chItem.name).width + 16;
+          const w = ctx.measureText(chItem.name).width + 13;
           const active = hubFocus === chItem.id;
           api.roundedRectPath(ctx, cx, cy, w, 22, 3);
           ctx.fillStyle = active ? T.blue : (T.isDark ? "rgba(18,25,38,0.88)" : "rgba(255,255,255,0.92)");
@@ -3135,7 +3425,7 @@
           api.addHitRect([cx, cy, w, 22], `<b>Hub view: ${chItem.name}</b>Click to focus`, () =>
             frameInfo.updateInteractive({ hubFocus: chItem.id })
           );
-          cx += w + 6;
+          cx += w + 5;
         });
         ctx.restore();
 
@@ -3507,6 +3797,7 @@
           shanghai:    { dx: 11,  dy: -12, align: "left" },
           rotterdam:   { dx: -11, dy: -12, align: "right" },
           busan:       { dx: 11,  dy: 10,  align: "left" },
+          balboa:      { dx: 11,  dy: 14,  align: "left" },
           jebel_ali:   { dx: -11, dy: 14,  align: "right" },
           los_angeles: { dx: -11, dy: 12,  align: "right" },
         };
@@ -3518,12 +3809,16 @@
           const pos = hPos[h.id] || { dx: 10, dy: -10, align: "left" };
           const valStr = h.val_bn >= 1000 ? `$${(h.val_bn / 1000).toFixed(2)}T` : `$${Math.round(h.val_bn)}B`;
           api.drawLabel(`${h.name} (${valStr})`, pt, {
-            dx: pos.dx, dy: pos.dy, align: pos.align, size: 12.5, weight: "600", color: T.amber, pill: true,
+            dx: pos.dx, dy: pos.dy, align: pos.align, size: 12.2, weight: "600", color: T.amber, pill: true,
           });
           api.addHitCircle(
             pt,
             15,
-            formatPortTooltip(h, { titleSuffix: " · Mega-Hub" })
+            formatPortTooltip(h, {
+              titleSuffix: " · Mega-Hub",
+              clickHint: "Click to open this hub's full rotation reach map →",
+            }),
+            () => frameInfo.updateInteractive({ mode: "global_network", netView: "hubs", hubFocus: h.id })
           );
         });
       } else {
