@@ -1837,11 +1837,20 @@ body.is-fullscreen .bq-stage {
   border-top: 1px solid var(--bq-hairline);
 }
 
+.tufte-panel.compact {
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
 .tufte-panel-title {
   font-size: 18px;
   font-weight: 400;
   color: var(--bq-blue);
   margin: 0 0 12px;
+}
+
+.tufte-panel.compact .tufte-panel-title {
+  margin: 0 0 8px;
 }
 
 .tufte-row {
@@ -1858,8 +1867,27 @@ body.is-fullscreen .bq-stage {
   transition: background 140ms ease;
 }
 
+.tufte-panel.compact .tufte-row {
+  grid-template-columns: 142px 1fr 128px;
+  margin-bottom: 4px;
+  padding: 3px 4px;
+  font-size: 16.5px;
+}
+
+.tufte-row.is-static {
+  cursor: default;
+}
+
 .tufte-row:hover {
   background: var(--bq-blue-tint);
+}
+
+.tufte-row.is-static:hover {
+  background: transparent;
+}
+
+.tufte-row.is-static.is-active:hover {
+  background: var(--bq-blue-soft);
 }
 
 .tufte-row.is-active {

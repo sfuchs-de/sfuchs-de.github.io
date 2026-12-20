@@ -4375,13 +4375,13 @@
           );
         }
 
-        // Empirical 1,606-service distribution mini-inset on Frequency & Active Ships views!
-        if ((isFreq || isShips) && window.GEA_CHARTS_LAYER) {
+        // Empirical 1,606-service percentage histogram inset on TEU Slots, Frequency & Active Ships views!
+        if (window.GEA_CHARTS_LAYER) {
           window.GEA_CHARTS_LAYER.drawServiceDistInset(
             api,
             rm,
-            [mapRect[0] + 12, mapRect[1] + mapRect[3] - 134, 276, 124],
-            isFreq ? "freq" : "ships"
+            [mapRect[0] + 12, mapRect[1] + mapRect[3] - 138, 294, 128],
+            isFreq ? "freq" : isShips ? "ships" : "calls"
           );
         }
       }

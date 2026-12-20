@@ -384,21 +384,32 @@
       },
       renderCopy: (st) => {
         const isBlocs = (st.eezView || resetView) === "blocs";
+        const rows = isBlocs
+          ? [
+              { label: "Opposing UN bloc", pct: 65, color: "var(--bq-red)", active: true },
+              { label: "Same UN bloc",     pct: 14, color: "var(--bq-teal)", active: false },
+              { label: "Own / High seas",  pct: 21, color: "var(--bq-muted)", active: false },
+            ]
+          : [
+              { label: "Foreign EEZ",      pct: 79, color: "var(--bq-teal)", active: true },
+              { label: "Own EEZ (Spain)",  pct: 10, color: "var(--bq-ink-soft)", active: false },
+              { label: "High seas",        pct: 11, color: "var(--bq-muted)", active: false },
+            ];
+        const barsHtml = rows.map((r) => `
+          <div class="tufte-row is-static ${r.active ? "is-active" : ""}">
+            <span>${r.label}</span>
+            <div class="tufte-track"><div class="tufte-fill" style="width:${r.pct}%;background:${r.color}"></div></div>
+            <span class="tufte-val" style="color:${r.color}">${r.pct}%</span>
+          </div>
+        `).join("");
         return `
           <ul class="bq-list split-scale">
-            <li>Overlay <em>MSC Irina</em> onto coastal <strong>EEZs</strong> (Spain's view).</li>
-            <li><strong>~80%</strong> sails inside foreign EEZs; <span class="${isBlocs ? "" : "bq-dim"}"><strong>~65%</strong> crosses an opposing UN bloc.</span></li>
+            <li>Overlay <em>MSC Irina</em> onto coastal <strong>EEZs</strong> (Spain's view; high seas unshaded).</li>
+            <li><strong>79%</strong> sails inside foreign EEZs; <span class="${isBlocs ? "" : "bq-dim"}"><strong>65%</strong> crosses an opposing UN bloc.</span></li>
           </ul>
-          <div class="kpi-strip">
-            ${
-              isBlocs
-                ? `<div class="kpi-box"><div class="kpi-label">Opposing bloc</div><div class="kpi-num c-red">65%</div></div>
-                   <div class="kpi-box"><div class="kpi-label">Same bloc</div><div class="kpi-num c-teal">14%</div></div>
-                   <div class="kpi-box"><div class="kpi-label">Own / High seas</div><div class="kpi-num c-blue">21%</div></div>`
-                : `<div class="kpi-box"><div class="kpi-label">Foreign EEZ</div><div class="kpi-num c-teal">79%</div></div>
-                   <div class="kpi-box"><div class="kpi-label">Own EEZ</div><div class="kpi-num c-blue">10%</div></div>
-                   <div class="kpi-box"><div class="kpi-label">High seas</div><div class="kpi-num c-muted">11%</div></div>`
-            }
+          <div class="tufte-panel">
+            <div class="tufte-panel-title">${isBlocs ? "MSC Irina route share by UN voting bloc" : "MSC Irina route share by coastal waters"}</div>
+            ${barsHtml}
           </div>
         `;
       },
@@ -1129,11 +1140,9 @@
               <div class="tufte-panel-title">${info.name}: Welfare loss / direct exposure</div>
               ${barsHtml}
             </div>
-            <div class="kpi-strip">
-              <div class="kpi-box"><div class="kpi-label">World EV loss</div><div class="kpi-num c-red">$${Math.round(mAct.world_ev_loss_bn).toLocaleString()}B</div></div>
-              <div class="kpi-box"><div class="kpi-label">vs. direct exposure</div><div class="kpi-num c-blue">${mAct.ratio_to_direct.toFixed(2)}&times;</div></div>
-              <div class="kpi-box"><div class="kpi-label">Outside top-10</div><div class="kpi-num c-amber">${mAct.outside_top10_pct.toFixed(0)}%</div></div>
-            </div>
+            <ul class="bq-list split-scale" style="margin-top:16px">
+              <li><strong>Global incidence:</strong> <strong class="c-red">$${Math.round(mAct.world_ev_loss_bn).toLocaleString()}B</strong> total loss (<strong class="c-blue">${mAct.ratio_to_direct.toFixed(2)}&times;</strong> direct); <strong class="c-amber">${mAct.outside_top10_pct.toFixed(0)}%</strong> falls outside top-10 economies.</li>
+            </ul>
           `;
         }
 
@@ -1202,11 +1211,9 @@
             <div class="tufte-panel-title">${sObj.name}: ${mm.title}</div>
             ${barsHtml}
           </div>
-          <div class="kpi-strip">
-            <div class="kpi-box"><div class="kpi-label">Shocked routes Δq</div><div class="kpi-num c-red">${fmtLp(stInfo.direct_q_lp)}</div></div>
-            <div class="kpi-box"><div class="kpi-label">Unexposed oceans Δq</div><div class="kpi-num ${unCls}">${fmtLp(stInfo.unexposed_q_lp)}</div></div>
-            <div class="kpi-box"><div class="kpi-label">Fleet rental Δρₕ</div><div class="kpi-num c-blue">${fmtLp(stInfo.mean_rho_lp)}</div></div>
-          </div>
+          <ul class="bq-list split-scale" style="margin-top:16px">
+            <li><strong>Spread:</strong> shocked routes <strong class="c-red">${fmtLp(stInfo.direct_q_lp)}</strong>, unexposed oceans <strong class="${unCls}">${fmtLp(stInfo.unexposed_q_lp)}</strong>, fleet rental <span class="c-blue" data-math="\\Delta\\rho_h"></span> <strong class="c-blue">${fmtLp(stInfo.mean_rho_lp)}</strong>.</li>
+          </ul>
         `;
       },
       bindCopy: (root, st, { updateInteractive }) => {
@@ -1437,17 +1444,41 @@
           legend: `<span class="legend-item"><i class="legend-line" style="background:#b22c2c;height:3.5px"></i>Selected rotation</span><span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>1 dot = 1 real ship on loop</span>`,
         },
       ],
-      copy: `
-        <ul class="bq-list split-scale">
-          <li>Global liner schedules paired with <strong>$5.8T</strong> in bilateral container trade.</li>
-          <li>Weekly closed loops; <strong>Shanghai &amp; Singapore</strong> connect over half of global slots.</li>
-        </ul>
-        <div class="kpi-strip">
-          <div class="kpi-box"><div class="kpi-label">Liner services</div><div class="kpi-num c-blue">1,606</div></div>
-          <div class="kpi-box"><div class="kpi-label">Active ships</div><div class="kpi-num c-red">5,246</div></div>
-          <div class="kpi-box"><div class="kpi-label">Ports</div><div class="kpi-num c-teal">768</div></div>
-        </div>
-      `,
+      renderCopy: (st) => {
+        const nv = st.netView || "slots";
+        const rm = window.REAL_MARITIME;
+        if (nv === "hubs") {
+          const hubs = (rm && rm.hubs ? rm.hubs.slice() : []).sort((a, b) => b.reach_pct - a.reach_pct).slice(0, 6);
+          const hubBars = hubs.map((h, i) => `
+            <div class="tufte-row ${st.hubFocus === h.id ? "is-active" : ""}" data-hub-jump="${h.id}">
+              <span>${h.name}</span>
+              <div class="tufte-track"><div class="tufte-fill" style="width:${Math.min(100, h.reach_pct).toFixed(1)}%;background:${i < 2 ? "var(--bq-red)" : "var(--bq-teal)"}"></div></div>
+              <span class="tufte-val" style="color:${i < 2 ? "var(--bq-red)" : "var(--bq-teal)"}">${Math.round(h.reach_pct)}% (${h.vessels.toLocaleString()})</span>
+            </div>
+          `).join("");
+          return `
+            <ul class="bq-list split-scale">
+              <li><strong>Mega-hub reach:</strong> loops calling at <strong>Shanghai</strong> and <strong>Singapore</strong> span over half of world container slots.</li>
+              <li>Click any hub below or on the map to isolate its direct spokes and multi-stop reach.</li>
+            </ul>
+            <div class="tufte-panel compact">
+              <div class="tufte-panel-title">Share of world TEU slots on hub loops (active ships)</div>
+              ${hubBars}
+            </div>
+          `;
+        }
+        return `
+          <ul class="bq-list split-scale">
+            <li><strong>Liner schedules:</strong> <strong>1,606 services</strong>, <strong>5,246 ships</strong>, and <strong>768 ports</strong> paired with <strong>$5.8T</strong> in bilateral container trade.</li>
+            <li><strong>Weekly closed loops:</strong> <strong>83%</strong> sail weekly (mean <strong>6.4 stops</strong>); <strong>Shanghai</strong> &amp; <strong>Singapore</strong> connect over half of global slots.</li>
+          </ul>
+        `;
+      },
+      bindCopy: (root, st, { updateInteractive }) => {
+        root.querySelectorAll("[data-hub-jump]").forEach((row) => {
+          row.onclick = () => updateInteractive({ hubFocus: row.dataset.hubJump });
+        });
+      },
     },
     {
       key: "6/irina",
@@ -1535,37 +1566,100 @@
         },
       ],
       renderCopy: (st) => {
+        const rm = window.REAL_MARITIME;
         if (st.mode === "global_network") {
           const isHubs = st.netView === "hubs";
+          if (isHubs) {
+            const hubs = (rm && rm.hubs ? rm.hubs.slice() : []).sort((a, b) => b.reach_pct - a.reach_pct).slice(0, 6);
+            const hubBars = hubs.map((h, i) => `
+              <div class="tufte-row ${st.hubFocus === h.id ? "is-active" : ""}" data-hub-jump="${h.id}">
+                <span>${h.name}</span>
+                <div class="tufte-track"><div class="tufte-fill" style="width:${Math.min(100, h.reach_pct).toFixed(1)}%;background:${i < 2 ? "var(--bq-red)" : "var(--bq-teal)"}"></div></div>
+                <span class="tufte-val" style="color:${i < 2 ? "var(--bq-red)" : "var(--bq-teal)"}">${Math.round(h.reach_pct)}% (${h.vessels.toLocaleString()})</span>
+              </div>
+            `).join("");
+            return `
+              <ul class="bq-list split-scale">
+                <li><strong>Mega-hub reach:</strong> Shanghai and Singapore sit on loops carrying over half of world container slots.</li>
+              </ul>
+              <div class="tufte-panel compact">
+                <div class="tufte-panel-title">Share of world TEU slots on hub loops (active ships)</div>
+                ${hubBars}
+              </div>
+            `;
+          }
           return `
             <ul class="bq-list split-scale">
-              <li><strong>Multi-stop network:</strong> most services run weekly on closed loops across global ports.</li>
-              <li><strong>Mega-hub reach:</strong> Shanghai and Singapore sit on loops carrying over half of world container slots.</li>
+              <li><strong>Multi-stop network:</strong> <strong>1,606 services</strong>, <strong>5,246 ships</strong>, and <strong>768 ports</strong>; <strong>83%</strong> sail weekly on closed loops.</li>
+              <li><strong>Mega-hub reach:</strong> Shanghai (<strong>66%</strong>) and Singapore (<strong>59%</strong>) connect over half of world container slots.</li>
             </ul>
-            <div class="kpi-strip">
-              ${
-                isHubs
-                  ? `<div class="kpi-box"><div class="kpi-label">Shanghai reach</div><div class="kpi-num c-red">66%</div></div>
-                     <div class="kpi-box"><div class="kpi-label">Singapore reach</div><div class="kpi-num c-teal">59%</div></div>
-                     <div class="kpi-box"><div class="kpi-label">Rotterdam reach</div><div class="kpi-num c-blue">34%</div></div>`
-                  : `<div class="kpi-box"><div class="kpi-label">Liner services</div><div class="kpi-num c-blue">1,606</div></div>
-                     <div class="kpi-box"><div class="kpi-label">Active ships</div><div class="kpi-num c-red">5,246</div></div>
-                     <div class="kpi-box"><div class="kpi-label">Ports</div><div class="kpi-num c-teal">768</div></div>`
-              }
+          `;
+        }
+        if (st.flowView === "hubs") {
+          const hubs = (rm && rm.hubs ? rm.hubs.slice() : []).sort((a, b) => b.val_bn - a.val_bn);
+          const hubBars = hubs.map((h, i) => {
+            const pct = (h.val_bn / 5800) * 100;
+            const valStr = h.val_bn >= 1000 ? `$${(h.val_bn / 1000).toFixed(2)}T` : `$${Math.round(h.val_bn)}B`;
+            const col = i < 2 ? "var(--bq-amber)" : "var(--bq-blue)";
+            return `
+              <div class="tufte-row" data-hub-open="${h.id}">
+                <span>${h.name}</span>
+                <div class="tufte-track"><div class="tufte-fill" style="width:${Math.min(100, pct).toFixed(1)}%;background:${col}"></div></div>
+                <span class="tufte-val" style="color:${col}">${Math.round(pct)}% (${valStr})</span>
+              </div>
+            `;
+          }).join("");
+          return `
+            <ul class="bq-list split-scale">
+              <li>Assign <strong>$5.8T</strong> in bilateral trade onto schedules <span style="white-space:nowrap">(<span class="c-blue" data-math="F_e \\le T_e"></span>)</span> &rarr; exposure <span class="c-blue" data-math="\\Xi^X_{m,e}"></span>.</li>
+              <li><strong>Transshipment concentration:</strong> click any mega-hub to open its multi-stop loop map.</li>
+            </ul>
+            <div class="tufte-panel compact">
+              <div class="tufte-panel-title">Share of world container trade routed via hub ($5.8T)</div>
+              ${hubBars}
             </div>
           `;
         }
+        const cps = (rm && rm.chokepoints ? rm.chokepoints.slice() : [])
+          .sort((a, b) => b.val_bn - a.val_bn)
+          .slice(0, 7);
+        const cpRows = [
+          `<div class="tufte-row is-static is-active">
+            <span>Any of 8 straits</span>
+            <div class="tufte-track"><div class="tufte-fill" style="width:68.4%;background:var(--bq-red)"></div></div>
+            <span class="tufte-val" style="color:var(--bq-red)">68% ($3.97T)</span>
+          </div>`,
+          ...cps.map((cp) => {
+            const pct = (cp.val_bn / 5800) * 100;
+            const valStr = cp.val_bn >= 1000 ? `$${(cp.val_bn / 1000).toFixed(2)}T` : `$${Math.round(cp.val_bn)}B`;
+            const col = pct >= 25 ? "var(--bq-red)" : "var(--bq-blue)";
+            return `
+              <div class="tufte-row is-static">
+                <span>${cp.short}</span>
+                <div class="tufte-track"><div class="tufte-fill" style="width:${Math.min(100, pct).toFixed(1)}%;background:${col}"></div></div>
+                <span class="tufte-val" style="color:${col}">${Math.round(pct)}% (${valStr})</span>
+              </div>
+            `;
+          }),
+        ].join("");
         return `
           <ul class="bq-list split-scale">
-            <li>Assign bilateral trade onto schedules (<span class="c-blue" data-math="F_e \\le T_e"></span>) &rarr; exposure <span class="c-blue" data-math="\\Xi^X_{m,e}"></span> (fits held-out Panjiva).</li>
-            <li><strong>Two-thirds of world container traffic</strong> crosses eight chokepoints &mdash; led by Taiwan &amp; Malacca.</li>
+            <li>Assign <strong>$5.8T</strong> in bilateral trade onto schedules <span style="white-space:nowrap">(<span class="c-blue" data-math="F_e \\le T_e"></span>)</span> &rarr; exposure <span class="c-blue" data-math="\\Xi^X_{m,e}"></span> (fits held-out Panjiva).</li>
+            <li><strong>Two-thirds of container traffic</strong> crosses eight chokepoints &mdash; led by <strong>Taiwan</strong> &amp; <strong>Malacca</strong>.</li>
           </ul>
-          <div class="kpi-strip">
-            <div class="kpi-box"><div class="kpi-label">Container trade</div><div class="kpi-num c-blue">$5.8T</div></div>
-            <div class="kpi-box"><div class="kpi-label">Via 8 straits</div><div class="kpi-num c-red">~67%</div></div>
-            <div class="kpi-box"><div class="kpi-label">Top chokepoint</div><div class="kpi-num c-teal">Taiwan</div></div>
+          <div class="tufte-panel compact">
+            <div class="tufte-panel-title">Share of world container trade ($5.8T)</div>
+            ${cpRows}
           </div>
         `;
+      },
+      bindCopy: (root, st, { updateInteractive }) => {
+        root.querySelectorAll("[data-hub-jump]").forEach((row) => {
+          row.onclick = () => updateInteractive({ hubFocus: row.dataset.hubJump });
+        });
+        root.querySelectorAll("[data-hub-open]").forEach((row) => {
+          row.onclick = () => updateInteractive({ mode: "global_network", netView: "hubs", hubFocus: row.dataset.hubOpen });
+        });
       },
     },
 

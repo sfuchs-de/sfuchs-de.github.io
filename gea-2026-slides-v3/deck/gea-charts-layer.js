@@ -2051,23 +2051,31 @@
   }
 
   /* ========================================================================
-     11. EMPIRICAL SERVICE DISTRIBUTION MINI-INSET (for #6/rotations freq/ships)
+     11. EMPIRICAL SERVICE DISTRIBUTION MINI-INSET (for #6/rotations views)
      ======================================================================== */
   function drawServiceDistInset(api, rm, rect, metric) {
     const sh = rm && rm.service_hist;
     if (!sh) return;
     const { ctx, theme: T } = api;
     const isFreq = metric === "freq";
-    const bins = isFreq ? sh.freq_bins : sh.vessel_bins;
+    const isCalls = metric === "calls";
+    const bins = isFreq ? sh.freq_bins : isCalls ? sh.calls_bins : sh.vessel_bins;
+    if (!bins || !bins.length) return;
+    const total = bins.reduce((acc, b) => acc + b[1], 0) || sh.n_services || 1606;
+    const pcts = bins.map((b) => (b[1] / total) * 100);
+    const maxP = Math.max(...pcts, 1);
+
     const title = isFreq
-      ? "Sailing frequency across 1,606 services"
-      : "Ships deployed per rotation (5,246 total)";
-    const maxV = Math.max(...bins.map((b) => b[1]), 1);
+      ? "Sailing frequency · 83% weekly"
+      : isCalls
+      ? "Port calls / loop · 87% multi-stop"
+      : "Ships / rotation · 5,246 active";
+    const subtitle = "Share of 1,606 liner services (%)";
 
     ctx.save();
     api.resetScreen();
     api.roundedRectPath(ctx, rect[0], rect[1], rect[2], rect[3], 4);
-    ctx.fillStyle = T.isDark ? "rgba(14, 19, 29, 0.90)" : "rgba(255, 255, 255, 0.92)";
+    ctx.fillStyle = T.isDark ? "rgba(14, 19, 29, 0.90)" : "rgba(255, 255, 255, 0.93)";
     ctx.fill();
     ctx.strokeStyle = T.isDark ? "rgba(148, 163, 184, 0.25)" : "rgba(15, 23, 42, 0.14)";
     ctx.lineWidth = 1;
@@ -2077,34 +2085,48 @@
     ctx.font = `600 12px ${FONT}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText(title, rect[0] + 10, rect[1] + 8);
+    ctx.fillText(title, rect[0] + 10, rect[1] + 7);
 
-    const bx0 = rect[0] + 12;
-    const by0 = rect[1] + 40;
-    const bwTot = rect[2] - 24;
-    const bhTot = rect[3] - 68;
+    ctx.fillStyle = T.muted;
+    ctx.font = `400 10px ${FONT}`;
+    ctx.fillText(subtitle, rect[0] + 10, rect[1] + 22);
+
+    const bx0 = rect[0] + 10;
+    const by0 = rect[1] + 50;
+    const bwTot = rect[2] - 20;
+    const bhTot = rect[3] - 78;
     const colW = bwTot / bins.length;
-    const barW = colW * 0.68;
+    const barW = colW * 0.66;
+
+    // Subtle baseline
+    ctx.strokeStyle = T.gridLine;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(bx0, by0 + bhTot + 0.5);
+    ctx.lineTo(bx0 + bwTot, by0 + bhTot + 0.5);
+    ctx.stroke();
 
     bins.forEach((b, i) => {
-      const h = (b[1] / maxV) * bhTot;
+      const pct = pcts[i];
+      const h = (pct / maxP) * bhTot;
       const x = bx0 + i * colW + (colW - barW) / 2;
       const y = by0 + bhTot - h;
-      const highlight = isFreq ? i === 2 : i >= 3;
-      ctx.fillStyle = highlight ? (isFreq ? T.teal : T.red) : T.blue;
-      ctx.globalAlpha = highlight ? 0.92 : 0.65;
+      const highlight = isFreq ? i === 2 : isCalls ? i >= 1 : i >= 3;
+      ctx.fillStyle = highlight ? (isFreq ? T.teal : isCalls ? T.blue : T.red) : T.isDark ? "#64748b" : "#94a3b8";
+      ctx.globalAlpha = highlight ? 0.92 : 0.72;
       ctx.fillRect(x, y, barW, Math.max(2, h));
       ctx.globalAlpha = 1;
 
-      ctx.fillStyle = T.ink;
-      ctx.font = `600 10.5px ${FONT}`;
+      const pctTxt = pct < 0.5 ? "<1%" : `${Math.round(pct)}%`;
+      ctx.fillStyle = highlight ? T.ink : T.muted;
+      ctx.font = `${highlight ? "600" : "500"} 10.5px ${FONT}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "bottom";
-      ctx.fillText(String(b[1]), x + barW / 2, y - 2);
+      ctx.fillText(pctTxt, x + barW / 2, y - 3);
 
       ctx.fillStyle = T.muted;
       ctx.font = `400 10px ${FONT}`;
-      drawMultiline(ctx, b[0], x + barW / 2, by0 + bhTot + 13, 11, "center", "middle");
+      drawMultiline(ctx, b[0], x + barW / 2, by0 + bhTot + 13, 10.5, "center", "middle");
     });
 
     ctx.restore();
