@@ -923,10 +923,11 @@ body.is-fullscreen .bq-stage {
   color: var(--bq-blue);
 }
 
-/* Stepped reveals */
+/* Stepped reveals (authentic Beamer \setbeamercovered{invisible} — reserves exact layout space!) */
 .bq-dim {
-  opacity: 0.14;
-  transition: opacity 260ms var(--ease);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms var(--ease);
 }
 
 .bq-hidden {
@@ -1287,8 +1288,9 @@ body.is-fullscreen .bq-stage {
 }
 
 .lit-matrix .q-dim {
-  opacity: 0.14;
-  transition: opacity 260ms var(--ease);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms var(--ease);
 }
 
 .fig-stage {
@@ -2709,7 +2711,7 @@ body.speaker-view .ctrl-btn.active {
 .c-teal  { color: var(--bq-teal) !important; }
 .c-amber { color: var(--bq-amber) !important; }
 .c-muted { color: var(--bq-muted) !important; }
-.c-dim   { opacity: 0.16 !important; transition: opacity 240ms var(--ease); }
+.c-dim   { opacity: 0 !important; transition: opacity 240ms var(--ease); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

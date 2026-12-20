@@ -263,25 +263,25 @@
     };
   }
 
-  // Stepped Framework (3 clicks: exogenous -> endogenous supply -> producer prices)
-  function makeFrameworkStep({ key, label, start, end, print = false, stage = 3 }) {
+  // Stepped Framework (4 clicks: setup -> exposure × detour eq -> + endog. supply -> + producer prices)
+  function makeFrameworkStep({ key, label, start, end, print = false, stage = 4 }) {
     const expTerm =
-      stage === 1
+      stage === 2
         ? `\\hiblue{\\underbrace{\\textcolor{#3333b3}{\\Xi^X_{m,e}}}_{\\text{exposure}}}`
         : `\\eqpart{exp}{\\underbrace{\\textcolor{#3333b3}{\\Xi^X_{m,e}}}_{\\text{exposure}}}`;
     const exogLine =
-      stage === 1
+      stage === 2
         ? `\\hiteal{\\textcolor{#007a72}{\\text{exogenous detour}}}`
         : `\\textcolor{#007a72}{\\text{exogenous detour}}`;
     const endogLine =
-      stage === 2
+      stage === 3
         ? `\\hired{+\\,\\textcolor{#b22c2c}{\\text{endog. freight \\& ports}}}`
-        : stage > 2
+        : stage > 3
         ? `+\\,\\textcolor{#b22c2c}{\\text{endog. freight \\& ports}}`
         : `\\cdim{+\\,\\textcolor{#b22c2c}{\\text{endog. freight \\& ports}}}`;
     const costTerm = `\\eqpart{cost}{\\underbrace{\\frac{\\partial\\log\\kappa_e}{\\partial\\delta}}_{\\substack{${exogLine}\\\\[2pt] ${endogLine}}}}`;
     const prodPart =
-      stage === 3
+      stage === 4
         ? `\\;+\\; \\hiblue{\\eqpart{tot}{\\text{producer prices}}}`
         : `\\;\\cdim{+\\; \\text{producer prices}}`;
     return {
@@ -300,15 +300,15 @@
             <li>
               <strong>Starting point (exogenous costs):</strong> importers source and route over network <span data-math="(\\mathcal{N},\\mathcal{E})"></span> taking lane costs <span data-math="\\kappa_e"></span> as given (before endogenizing shipping supply).
             </li>
-            <li>
+            <li class="${stage < 2 ? "bq-dim" : ""}">
               Building on <strong>Allen &amp; Arkolakis (2022)</strong> and <strong>Allen, Fuchs &amp; Wong (2025)</strong>, country <span data-math="m"></span>'s first-order welfare loss is:
               <div class="bq-eq" data-display="true" data-math="\\sum_{e\\in\\mathcal{E}} ${expTerm} \\;\\times\\; ${costTerm} ${prodPart}"></div>
               <ul class="bq-sub">
                 <li data-eq-target="exp"><span class="c-blue" data-math="\\Xi^X_{m,e}"></span>: value of country <span data-math="m"></span>'s purchases routed via lane <span data-math="e"></span>.</li>
-                <li data-eq-target="cost" class="${stage < 2 ? "bq-dim" : ""}"><strong>Chokepoints:</strong> shared fleets &amp; loops turn local detours into global <strong>freight multipliers</strong>.</li>
+                <li data-eq-target="cost" class="${stage < 3 ? "bq-dim" : ""}"><strong>Chokepoints:</strong> shared fleets &amp; loops turn local detours into global <strong>freight multipliers</strong>.</li>
               </ul>
             </li>
-            <li data-eq-target="tot" class="${stage < 3 ? "bq-dim" : ""}"><strong>Data roadmap:</strong> measure <span class="c-blue">exposure</span>, <span class="c-teal">geography</span>, and <span class="c-red">shipping supply</span>.</li>
+            <li data-eq-target="tot" class="${stage < 4 ? "bq-dim" : ""}"><strong>Data roadmap:</strong> measure <span class="c-blue">exposure</span>, <span class="c-teal">geography</span>, and <span class="c-red">shipping supply</span>.</li>
           </ul>
         </div>
       `,
@@ -427,7 +427,7 @@
         return `
           <ul class="bq-list split-scale">
             <li>Overlay <em>MSC Irina</em> onto coastal <strong>EEZs</strong> (Spain's view; high seas unshaded).</li>
-            <li><strong>79%</strong> sails inside foreign EEZs; <span class="${isBlocs ? "" : "bq-dim"}"><strong>65%</strong> crosses an opposing UN bloc (Bailey et al., 2017).</span></li>
+            <li><strong>79%</strong> sails inside foreign EEZs<span class="${isBlocs ? "" : "bq-dim"}">; <strong>65%</strong> crosses an opposing UN bloc (Bailey et al., 2017)</span>.</li>
           </ul>
           <div class="tufte-panel">
             <div class="tufte-panel-title">${isBlocs ? "MSC Irina route share by UN voting bloc" : "MSC Irina route share by coastal waters"}</div>
@@ -460,14 +460,17 @@
         state: { detourFocus: d.key },
         mapHeading: `<span class="map-kicker">${d.label}</span>`,
       })),
-      copy: `
-        <div class="exhibit-bottom">
-          <ul class="bq-list tight">
-            <li>Close one ocean cell <span data-math="g"></span> at a time &rarr; shortest detour <span data-math="\\Delta_{r,g}^{\\mathrm{geo}}=(d_r^g-d_r^0)/d_r^0"></span>.</li>
-            <li><strong>13&times; higher detour risk</strong> near chokepoints: Taiwan <strong>+4%</strong> vs. Malacca <strong>&gt;200%</strong>, Panama <strong>&gt;600%</strong>.</li>
-          </ul>
-        </div>
-      `,
+      renderCopy: (st) => {
+        const isFocus = (st.detourFocus || focus) !== "global_risk";
+        return `
+          <div class="exhibit-bottom">
+            <ul class="bq-list tight">
+              <li>Close one ocean cell <span data-math="g"></span> at a time &rarr; <strong>13&times; higher detour risk</strong> near major chokepoints.</li>
+              <li class="${isFocus ? "" : "bq-dim"}"><strong>Sharp divergence:</strong> Taiwan <strong>+4%</strong> vs. Malacca <strong>&gt;200%</strong>, Panama <strong>&gt;600%</strong>.</li>
+            </ul>
+          </div>
+        `;
+      },
     };
   }
 
@@ -643,14 +646,14 @@
     };
   }
 
-  // Split Model (1/3): Recursive Cargo Demand (2 clicks)
-  function makeV3DemandStep({ key, label, start, end, print = false, stage = 2 }) {
+  // Split Model (1/3): Recursive Cargo Demand (3 clicks — 1 item per click!)
+  function makeV3DemandStep({ key, label, start, end, print = false, stage = 3 }) {
     const kappaTex =
       stage === 1
         ? `\\kappa_e \\;=\\; \\underbrace{\\bar\\kappa_e}_{\\text{sailing}} \\cdot \\underbrace{D_i D_j}_{\\text{port delay}} \\cdot \\Bigl(1 + \\hired{\\underbrace{\\tfrac{\\textcolor{#b22c2c}{q_e}}{v_e}}_{\\text{freight}}}\\Bigr)`
         : `\\kappa_e \\;=\\; \\underbrace{\\bar\\kappa_e}_{\\text{sailing}} \\cdot \\underbrace{D_i D_j}_{\\text{port delay}} \\cdot \\Bigl(1 + \\underbrace{\\tfrac{\\textcolor{#b22c2c}{q_e}}{v_e}}_{\\text{freight}}\\Bigr)`;
     const demBoxTex =
-      stage < 2
+      stage < 3
         ? `\\cdim{S_e^D \\;=\\; \\frac{\\kappa_e^{-\\theta}}{v_e}\\,\\mathcal{P}_{i(e)}\\,\\mathcal{Q}_{j(e)}}`
         : `\\textcolor{#3333b3}{S_e^D} \\;=\\; \\underbrace{\\frac{\\kappa_e^{-\\theta}}{v_e}}_{\\text{leg cost}} \\cdot \\hiblue{\\underbrace{\\textcolor{#3333b3}{\\mathcal{P}_{i(e)}\\,\\mathcal{Q}_{j(e)}}}_{\\text{upstream }\\times\\text{ downstream access}}}`;
     return {
@@ -674,7 +677,7 @@
             <strong>Recursive port access:</strong> sequential routing collapses all multi-stop paths into upstream goods (<span data-math="\\mathcal{P}_i"></span>) and downstream demand (<span data-math="\\mathcal{Q}_j"></span>):
             <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}_i = \\frac{y_i}{\\mathcal{Q}_i} + \\sum_k \\kappa_{ki}^{-\\theta}\\mathcal{P}_k, \\qquad \\mathcal{Q}_j = \\frac{E_j}{\\mathcal{P}_j} + \\sum_k \\kappa_{jk}^{-\\theta}\\mathcal{Q}_k."></div>
           </li>
-          <li class="${stage < 2 ? "bq-dim" : ""}">
+          <li class="${stage < 3 ? "bq-dim" : ""}">
             <strong class="c-blue">Link cargo demand:</strong>
             <div class="bq-eq-wrap"><div class="bq-eq boxed compact" data-display="true" data-math="${demBoxTex}"></div></div>
           </li>
@@ -723,8 +726,8 @@
     };
   }
 
-  // Split Model (3/3): Equilibrium Clearing & Exact Hat Algebra (2 clicks)
-  function makeV3ClearingStep({ key, label, start, end, print = false, stage = 2 }) {
+  // Split Model (3/3): Equilibrium Clearing & Exact Hat Algebra (3 clicks — 1 item per click!)
+  function makeV3ClearingStep({ key, label, start, end, print = false, stage = 3 }) {
     const demPart =
       stage === 1
         ? `\\hiblue{\\eqpart{demand}{\\underbrace{\\frac{\\kappa_e^{-\\theta}}{v_e}\\,\\textcolor{#3333b3}{\\mathcal{P}_{i(e)}\\,\\mathcal{Q}_{j(e)}}}_{\\text{cargo demand }(S_e^D)}}}`
@@ -751,7 +754,7 @@
               <strong>Symmetric link clearing (<span data-math="S_e^D = S_e^S"></span>):</strong> every directed ocean leg equates recursive cargo demand to multi-stop vessel supply:
               <div class="bq-eq-wrap"><div class="bq-eq boxed" data-display="true" data-math="${demPart} \\;=\\; ${supPart}"></div></div>
             </li>
-            <li>
+            <li class="${stage < 2 ? "bq-dim" : ""}">
               <strong>Two propagation channels</strong> operate inside vessel supply:
               <ul class="bq-sub">
                 <li><strong class="c-amber">Shared fleets (<span data-math="\\rho_h"></span>):</strong> longer detours tie up ship days and bid up charter rents across oceans.</li>
@@ -759,7 +762,7 @@
               </ul>
             </li>
           </ul>
-          <div class="eq-explain is-teal ${stage < 2 ? "bq-dim" : ""}" data-eq-readout
+          <div class="eq-explain is-teal ${stage < 3 ? "bq-dim" : ""}" data-eq-readout
                data-desc-demand="<strong class='c-blue'>Recursive cargo demand:</strong> CES sourcing + sequential Fr&eacute;chet routing (<span data-math='\\theta_R=\\theta'></span>) feed endogenous freight <span data-math='q_e/v_e'></span> and port congestion <span data-math='D_i D_j'></span> back into trade."
                data-tone-demand=""
                data-desc-supply="<strong class='c-red'>Multi-stop vessel supply:</strong> Bellman loop-revenue recursion (<span data-math='\\mathcal{P}^S,\\mathcal{Q}^S'></span>) + flexible loads <span data-math='u_{he}=(q_e/R_{he})^\\zeta'></span> couple sibling legs and pool ships via rent <span data-math='\\rho_h'></span>."
@@ -1368,8 +1371,8 @@
     };
   }
 
-  // Stepped Conclusion (3 clicks)
-  function makeConclusionStep({ key, label, start, end, print = false, stage = 3 }) {
+  // Stepped Conclusion (4 clicks — 1 bullet per click!)
+  function makeConclusionStep({ key, label, start, end, print = false, stage = 4 }) {
     return {
       key,
       slideId: "conclusion",
@@ -1385,7 +1388,7 @@
           <li><strong>Geography &amp; shipping supply:</strong> missing bypasses and tied-up fleets multiply and spread losses worldwide.</li>
           <li class="${stage < 2 ? "bq-dim" : ""}"><strong>Spillovers &amp; compounding:</strong> connected third-country hubs lose heavily; joint closures activate dormant straits (Sunda ~8&times;).</li>
           <li class="${stage < 3 ? "bq-dim" : ""}"><strong>Exposure is not vulnerability:</strong> it depends on alternatives for <strong>both cargo and ships</strong>.</li>
-          <li class="${stage < 3 ? "bq-dim" : ""}"><strong>Next steps:</strong> long-run shipbuilding and strategic attack–defense on networks.</li>
+          <li class="${stage < 4 ? "bq-dim" : ""}"><strong>Next steps:</strong> long-run shipbuilding and strategic attack–defense on networks.</li>
         </ul>
       `,
     };
@@ -1455,9 +1458,10 @@
       copy: agendaHtml(1),
     },
 
-    makeFrameworkStep({ key: "5/framework-setup", label: "Framework · 1. Exogenous start", start: 225, end: 247, print: false, stage: 1 }),
-    makeFrameworkStep({ key: "5/framework-endog", label: "Framework · 2. Chokepoints",     start: 242, end: 265, print: false, stage: 2 }),
-    makeFrameworkStep({ key: "5/framework",       label: "Framework · 3. Sufficient stat", start: 265, end: 285, print: true,  stage: 3 }),
+    makeFrameworkStep({ key: "5/framework-setup", label: "Framework · 1. Exogenous start",   start: 225, end: 239, print: false, stage: 1 }),
+    makeFrameworkStep({ key: "5/framework-eq",    label: "Framework · 2. Exposure × detour", start: 239, end: 255, print: false, stage: 2 }),
+    makeFrameworkStep({ key: "5/framework-endog", label: "Framework · 3. Endog. supply",     start: 255, end: 273, print: false, stage: 3 }),
+    makeFrameworkStep({ key: "5/framework",       label: "Framework · 4. Producer prices",   start: 273, end: 290, print: true,  stage: 4 }),
 
     {
       key: "6/rotations",
@@ -2108,15 +2112,17 @@
     makeV3SetupStep({ key: "12/setup-3",     label: "Setup · 3. Welfare & mobility",  start: 657, end: 664, print: false, stage: 3 }),
     makeV3SetupStep({ key: "12/setup",       label: "Setup · 4. Shipping link",       start: 664, end: 670, print: true,  stage: 4 }),
 
-    makeV3DemandStep({   key: "12/demand-cost",    label: "Demand · 1. Leg costs",           start: 680, end: 695, print: false, stage: 1 }),
-    makeV3DemandStep({   key: "12/demand",         label: "Demand · 2. Recursive access",    start: 695, end: 710, print: true,  stage: 2 }),
+    makeV3DemandStep({   key: "12/demand-cost",    label: "Demand · 1. Leg costs",           start: 680, end: 690, print: false, stage: 1 }),
+    makeV3DemandStep({   key: "12/demand-access",  label: "Demand · 2. Recursive access",    start: 690, end: 700, print: false, stage: 2 }),
+    makeV3DemandStep({   key: "12/demand",         label: "Demand · 3. Link cargo demand",   start: 700, end: 710, print: true,  stage: 3 }),
 
     makeV3SupplyStep({   key: "12/supply-load",    label: "Supply · 1. Loads & leg surplus", start: 710, end: 725, print: false, stage: 1 }),
     makeV3SupplyStep({   key: "12/supply",         label: "Supply · 2. Loop revenue & rent", start: 725, end: 740, print: false, stage: 2 }),
     makeV3SupplyStep({   key: "12/supply-gravity", label: "Supply · 3. Supply gravity",      start: 740, end: 755, print: true,  stage: 3 }),
 
-    makeV3ClearingStep({ key: "12/clearing",       label: "Clearing · 1. Sᴰ = Sˢ & channels", start: 755, end: 777, print: false, stage: 1 }),
-    makeV3ClearingStep({ key: "12/calibration",    label: "Clearing · 2. Exact hat algebra",  start: 777, end: 795, print: true,  stage: 2 }),
+    makeV3ClearingStep({ key: "12/clearing",       label: "Clearing · 1. Sᴰ = Sˢ",           start: 755, end: 768, print: false, stage: 1 }),
+    makeV3ClearingStep({ key: "12/channels",       label: "Clearing · 2. Two channels",      start: 768, end: 781, print: false, stage: 2 }),
+    makeV3ClearingStep({ key: "12/calibration",    label: "Clearing · 3. Exact hat algebra", start: 781, end: 795, print: true,  stage: 3 }),
 
     // =======================================================================
     // 3. QUANTIFICATION, DIAGNOSTIC & VALIDATION (Agenda + Slides 13–15)
@@ -2299,9 +2305,10 @@
     // =======================================================================
     // CONCLUSION (Slide 19 · 20:45 – 21:35 + 8:25 Q&A = 30:00 · 3 clicks)
     // =======================================================================
-    makeConclusionStep({ key: "19/conclusion-1", label: "1. Geography & supply",    start: 1245, end: 1261, print: false, stage: 1 }),
-    makeConclusionStep({ key: "19/conclusion-2", label: "2. Spillovers & Sunda",    start: 1261, end: 1277, print: false, stage: 2 }),
-    makeConclusionStep({ key: "19/conclusion",   label: "3. Takeaway & next",       start: 1277, end: 1295, print: true,  stage: 3 }),
+    makeConclusionStep({ key: "19/conclusion-1", label: "1. Geography & supply",       start: 1265, end: 1278, print: false, stage: 1 }),
+    makeConclusionStep({ key: "19/conclusion-2", label: "2. Spillovers & Sunda",       start: 1278, end: 1291, print: false, stage: 2 }),
+    makeConclusionStep({ key: "19/conclusion-3", label: "3. Exposure ≠ vulnerability", start: 1291, end: 1304, print: false, stage: 3 }),
+    makeConclusionStep({ key: "19/conclusion",   label: "4. Next steps",               start: 1304, end: 1315, print: true,  stage: 4 }),
   ];
 
   // Expose interactive backups for streamlined v2 slides (wired into A45–A47 by appendix.js!)
