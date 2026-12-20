@@ -513,6 +513,277 @@
     ctx.restore();
   }
 
+  function portRecFromArray(p, rank) {
+    return {
+      rank: rank || null,
+      name: p[0],
+      cty: p[1],
+      lon: p[2],
+      lat: p[3],
+      slots_m: p[4] || 0,
+      val_bn: p[5] || 0,
+      sailings_yr: p[6] || 0,
+      vessels: p[7] || 0,
+      services: p[8] || 0,
+      avg_teu_k: p[9] || 0,
+      max_teu_k: p[10] || 0,
+      direct_ports: p[11] || 0,
+      direct_ctys: p[12] || 0,
+      reach_pct: p[13] || 0,
+      chokes: p[14] || [0, 0, 0, 0],
+      top_links: p[15] || [],
+      top_svcs: p[16] || [],
+      avg_stops: p[17] || 0,
+    };
+  }
+
+  function findPortRec(ports, name, cty) {
+    if (!ports || !ports.length || !name) return null;
+    const nl = name.toLowerCase();
+    for (let i = 0; i < ports.length; i++) {
+      const p = ports[i];
+      if (p[0].toLowerCase() === nl && (!cty || p[1].toLowerCase().indexOf(cty.toLowerCase().slice(0, 4)) !== -1)) {
+        return portRecFromArray(p, i + 1);
+      }
+    }
+    for (let i = 0; i < ports.length; i++) {
+      if (ports[i][0].toLowerCase().indexOf(nl) !== -1) return portRecFromArray(ports[i], i + 1);
+    }
+    return null;
+  }
+
+  function fmtValBn(v) {
+    if (v >= 1000) return `$${(v / 1000).toFixed(2)}T`;
+    if (v >= 10) return `$${Math.round(v)}B`;
+    return `$${v.toFixed(1)}B`;
+  }
+
+  function formatPortTooltip(rec, { titleSuffix = "", extraTop = "", clickHint = "" } = {}) {
+    const rankStr = rec.rank ? `#${rec.rank} ` : "";
+    const perDay = rec.sailings_yr >= 365 ? `~${Math.round(rec.sailings_yr / 365)}/day` : `~${Math.max(1, Math.round(rec.sailings_yr / 52))}/wk`;
+    const chNames = ["Suez", "Malacca", "Taiwan", "Panama"];
+    const ch = rec.chokes || [0, 0, 0, 0];
+    const chParts = [];
+    for (let i = 0; i < 4; i++) {
+      if (ch[i] >= 5) chParts.push(`${chNames[i]} ${ch[i]}%`);
+    }
+    const links = (rec.top_links || []).map((l) => `${l[0]} (${l[3]}M)`).join(", ");
+    let html = `<b>${rankStr}${rec.name} (${rec.cty})${titleSuffix}</b>`;
+    if (extraTop) html += `${extraTop}<span class="tt-sep"></span>`;
+    html += `<strong>${rec.slots_m.toFixed(1)}M TEU/yr</strong> · <strong>${fmtValBn(rec.val_bn)}</strong> routed · <strong>${rec.sailings_yr.toLocaleString()}/yr</strong> (${perDay})<br>`;
+    html += `<strong>${rec.services}</strong> services · <strong>${rec.vessels.toLocaleString()}</strong> ships`;
+    if (rec.avg_teu_k > 0) {
+      html += ` · avg <strong>${rec.avg_teu_k.toFixed(1)}k</strong> (max ${rec.max_teu_k.toFixed(1)}k TEU)`;
+    }
+    if (rec.direct_ports > 0) {
+      html += `<br><strong>${rec.direct_ports}</strong> direct ports (${rec.direct_ctys} ctys) · <strong>${rec.reach_pct.toFixed(1)}%</strong> world slots`;
+      if (rec.avg_stops > 0) html += ` · ${rec.avg_stops.toFixed(1)} stops/loop`;
+    }
+    if (links) {
+      html += `<span class="tt-sep"></span><span class="tt-muted">Top direct legs: ${links}</span>`;
+    }
+    if (chParts.length) {
+      html += `<br><span class="tt-muted">Chokepoint-linked slots: ${chParts.join(" · ")}</span>`;
+    }
+    if (clickHint) {
+      html += `<br><i>${clickHint}</i>`;
+    }
+    return html;
+  }
+
+  function truncateText(ctx, text, maxW) {
+    if (!text) return "";
+    if (ctx.measureText(text).width <= maxW) return text;
+    let s = text;
+    while (s.length > 6 && ctx.measureText(s + "…").width > maxW) {
+      s = s.slice(0, -1);
+    }
+    return s + "…";
+  }
+
+  function drawPortDirectLinks(api, rec, accentCol) {
+    const T = api.theme;
+    const links = rec && rec.top_links ? rec.top_links : [];
+    const orig = [rec.lon, rec.lat];
+    const [ox, oy] = api.project(orig);
+    const placed = [[ox, oy]];
+    links.forEach((lk, idx) => {
+      const dst = [lk[1], lk[2]];
+      // Skip straight-line draw if leg wraps >180 deg across antimeridian
+      if (Math.abs(dst[0] - orig[0]) <= 170) {
+        const midLon = (orig[0] + dst[0]) * 0.5;
+        const dist = Math.hypot(dst[0] - orig[0], dst[1] - orig[1]);
+        const midLat = (orig[1] + dst[1]) * 0.5 + Math.min(8, dist * 0.14) * (idx % 2 === 0 ? 1 : -0.6);
+        api.drawPolyline([orig, [midLon, midLat], dst], {
+          color: accentCol,
+          width: 2.3 - idx * 0.35,
+          alpha: 0.92,
+          dash: [5, 3],
+          smooth: true,
+        });
+      }
+      api.drawDot(dst, 4.4, { fill: accentCol, stroke: T.strokeContrast, strokeWidth: 1.5, alpha: 0.96 });
+      const [dxS, dyS] = api.project(dst);
+      const tooClose = placed.some(([px, py]) => Math.hypot(dxS - px, dyS - py) < 48);
+      if (!tooClose) {
+        placed.push([dxS, dyS]);
+        api.drawLabel(`${lk[0]} (${lk[3]}M)`, dst, {
+          dx: dst[0] >= orig[0] ? 9 : -9,
+          dy: idx === 0 ? -10 : idx === 1 ? 13 : 0,
+          align: dst[0] >= orig[0] ? "left" : "right",
+          size: 11.2,
+          weight: "600",
+          color: accentCol,
+          pill: true,
+        });
+      }
+    });
+  }
+
+  function drawPortProfileCard(api, rec, rect, { onClose = null, accent = null, tag = "" } = {}) {
+    if (!rec) return;
+    const { ctx, theme: T } = api;
+    const [x, y, w, h] = rect;
+    const acc = accent || T.blue;
+    ctx.save();
+    api.resetScreen();
+
+    // Crisp BQ-minimalist card shell
+    ctx.shadowColor = T.isDark ? "rgba(0,0,0,0.45)" : "rgba(15,23,42,0.12)";
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 4;
+    api.roundedRectPath(ctx, x, y, w, h, 4);
+    ctx.fillStyle = T.isDark ? "rgba(15, 22, 34, 0.95)" : "rgba(255, 255, 255, 0.96)";
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+    ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.30)" : "rgba(15,23,42,0.18)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Accent top bar
+    ctx.fillStyle = acc;
+    ctx.fillRect(x + 1, y + 1, w - 2, 3);
+
+    // Header: rank + port name + country + close button
+    const padX = 12;
+    const rankTxt = rec.rank ? `#${rec.rank} ` : "";
+    const titleStr = `${rankTxt}${rec.name} · ${rec.cty}`;
+    ctx.font = `700 13.5px ${FONT}`;
+    ctx.fillStyle = T.ink;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText(truncateText(ctx, titleStr, w - (onClose ? 44 : 24)), x + padX, y + 10);
+
+    const subStr = tag || `${rec.reach_pct.toFixed(1)}% world slot reach · avg ${rec.avg_stops.toFixed(1)} stops/loop`;
+    ctx.font = `500 10.8px ${FONT}`;
+    ctx.fillStyle = T.muted;
+    ctx.fillText(truncateText(ctx, subStr, w - (onClose ? 44 : 24)), x + padX, y + 27);
+
+    if (onClose) {
+      const bx = x + w - 26;
+      const by = y + 9;
+      api.roundedRectPath(ctx, bx, by, 18, 18, 3);
+      ctx.fillStyle = T.isDark ? "rgba(148,163,184,0.16)" : "rgba(15,23,42,0.06)";
+      ctx.fill();
+      ctx.fillStyle = T.muted;
+      ctx.font = `600 12px ${FONT}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("×", bx + 9, by + 9.5);
+      api.addHitRect([bx - 2, by - 2, 22, 22], "<b>Close port profile</b>", onClose);
+    }
+
+    // 4-column compact KPI strip
+    const kpiY = y + 46;
+    const kpiH = 34;
+    ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.18)" : "rgba(15,23,42,0.10)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + padX, kpiY);
+    ctx.lineTo(x + w - padX, kpiY);
+    ctx.moveTo(x + padX, kpiY + kpiH);
+    ctx.lineTo(x + w - padX, kpiY + kpiH);
+    ctx.stroke();
+
+    const kpis = [
+      { lbl: "CAPACITY",     val: `${rec.slots_m.toFixed(1)}M TEU`, col: acc },
+      { lbl: "ROUTED TRADE", val: `${fmtValBn(rec.val_bn)}/yr`,     col: T.ink },
+      { lbl: "SVCS · SHIPS", val: `${rec.services} · ${rec.vessels.toLocaleString()}`, col: T.ink },
+      { lbl: "AVG / MAX TEU", val: `${rec.avg_teu_k.toFixed(1)}k / ${rec.max_teu_k.toFixed(1)}k`, col: T.teal },
+    ];
+    const colW = (w - padX * 2) / 4;
+    kpis.forEach((k, idx) => {
+      const cx = x + padX + idx * colW;
+      if (idx > 0) {
+        ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.14)" : "rgba(15,23,42,0.08)";
+        ctx.beginPath();
+        ctx.moveTo(cx - 4, kpiY + 5);
+        ctx.lineTo(cx - 4, kpiY + kpiH - 5);
+        ctx.stroke();
+      }
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.font = `600 8.8px ${FONT}`;
+      ctx.fillStyle = T.muted;
+      ctx.fillText(k.lbl, cx + (idx > 0 ? 3 : 0), kpiY + 4);
+      ctx.font = `700 12px ${FONT}`;
+      ctx.fillStyle = k.col;
+      ctx.fillText(k.val, cx + (idx > 0 ? 3 : 0), kpiY + 16);
+    });
+
+    // Connectivity + top legs + flagship services
+    const perDay = rec.sailings_yr >= 365 ? `~${Math.round(rec.sailings_yr / 365)}/day` : `~${Math.max(1, Math.round(rec.sailings_yr / 52))}/wk`;
+    const rowY0 = kpiY + kpiH + 7;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.font = `500 10.8px ${FONT}`;
+    ctx.fillStyle = T.ink;
+    ctx.fillText(
+      truncateText(ctx, `Direct: ${rec.direct_ports} ports (${rec.direct_ctys} ctys) · ${rec.sailings_yr.toLocaleString()} sailings/yr (${perDay})`, w - padX * 2),
+      x + padX,
+      rowY0
+    );
+
+    const linksTxt = (rec.top_links || []).map((l) => `${l[0]} (${l[3]}M)`).join(" · ") || "—";
+    ctx.fillStyle = T.muted;
+    ctx.fillText(truncateText(ctx, `Top legs: ${linksTxt}`, w - padX * 2), x + padX, rowY0 + 15);
+
+    const svcsTxt = (rec.top_svcs || []).join("  |  ") || "—";
+    ctx.fillText(truncateText(ctx, `Top services: ${svcsTxt}`, w - padX * 2), x + padX, rowY0 + 30);
+
+    // Chokepoint-linked slots mini-bars (4 inline meters)
+    const chY = rowY0 + 48;
+    const chMeta = [
+      { lbl: "Suez",    pct: (rec.chokes && rec.chokes[0]) || 0, col: T.red },
+      { lbl: "Malacca", pct: (rec.chokes && rec.chokes[1]) || 0, col: T.amber },
+      { lbl: "Taiwan",  pct: (rec.chokes && rec.chokes[2]) || 0, col: T.teal },
+      { lbl: "Panama",  pct: (rec.chokes && rec.chokes[3]) || 0, col: T.blue },
+    ];
+    ctx.font = `600 9.4px ${FONT}`;
+    ctx.fillStyle = T.muted;
+    ctx.fillText("Chokepoint-linked slots:", x + padX, chY);
+    const barRowY = chY + 13;
+    const cellW = (w - padX * 2) / 4;
+    chMeta.forEach((cm, idx) => {
+      const bx = x + padX + idx * cellW;
+      const bw = cellW - 10;
+      ctx.font = `600 9.8px ${FONT}`;
+      ctx.fillStyle = cm.pct >= 25 ? T.ink : T.muted;
+      ctx.textAlign = "left";
+      ctx.fillText(`${cm.lbl} ${cm.pct}%`, bx, barRowY);
+      // Track
+      const ty = barRowY + 12;
+      ctx.fillStyle = T.isDark ? "rgba(148,163,184,0.18)" : "rgba(15,23,42,0.09)";
+      ctx.fillRect(bx, ty, bw, 4);
+      if (cm.pct > 0) {
+        ctx.fillStyle = cm.col;
+        ctx.fillRect(bx, ty, Math.max(2, bw * Math.min(1, cm.pct / 100)), 4);
+      }
+    });
+
+    ctx.restore();
+  }
+
   function strokeEdgeBucketWithCam(ctx, dpr, cam, cache, indices, color, pxWidth, alpha, dashPx = null) {
     if (!indices || !indices.length) return;
     const W = cache.W;
@@ -2311,7 +2582,8 @@
 
         if (hubFocus === "all") {
           drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.24 : 0.18, scale: 0.88 });
-          // Draw all 160 ports sized by active ships & color-coded by service count
+          // Draw all 140 ports sized by active ships & color-coded by service count (hoverable!)
+          const hubCoords = hubs.map((h) => [h.lon, h.lat]);
           for (let i = Math.min(139, ports.length - 1); i >= 0; i--) {
             const p = ports[i];
             const pt = [p[2], p[3]];
@@ -2322,6 +2594,10 @@
               strokeWidth: 0.8,
               alpha: 0.84,
             });
+            const nearHub = hubCoords.some((hc) => Math.hypot(hc[0] - pt[0], hc[1] - pt[1]) < 1.2);
+            if (!nearHub) {
+              api.addHitCircle(pt, Math.max(rad + 3.5, 8), formatPortTooltip(portRecFromArray(p, i + 1)));
+            }
           }
           // Spotlight all 6 clickable mega-hubs with pulse rings & click-to-zoom!
           const lblOff = {
@@ -2343,10 +2619,10 @@
             api.addHitCircle(
               pt,
               16,
-              `<b>${h.name} (${h.cty}) · Mega-Hub</b>` +
-                `Services calling: <strong>${h.services}</strong> · Active ships: <strong>${h.vessels.toLocaleString()}</strong><br>` +
-                `Annual sailings: <strong>${h.sailings_yr.toLocaleString()}/yr</strong> · Capacity: <strong>${h.slots_m}M TEU</strong><br>` +
-                `Multi-stop rotation reach: <strong>${h.reach_pct}% of world slots</strong><br><i>Click hub to isolate its exact spokes & loops →</i>`,
+              formatPortTooltip(h, {
+                titleSuffix: " · Mega-Hub",
+                clickHint: "Click hub to isolate its exact spokes, loops & profile →",
+              }),
               () => frameInfo.updateInteractive({ hubFocus: h.id })
             );
           });
@@ -2375,17 +2651,34 @@
           const pt = [hRec.lon, hRec.lat];
           api.drawPulseRing(pt, 12, { color: T.red, time, active: !motionPaused });
           api.drawDot(pt, 7.2, { fill: T.red, stroke: T.strokeContrast, strokeWidth: 2.2 });
-          api.drawLabel(`${hRec.name}: ${hRec.services} svcs · ${hRec.vessels.toLocaleString()} ships · ${hRec.reach_pct}% world slots`, pt, {
-            dx: 14, dy: -16, align: hRec.lon > 90 ? "right" : "left", size: 13.5, weight: "700", color: T.red, pill: true,
+          api.drawLabel(hRec.name, pt, {
+            dx: -18, dy: -18, align: "right", size: 13.5, weight: "700", color: T.red, pill: true,
           });
           api.addHitCircle(
             pt,
             18,
-            `<b>${hRec.name} (${hRec.cty})</b>` +
-              `Services: <strong>${hRec.services}</strong> · Active ships: <strong>${hRec.vessels.toLocaleString()}</strong><br>` +
-              `Sailings: <strong>${hRec.sailings_yr.toLocaleString()}/yr</strong> · Direct arcs: <strong>${hRec.direct_arcs}</strong><br>` +
-              `Multi-stop reach: <strong>${hRec.reach_pct}% of world container slots</strong><br><i>Click to return to all 6 hubs</i>`,
+            formatPortTooltip(hRec, {
+              titleSuffix: " · Mega-Hub",
+              clickHint: "Click to return to all 6 hubs",
+            }),
             () => frameInfo.updateInteractive({ hubFocus: "all" })
+          );
+          // Rich Hub Profile Card: auto-places in top-left when hub lies in lower half (e.g. Singapore) so hub & Malacca stay 100% clear!
+          const cardW = Math.min(426, mapRect[2] - 24);
+          const cardH = 172;
+          const [hsx, hsy] = api.project(pt);
+          const hubInBottomRight = hsy > mapRect[1] + mapRect[3] * 0.48 && hsx > mapRect[0] + mapRect[2] * 0.42;
+          const cardX = hubInBottomRight ? mapRect[0] + 12 : mapRect[0] + mapRect[2] - cardW - 12;
+          const cardY = hubInBottomRight ? mapRect[1] + 12 : mapRect[1] + mapRect[3] - cardH - 38;
+          drawPortProfileCard(
+            api,
+            hRec,
+            [cardX, cardY, cardW, cardH],
+            {
+              accent: T.red,
+              tag: `Mega-Hub · ${hRec.reach_pct}% world slot reach · ${hRec.direct_arcs} direct arcs`,
+              onClose: () => frameInfo.updateInteractive({ hubFocus: "all" }),
+            }
           );
         }
 
@@ -2591,26 +2884,31 @@
         }
 
         const portFillDefault = T.isDark ? "#34d399" : "#157a4c";
-        for (let i = Math.min(119, ports.length - 1); i >= 0; i--) {
+        const selPortIdx = state.portFocus != null && state.portFocus >= 0 && state.portFocus < ports.length
+          ? Number(state.portFocus)
+          : null;
+        const portAccent = isFreq ? T.teal : isShips ? T.red : portFillDefault;
+        for (let i = Math.min(159, ports.length - 1); i >= 0; i--) {
           const p = ports[i];
           const pt = [p[2], p[3]];
           const metricVal = isFreq ? p[6] / 180 : isShips ? p[7] / 15 : p[4];
           const rad = i < 12 ? 3.5 + Math.sqrt(Math.max(1, metricVal)) * 0.34 : 1.7 + Math.sqrt(Math.max(1, metricVal)) * 0.20;
-          api.drawDot(pt, rad, {
-            fill: isFreq ? T.teal : isShips ? T.red : portFillDefault,
+          const isSelP = selPortIdx === i;
+          api.drawDot(pt, isSelP ? Math.max(rad + 2.0, 6.2) : rad, {
+            fill: isSelP ? T.blue : portAccent,
             stroke: T.strokeContrast,
-            strokeWidth: i < 12 ? 1.4 : 0.7,
-            alpha: i < 25 ? 0.95 : 0.78,
+            strokeWidth: isSelP ? 2.2 : (i < 12 ? 1.4 : 0.7),
+            alpha: isSelP ? 1.0 : (i < 25 ? 0.95 : 0.78),
           });
-          if (i < 80) {
-            api.addHitCircle(
-              pt,
-              Math.max(rad + 4, 9),
-              `<b>${p[0]} (${p[1]})</b>` +
-                `Sailings: <strong>${p[6].toLocaleString()}/yr</strong> · Active ships: <strong>${p[7].toLocaleString()}</strong> · Services: <strong>${p[8]}</strong><br>` +
-                `Offered capacity: <strong>${p[4].toFixed(1)}M TEU/yr</strong> · Routed trade: <strong>$${p[5].toFixed(0)}B/yr</strong>`
-            );
-          }
+          const rec = portRecFromArray(p, i + 1);
+          api.addHitCircle(
+            pt,
+            Math.max(rad + 4, 8.5),
+            formatPortTooltip(rec, {
+              clickHint: isSelP ? "Click to close port profile" : "Click port for profile card & top direct links",
+            }),
+            () => frameInfo.updateInteractive({ portFocus: isSelP ? null : i })
+          );
         }
 
         const anchorLabels = [
@@ -2622,15 +2920,41 @@
           { match: "Jebel Ali",   dx: 9,   dy: 9,   align: "left" },
           { match: "Santos",      dx: 9,   dy: 6,   align: "left" },
         ];
-        anchorLabels.forEach((a) => {
-          const rec = ports.find((p) => p[0].indexOf(a.match) !== -1);
-          if (rec) {
-            const sub = isFreq ? ` (${Math.round(rec[6] / 1000)}k/yr)` : isShips ? ` (${rec[7].toLocaleString()} ships)` : "";
-            api.drawLabel(a.match + sub, [rec[2], rec[3]], {
-              dx: a.dx, dy: a.dy, align: a.align, size: 12, weight: "600", color: T.ink,
-            });
-          }
-        });
+        if (selPortIdx == null) {
+          anchorLabels.forEach((a) => {
+            const rec = ports.find((p) => p[0].indexOf(a.match) !== -1);
+            if (rec) {
+              const sub = isFreq ? ` (${Math.round(rec[6] / 1000)}k/yr)` : isShips ? ` (${rec[7].toLocaleString()} ships)` : "";
+              api.drawLabel(a.match + sub, [rec[2], rec[3]], {
+                dx: a.dx, dy: a.dy, align: a.align, size: 12, weight: "600", color: T.ink,
+              });
+            }
+          });
+        } else {
+          // Highlight clicked port, draw top-3 direct partner arcs & show compact Port Profile Card!
+          const selRec = portRecFromArray(ports[selPortIdx], selPortIdx + 1);
+          drawPortDirectLinks(api, selRec, T.blue);
+          api.drawPulseRing([selRec.lon, selRec.lat], 11, { color: T.blue, time, active: !motionPaused });
+          api.drawDot([selRec.lon, selRec.lat], 6.4, { fill: T.blue, stroke: T.strokeContrast, strokeWidth: 2.2 });
+          api.drawLabel(`#${selRec.rank} ${selRec.name}`, [selRec.lon, selRec.lat], {
+            dx: 12, dy: -14, align: selRec.lon > 100 ? "right" : "left", size: 13, weight: "700", color: T.blue, pill: true,
+          });
+          const cardW = Math.min(426, mapRect[2] - 24);
+          const cardH = 172;
+          const [psx, psy] = api.project([selRec.lon, selRec.lat]);
+          const portInBottomRight = psy > mapRect[1] + mapRect[3] - cardH - 36 && psx > mapRect[0] + mapRect[2] - cardW - 36;
+          const cardX = portInBottomRight ? mapRect[0] + 12 : mapRect[0] + mapRect[2] - cardW - 12;
+          const cardY = portInBottomRight ? mapRect[1] + 12 : mapRect[1] + mapRect[3] - cardH - 12;
+          drawPortProfileCard(
+            api,
+            selRec,
+            [cardX, cardY, cardW, cardH],
+            {
+              accent: T.blue,
+              onClose: () => frameInfo.updateInteractive({ portFocus: null }),
+            }
+          );
+        }
 
         // Empirical 1,606-service distribution mini-inset on Frequency & Active Ships views!
         if ((isFreq || isShips) && window.GEA_CHARTS_LAYER) {
@@ -2691,11 +3015,12 @@
               dx: lo.dx, dy: lo.dy, align: lo.align, size: 12.2, weight: "600", color: T.ink, pill: true,
             });
           }
-          api.addHitCircle(
-            pt,
-            12,
-            `<b>Stop ${badge}: ${c.name} (${c.cty})</b>Service: <i>${loop.service}</i><br>${loop.sailings_yr} sailings/yr · ${loop.vessels} ships · ${(loop.avg_teu / 1000).toFixed(1)}k TEU avg (${loop.loop_days}d loop)`
-          );
+          const pRec = findPortRec(rm.P, c.name, c.cty);
+          const stopTop = `Stop ${badge} · <i>${loop.service}</i> (${loop.sailings_yr}/yr · ${loop.vessels} ships · ${(loop.avg_teu / 1000).toFixed(1)}k TEU)`;
+          const stopTip = pRec
+            ? formatPortTooltip(pRec, { extraTop: stopTop })
+            : `<b>Stop ${badge}: ${c.name} (${c.cty})</b>${stopTop}`;
+          api.addHitCircle(pt, 12, stopTip);
         });
       }
 
@@ -2735,8 +3060,18 @@
       }
 
       if (flowView === "hubs") {
-        // Alternative Hub View on Slide 6/flows: top transshipment hubs by routed trade value ($B)
+        // Alternative Hub View on Slide 6/flows: top transshipment hubs by routed trade value ($B) + top 30 hoverable ports
         const hubs = rm.hubs || [];
+        const ports = rm.P || [];
+        const hubPts = hubs.map((h) => [h.lon, h.lat]);
+        for (let i = Math.min(29, ports.length - 1); i >= 0; i--) {
+          const p = ports[i];
+          const pt = [p[2], p[3]];
+          if (hubPts.some((hp) => Math.hypot(hp[0] - pt[0], hp[1] - pt[1]) < 1.2)) continue;
+          const r = 2.6 + Math.min(2.4, Math.sqrt(Math.max(1, p[5]) / 200));
+          api.drawDot(pt, r, { fill: T.teal, stroke: T.strokeContrast, strokeWidth: 1.0, alpha: 0.82 });
+          api.addHitCircle(pt, Math.max(r + 4, 9), formatPortTooltip(portRecFromArray(p, i + 1)));
+        }
         const hPos = {
           singapore:   { dx: 11,  dy: 16,  align: "left" },
           shanghai:    { dx: 11,  dy: -12, align: "left" },
@@ -2758,7 +3093,7 @@
           api.addHitCircle(
             pt,
             15,
-            `<b>${h.name} (${h.cty})</b>Routed trade: <strong>${valStr}/yr</strong> (${h.slots_m}M TEU)<br>Services: <strong>${h.services}</strong> · Active ships: <strong>${h.vessels.toLocaleString()}</strong> · Reach: <strong>${h.reach_pct}%</strong>`
+            formatPortTooltip(h, { titleSuffix: " · Mega-Hub" })
           );
         });
       } else {
@@ -2851,6 +3186,12 @@
           api.drawLabel(s.name, pt, {
             dx: p.dx, dy: p.dy, align: p.align, size: 13, weight: "600", color: T.ink, pill: true,
           });
+          const pRec = findPortRec(rm.P, s.name);
+          if (pRec) {
+            api.addHitCircle(pt, 12, formatPortTooltip(pRec, { extraTop: "MSC Irina (MD5/Jade) scheduled port call" }));
+          } else {
+            api.addHitCircle(pt, 12, `<b>${s.name}</b>MSC Irina (MD5/Jade) deep-water transshipment call`);
+          }
         });
       }
 

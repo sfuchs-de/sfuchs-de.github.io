@@ -1288,7 +1288,7 @@
       start: 285,
       end: 300,
       print: false,
-      resetInteractive: { hubFocus: "all", rotIdx: 0 },
+      resetInteractive: { hubFocus: "all", rotIdx: 0, portFocus: null },
       viewsLabel: "Layer:",
       state: { mode: "global_network" },
       views: [
@@ -1296,7 +1296,7 @@
           id: "slots",
           label: "TEU slots",
           state: { netView: "slots" },
-          mapHeading: `<span class="map-kicker">1,606 liner services &middot; 4,817 legs &middot; 768 ports</span><span class="map-meta">Hover ports for TEU, frequency &amp; ships</span>`,
+          mapHeading: `<span class="map-kicker">1,606 liner services &middot; 4,817 legs &middot; 768 ports</span><span class="map-meta">Hover or click any port for full profile</span>`,
           legend: `<span class="legend-item"><i class="legend-swatch" style="background:#157a4c;border-radius:50%"></i>Ports (768)</span><span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>Scheduled ships</span><span class="legend-item"><i class="legend-line" style="background:#64748b;opacity:.45"></i>Feeder</span><span class="legend-item"><i class="legend-line" style="background:#3b42c4"></i>Regional</span><span class="legend-item"><i class="legend-line" style="background:#1e1f85;height:4px"></i>Trunk (&gt;40M)</span>`,
         },
         {
@@ -1359,7 +1359,7 @@
       label: "3. Chokepoint traffic",
       start: 325,
       end: 360,
-      resetInteractive: { hubFocus: "all" },
+      resetInteractive: { hubFocus: "all", portFocus: null },
       viewsLabel: "Layer:",
       state: { mode: "chokepoint_flows" },
       views: [
@@ -1385,7 +1385,7 @@
           label: "Global slots",
           backup: true,
           state: { mode: "global_network", netView: "slots" },
-          mapHeading: `<span class="map-kicker">1,606 liner services &middot; 4,817 legs &middot; 768 ports</span><span class="map-meta">Hover ports for TEU, frequency &amp; ships</span>`,
+          mapHeading: `<span class="map-kicker">1,606 liner services &middot; 4,817 legs &middot; 768 ports</span><span class="map-meta">Hover or click any port for full profile</span>`,
           legend: `<span class="legend-item"><i class="legend-swatch" style="background:#157a4c;border-radius:50%"></i>Ports (768)</span><span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>Scheduled ships</span><span class="legend-item"><i class="legend-line" style="background:#64748b;opacity:.45"></i>Feeder</span><span class="legend-item"><i class="legend-line" style="background:#3b42c4"></i>Regional</span><span class="legend-item"><i class="legend-line" style="background:#1e1f85;height:4px"></i>Trunk (&gt;40M)</span>`,
         },
         {

@@ -1913,12 +1913,12 @@ body.is-fullscreen .bq-stage {
   background: var(--bq-surface-elevated);
   border: 1px solid var(--bq-border-strong);
   border-radius: 3px;
-  padding: 7px 11px;
+  padding: 8px 12px;
   box-shadow: var(--bq-shadow-card);
-  font-size: 15px;
-  line-height: 1.38;
+  font-size: 13.8px;
+  line-height: 1.42;
   color: var(--bq-ink);
-  max-width: 310px;
+  max-width: 375px;
   transition: opacity 100ms ease;
 }
 
@@ -1928,8 +1928,21 @@ body.is-fullscreen .bq-stage {
 
 #tooltip b {
   display: block;
+  font-size: 14.5px;
   color: var(--bq-blue);
-  margin-bottom: 2px;
+  margin-bottom: 3px;
+}
+
+#tooltip .tt-sep {
+  display: block;
+  height: 1px;
+  background: var(--bq-border-subtle);
+  margin: 4px 0;
+}
+
+#tooltip .tt-muted {
+  color: var(--bq-muted);
+  font-size: 12.6px;
 }
 
 /* ==========================================================================

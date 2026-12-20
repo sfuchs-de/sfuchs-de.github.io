@@ -1044,8 +1044,11 @@
       const { hit, sx, sy } = findHitAt(clientX, clientY);
       if (hit && hit.html) {
         tooltipEl.innerHTML = hit.html;
-        const left = clamp(sx + 16, 16, LOGICAL_W - 320);
-        const top = clamp(sy - 14, 16, LOGICAL_H - 115);
+        const tw = Math.min(400, Math.max(260, tooltipEl.offsetWidth || 350));
+        const th = Math.min(280, Math.max(84, tooltipEl.offsetHeight || 120));
+        const prefLeft = sx + 18 + tw > LOGICAL_W - 18 ? sx - tw - 22 : sx + 18;
+        const left = clamp(prefLeft, 16, LOGICAL_W - tw - 18);
+        const top = clamp(sy - 14, 16, LOGICAL_H - th - 18);
         tooltipEl.style.left = left + "px";
         tooltipEl.style.top = top + "px";
         tooltipEl.classList.add("visible");
