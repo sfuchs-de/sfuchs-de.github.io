@@ -2233,10 +2233,10 @@ body.is-fullscreen .bq-stage {
 }
 
 #inlineNotesBody {
-  font-size: 18px;
-  line-height: 1.48;
+  font-size: 17px;
+  line-height: 1.46;
   color: var(--bq-ink);
-  max-height: 250px;
+  max-height: 300px;
   overflow-y: auto;
   padding-right: 6px;
 }
@@ -2248,7 +2248,7 @@ body.is-fullscreen .bq-stage {
 }
 
 .notes-list li {
-  margin-bottom: 0.45em;
+  margin-bottom: 0.42em;
 }
 
 .notes-list li:last-child {
@@ -2261,6 +2261,22 @@ body.is-fullscreen .bq-stage {
 
 .notes-cue {
   color: var(--bq-muted);
+  font-style: italic;
+}
+
+.notes-transition {
+  margin: 0.35em 0 0.65em;
+  padding: 0.4em 0.72em;
+  border-left: 2.5px solid var(--bq-teal);
+  background: var(--bq-teal-soft);
+  font-size: 0.91em;
+  line-height: 1.44;
+  color: var(--bq-ink);
+  border-radius: 0 3px 3px 0;
+}
+
+.notes-transition .notes-cue {
+  color: var(--bq-teal);
   font-style: italic;
 }
 

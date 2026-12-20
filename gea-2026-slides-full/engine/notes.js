@@ -108,8 +108,17 @@
         return;
       }
 
-      // Metadata / delivery footer block (*Slide: ...*, *Live views: ...*, *Optional backups: ...*)
+      // Dedicated oral transition / bridge cue (*Transition → ...* or *Bridge → ...*)
       const joined = lines.join(" ");
+      if (
+        /^\*(Transition|Bridge|Next click|Handoff)\b/i.test(joined) &&
+        joined.endsWith("*")
+      ) {
+        out.push(`<p class="notes-transition">${formatInline(joined)}</p>`);
+        return;
+      }
+
+      // Metadata / delivery footer block (*Slide: ...*, *Live views: ...*, *Optional backups: ...*)
       if (
         /^\*(Slide:|Timing:|Live views:|Optional backups:|No backup|Cut option:|Q&A pivot:)/i.test(joined) &&
         joined.endsWith("*")
