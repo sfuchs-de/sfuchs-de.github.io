@@ -591,9 +591,9 @@
     const prog = easeOut(meta.progress);
 
     const panels = [
-      { idx: 0, title: "(A) 1. Direct exposure",     stat: p2.stats.exog, xLbl: "First-order prediction (log pp)", accent: T.teal },
-      { idx: 1, title: "(B) + 2. Shipping capacity", stat: p2.stats.cap,  xLbl: "First-order prediction (log pp)", accent: T.blue },
-      { idx: 2, title: "(C) + 3. GE price ripples",  stat: p2.stats.full, xLbl: "First-order prediction (log pp)", accent: T.red },
+      { idx: 0, title: "(A) 1. Direct exposure",     stat: p2.stats.exog, xLbl: "First-order prediction (pp)", accent: T.teal },
+      { idx: 1, title: "(B) + 2. Shipping capacity", stat: p2.stats.cap,  xLbl: "First-order prediction (pp)", accent: T.blue },
+      { idx: 2, title: "(C) + 3. GE price ripples",  stat: p2.stats.full, xLbl: "First-order prediction (pp)", accent: T.red },
     ];
 
     // Exact TeX p29 endpoint palette: Neither (gray), U.S. (teal-blue), China (crimson), Both (emerald)
@@ -825,33 +825,35 @@
 
     const nShow = Math.max(2, Math.round(series.length * prog));
     const vis = series.slice(0, nShow);
+    const tx = (v) => (opts.isLog && v != null ? (Math.exp(v) - 1) * 100 : v);
 
     // 1. Fixed freight benchmark (dotted slate line, matching TeX p31!)
     const fixVis = vis.filter((d) => d.fixed != null);
     const fixCol = T.isDark ? "#94a3b8" : "#475569";
     if (fixVis.length >= 2) {
-      const fixPts = fixVis.map((d) => ax.toPx(d.m, clamp(d.fixed, opts.yRange[0], opts.yRange[1])));
+      const fixPts = fixVis.map((d) => ax.toPx(d.m, clamp(tx(d.fixed), opts.yRange[0], opts.yRange[1])));
       api.drawCurve(fixPts, { color: fixCol, width: 2.3, dash: [3, 4], frac: 1 });
     }
 
     // 2. Full Markovian model prediction curve (crimson dashed line, matching TeX p31!)
     const modVis = vis.filter((d) => d.mod != null);
     if (modVis.length >= 2) {
-      const modPts = modVis.map((d) => ax.toPx(d.m, clamp(d.mod, opts.yRange[0], opts.yRange[1])));
+      const modPts = modVis.map((d) => ax.toPx(d.m, clamp(tx(d.mod), opts.yRange[0], opts.yRange[1])));
       api.drawCurve(modPts, { color: T.red, width: 2.6, dash: [7, 5], frac: 1 });
     }
 
     // 3. Observed Data series (TeX ocean teal-blue solid line + crisp vertical 95% error bars + open white dots!)
     const dataCol = T.isDark ? "#38bdf8" : "#1c7293";
-    const dataPts = vis.map((d) => ax.toPx(d.m, d.d));
+    const dataPts = vis.map((d) => ax.toPx(d.m, clamp(tx(d.d), opts.yRange[0], opts.yRange[1])));
     api.drawCurve(dataPts, { color: dataCol, width: 2.6, frac: 1 });
 
     const monthNames = { "-5": "Jul 2023", "-4": "Aug 2023", "-3": "Sep 2023", "-2": "Oct 2023", 1: "Jan 2024", 2: "Feb 2024", 3: "Mar 2024", 4: "Apr 2024", 5: "May 2024", 6: "Jun 2024", 7: "Jul 2024", 8: "Aug 2024" };
 
     vis.forEach((d) => {
-      const [px, py] = ax.toPx(d.m, d.d);
-      const [, yLo] = ax.toPx(d.m, clamp(d.lo, opts.yRange[0], opts.yRange[1]));
-      const [, yHi] = ax.toPx(d.m, clamp(d.hi, opts.yRange[0], opts.yRange[1]));
+      const dv = tx(d.d), loV = tx(d.lo), hiV = tx(d.hi), modV = tx(d.mod), fixV = tx(d.fixed);
+      const [px, py] = ax.toPx(d.m, clamp(dv, opts.yRange[0], opts.yRange[1]));
+      const [, yLo] = ax.toPx(d.m, clamp(loV, opts.yRange[0], opts.yRange[1]));
+      const [, yHi] = ax.toPx(d.m, clamp(hiV, opts.yRange[0], opts.yRange[1]));
       ctx.strokeStyle = dataCol;
       ctx.lineWidth = 1.65;
       ctx.globalAlpha = isDim ? 0.14 : 0.78;
@@ -875,9 +877,9 @@
         api.addHitScreenCircle(
           [px, py],
           12,
-          `<b>${opts.short} (${mLabel})</b>Data DiD: <strong>${fmtSign(d.d, opts.dec)}${u}</strong> (95% CI [${fmtSign(d.lo, opts.dec)}, ${fmtSign(d.hi, opts.dec)}])` +
-            (d.mod != null ? `<br>Full model: <strong>${fmtSign(d.mod, opts.dec)}${u}</strong>` : "") +
-            (d.fixed != null ? ` · Fixed freight: <strong>${fmtSign(d.fixed, opts.dec)}${u}</strong>` : "")
+          `<b>${opts.short} (${mLabel})</b>Data DiD: <strong>${fmtSign(dv, opts.dec)}${u}</strong> (95% CI [${fmtSign(loV, opts.dec)}${u}, ${fmtSign(hiV, opts.dec)}${u}])` +
+            (modV != null ? `<br>Full model: <strong>${fmtSign(modV, opts.dec)}${u}</strong>` : "") +
+            (fixV != null ? ` · Fixed freight: <strong>${fmtSign(fixV, opts.dec)}${u}</strong>` : "")
         );
       }
     });
@@ -925,18 +927,17 @@
           series: ev.freight_unit,
           title: "(b) Unit freight cost (U.S. Census HTS-10)",
           short: "Unit freight",
-          yLabel: "DiD slope (log points)",
-          yRange: [-0.25, 1.06],
+          isLog: true,
+          yLabel: "Implied change (%)",
+          yRange: [-25, 165],
           yTicks: [
-            { v: -0.2, label: "−0.2" },
-            { v: 0, label: "0" },
-            { v: 0.2, label: "+0.2" },
-            { v: 0.4, label: "+0.4" },
-            { v: 0.6, label: "+0.6" },
-            { v: 0.8, label: "+0.8" },
+            { v: 0, label: "0%" },
+            { v: 50, label: "+50%" },
+            { v: 100, label: "+100%" },
+            { v: 150, label: "+150%" },
           ],
-          unit: " log pts",
-          dec: 2,
+          unit: "%",
+          dec: 0,
         },
       ],
       backup: [
@@ -958,18 +959,20 @@
         },
         {
           series: ev.log_teu,
-          title: "(b) Matched container cargo volume (Panjiva log TEU)",
+          title: "(b) Matched container cargo volume (Panjiva TEU)",
           short: "Matched cargo",
-          yLabel: "DiD slope (log TEU)",
-          yRange: [-0.95, 0.45],
+          isLog: true,
+          yLabel: "Implied change (%)",
+          yRange: [-65, 55],
           yTicks: [
-            { v: -0.8, label: "−0.8" },
-            { v: -0.4, label: "−0.4" },
-            { v: 0, label: "0" },
-            { v: 0.4, label: "+0.4" },
+            { v: -50, label: "−50%" },
+            { v: -25, label: "−25%" },
+            { v: 0, label: "0%" },
+            { v: 25, label: "+25%" },
+            { v: 50, label: "+50%" },
           ],
-          unit: " log pts",
-          dec: 2,
+          unit: "%",
+          dec: 0,
         },
       ],
       adval: [
@@ -977,35 +980,33 @@
           series: ev.freight_adval,
           title: "(a) Ad-valorem freight rate (U.S. Census CIF / value)",
           short: "Ad-valorem freight",
-          yLabel: "DiD slope (log points)",
-          yRange: [-0.25, 1.06],
+          isLog: true,
+          yLabel: "Implied change (%)",
+          yRange: [-25, 165],
           yTicks: [
-            { v: -0.2, label: "−0.2" },
-            { v: 0, label: "0" },
-            { v: 0.2, label: "+0.2" },
-            { v: 0.4, label: "+0.4" },
-            { v: 0.6, label: "+0.6" },
-            { v: 0.8, label: "+0.8" },
+            { v: 0, label: "0%" },
+            { v: 50, label: "+50%" },
+            { v: 100, label: "+100%" },
+            { v: 150, label: "+150%" },
           ],
-          unit: " log pts",
-          dec: 2,
+          unit: "%",
+          dec: 0,
         },
         {
           series: ev.freight_unit,
           title: "(b) Unit freight cost (U.S. Census HTS-10)",
           short: "Unit freight",
-          yLabel: "DiD slope (log points)",
-          yRange: [-0.25, 1.06],
+          isLog: true,
+          yLabel: "Implied change (%)",
+          yRange: [-25, 165],
           yTicks: [
-            { v: -0.2, label: "−0.2" },
-            { v: 0, label: "0" },
-            { v: 0.2, label: "+0.2" },
-            { v: 0.4, label: "+0.4" },
-            { v: 0.6, label: "+0.6" },
-            { v: 0.8, label: "+0.8" },
+            { v: 0, label: "0%" },
+            { v: 50, label: "+50%" },
+            { v: 100, label: "+100%" },
+            { v: 150, label: "+150%" },
           ],
-          unit: " log pts",
-          dec: 2,
+          unit: "%",
+          dec: 0,
         },
       ],
     };
@@ -1108,7 +1109,9 @@
           const isNew = stage === sd.minStage;
           const anim = isNew ? prog : 1;
           const rawVal = row[sd.key];
-          const val = rawVal * anim;
+          const isLogRow = row.unit === "log";
+          const dispVal = isLogRow ? (Math.exp(rawVal) - 1) * 100 : rawVal;
+          const val = dispVal * anim;
           const xVal = toX(val);
           const xLeft = Math.min(zeroX, xVal);
           const w = Math.abs(xVal - zeroX);
@@ -1121,15 +1124,19 @@
             ctx.font = `700 ${VAL_SIZE}px ${FONT}`;
             ctx.textAlign = "left";
             ctx.textBaseline = "middle";
-            ctx.fillText("0.00 (fixed)", zeroX + 12, by + barH / 2);
+            ctx.fillText("0% (fixed)", zeroX + 12, by + barH / 2);
           } else {
             ctx.fillStyle = sd.color;
             ctx.fillRect(xLeft, by, Math.max(2, w), barH);
 
-            // ±1 SE whisker on Data bar
+            // ±1 SE whisker on Data bar (exact monotone exp transform for log rows)
+            let errHiDisp = dispVal;
             if (sd.key === "data" && row.se) {
-              const xLoErr = toX(rawVal - row.se);
-              const xHiErr = toX(rawVal + row.se);
+              const loD = isLogRow ? (Math.exp(rawVal - row.se) - 1) * 100 : rawVal - row.se;
+              const hiD = isLogRow ? (Math.exp(rawVal + row.se) - 1) * 100 : rawVal + row.se;
+              errHiDisp = hiD;
+              const xLoErr = toX(loD);
+              const xHiErr = toX(hiD);
               const ey = by + barH / 2;
               ctx.strokeStyle = T.ink;
               ctx.lineWidth = 1.8;
@@ -1142,11 +1149,11 @@
             }
 
             // Direct numeric label
-            const lblStr = row.unit === "pp" ? `${Math.round(rawVal)} pp` : fmtSign(rawVal, 2);
+            const lblStr = row.unit === "pp" ? `${Math.round(dispVal)} pp` : `${fmtSign(dispVal, 0)}%`;
             const anchorX =
-              sd.key === "data" && row.se && rawVal >= 0
-                ? toX(rawVal + row.se) + 8
-                : rawVal >= 0
+              sd.key === "data" && row.se && dispVal >= 0
+                ? toX(errHiDisp) + 8
+                : dispVal >= 0
                 ? xVal + 8
                 : zeroX + 8;
             ctx.fillStyle = sd.color;
@@ -1157,10 +1164,15 @@
           }
 
           const jp = row[`${sd.key}_jp`];
-          const jpTxt = jp ? `<br>ACD J-test vs. data: <strong>p = ${jp}</strong>` : `<br>Standard error: ±${row.se}`;
+          const seTxt = row.se
+            ? (isLogRow
+                ? `[${fmtSign((Math.exp(rawVal - row.se) - 1) * 100, 0)}%, ${fmtSign((Math.exp(rawVal + row.se) - 1) * 100, 0)}%] (±1 SE)`
+                : `±${row.se} pp`)
+            : "";
+          const jpTxt = jp ? `<br>ACD J-test vs. data: <strong>p = ${jp}</strong>` : `<br>1-SE band: ${seTxt}`;
           api.addHitRect(
             [plotX, by, plotW, barH],
-            `<b>${row.label.replace("\n", " ")} · ${sd.label}</b>DiD slope on Suez exposure: <strong>${row.unit === "pp" ? `${rawVal} pp` : fmtSign(rawVal, 2)}</strong>${jpTxt}`
+            `<b>${row.label.replace("\n", " ")} · ${sd.label}</b>Implied change on Suez exposure: <strong>${row.unit === "pp" ? `${dispVal} pp` : `${fmtSign(dispVal, 0)}%`}</strong>${jpTxt}`
           );
         });
       });
@@ -1183,15 +1195,16 @@
 
     drawSub(DUAL_RIGHT, hr.freight_cargo, {
       title: "(b) Freight & cargo response",
-      xRange: [-0.66, 0.78],
+      xRange: [-55, 96],
       ticks: [
-        { v: -0.5, label: "−0.5" },
-        { v: -0.25, label: "−0.25" },
-        { v: 0, label: "0" },
-        { v: 0.25, label: "+0.25" },
-        { v: 0.5, label: "+0.5" },
+        { v: -50, label: "−50%" },
+        { v: -25, label: "−25%" },
+        { v: 0,   label: "0%" },
+        { v: 25,  label: "+25%" },
+        { v: 50,  label: "+50%" },
+        { v: 75,  label: "+75%" },
       ],
-      xLabel: "DiD slope on Suez exposure (log points)",
+      xLabel: "Implied change on Suez exposure (%)",
     });
 
     ctx.save();
@@ -1958,7 +1971,7 @@
           { v: 0.6, label: "+0.60" },
         ],
         xLabel: "",
-        yLabel: "China welfare cost (log pp)",
+        yLabel: "China welfare cost (pp)",
         pad: { left: 86, right: 16, top: 34, bottom: 58 },
       });
 

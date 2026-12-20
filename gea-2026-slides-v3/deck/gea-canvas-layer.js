@@ -5020,7 +5020,8 @@
           });
         }
 
-        // Live floating ocean-corridor callout pills on unexposed oceans
+        // Live floating ocean-corridor callout pills on unexposed oceans (exact % change)
+        const lpToPct = (lp) => (Math.exp(lp / 100) - 1) * 100;
         const callouts = rs.callouts || {};
         const corrs = sb.arrs.corridors || {};
         Object.keys(callouts).forEach((ck) => {
@@ -5029,9 +5030,10 @@
           const cRec = corrs[ck];
           if (!cRec) return;
           const val = cRec[metric];
+          const valPct = lpToPct(val);
           const dec = metric === "k" ? 1 : 0;
-          const sign = val > 0.05 ? "+" : val < -0.05 ? "−" : "";
-          const txt = `${anchor.label}: ${sign}${Math.abs(val).toFixed(dec)} lp`;
+          const sign = valPct > 0.05 ? "+" : valPct < -0.05 ? "−" : "";
+          const txt = `${anchor.label}: ${sign}${Math.abs(valPct).toFixed(dec)}%`;
           let pCol = T.muted;
           if (metric === "q") {
             pCol = val >= 65 ? T.red : val >= 15 ? T.amber : val < -2 ? T.teal : T.muted;
@@ -5070,10 +5072,10 @@
           if (rq === sentCl) {
             tip = `<b>${lbl}</b>Status: <strong style="color:#b22c2c">Direct lane closed / rerouted</strong>`;
           } else {
-            const vq = rq / scQ, vk = rk / scK, vx = rx / scX;
-            const fmt = (v, d) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(d)} lp`;
-            const multQ = Math.exp(vq / 100).toFixed(2);
-            tip = `<b>${lbl}</b>Freight Δlog q: <strong>${fmt(vq, 0)} (${multQ}×)</strong> · Cost Δlog κ: <strong>${fmt(vk, 2)}</strong><br>Cargo Δlog Ξ: <strong>${fmt(vx, 0)}</strong> · Baseline: ${sp.slots.toFixed(1)}M TEU`;
+            const vq = lpToPct(rq / scQ), vk = lpToPct(rk / scK), vx = lpToPct(rx / scX);
+            const fmt = (v, d) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(d)}%`;
+            const multQ = Math.exp((rq / scQ) / 100).toFixed(2);
+            tip = `<b>${lbl}</b>Freight Δq: <strong>${fmt(vq, 0)} (${multQ}×)</strong> · Cost Δκ: <strong>${fmt(vk, 2)}</strong><br>Cargo ΔΞ: <strong>${fmt(vx, 0)}</strong> · Baseline: ${sp.slots.toFixed(1)}M TEU`;
           }
           api.addHitCircle([sp.lo, sp.la], 11, tip);
         }

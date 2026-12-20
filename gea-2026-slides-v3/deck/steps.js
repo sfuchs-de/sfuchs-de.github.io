@@ -1040,44 +1040,45 @@
 
   // Unified Route-Level Spread + live Country Welfare 4-Rung Ladder view
   function makeV2RouteSpreadStep({ key, label, start, end, print = true, scenVal = "hex_31929", rungVal = "flw_full_ge", metricVal = "q" }) {
+    const lpToPct = (lp) => (Math.exp(lp / 100) - 1) * 100;
     const METRIC_META = {
       q: {
-        title: "Freight change Δlog qₑ (log pts)",
-        short: "Freight Δlog qₑ",
+        title: "Freight change Δqₑ (%)",
+        short: "Freight Δqₑ (%)",
         dec: 0,
         legend: `
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-neutral);opacity:.55"></i>0 lp (insulated)</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q2)"></i>+3–18 lp</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q3)"></i>+18–40</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q4)"></i>+40–75</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q5);height:3.5px"></i>+75–115</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q6);height:4px"></i>&gt;+115 lp</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-neutral);opacity:.55"></i>0% (insulated)</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q2)"></i>+3–20%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q3)"></i>+20–50%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q4)"></i>+50–110%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q5);height:3.5px"></i>+110–215%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-q6);height:4px"></i>&gt;+215%</span>
         `,
       },
       k: {
-        title: "Trade cost change Δlog κₑ (log pts)",
-        short: "Trade cost Δlog κₑ",
+        title: "Trade cost change Δκₑ (%)",
+        short: "Trade cost Δκₑ (%)",
         dec: 1,
         legend: `
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k0)"></i>&lt;−0.5 (relief)</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-neutral);opacity:.55"></i>0 lp</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k2)"></i>+0.4–1.2</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k3)"></i>+1.2–3.0</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k4)"></i>+3.0–7.0</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k5);height:4px"></i>&gt;+7.0 lp</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k0)"></i>&lt;−0.5% (relief)</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-neutral);opacity:.55"></i>0%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k2)"></i>+0.4–1.2%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k3)"></i>+1.2–3.0%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k4)"></i>+3.0–7.3%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-k5);height:4px"></i>&gt;+7.3%</span>
         `,
       },
       x: {
-        title: "Cargo flow shift Δlog Ξₑ (log pts)",
-        short: "Cargo flow Δlog Ξₑ",
+        title: "Cargo flow shift ΔΞₑ (%)",
+        short: "Cargo flow ΔΞₑ (%)",
         dec: 0,
         legend: `
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x0);height:3.5px"></i>&lt;−25 lp</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x1)"></i>−25 to −8</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x2)"></i>−8 to −2</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-neutral);opacity:.55"></i>±2 lp</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x4)"></i>+2–10</span>
-          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x5);height:3.5px"></i>&gt;+10 (rerouted)</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x0);height:3.5px"></i>&lt;−22%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x1)"></i>−22 to −8%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x2)"></i>−8 to −2%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-neutral);opacity:.55"></i>±2%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x4)"></i>+2–11%</span>
+          <span class="legend-item"><i class="legend-line" style="background:var(--sp-x5);height:3.5px"></i>&gt;+11% (rerouted)</span>
         `,
       },
       w: {
@@ -1122,7 +1123,7 @@
           return `<span class="map-kicker">${scenObj.label} closure &middot; ${rungObj.label}</span><span class="map-meta">Hover countries · 4-rung welfare map</span>`;
         }
         const mm = METRIC_META[st.spreadMetric || metricVal] || METRIC_META.q;
-        return `<span class="map-kicker">${scenObj.label} &middot; ${rungObj.label} &middot; ${mm.short}</span><span class="map-meta">Hover routes · 100×log(hat)</span>`;
+        return `<span class="map-kicker">${scenObj.label} &middot; ${rungObj.label} &middot; ${mm.short}</span><span class="map-meta">Hover routes · % change</span>`;
       },
       renderLegend: (st) => {
         const keyM = st.mode === "welfare_choropleth" ? "w" : (st.spreadMetric || metricVal);
@@ -1180,31 +1181,32 @@
           if (!ro) return;
           order.forEach((ck) => {
             const c = ro.corridors[ck];
-            if (c) maxAbs = Math.max(maxAbs, Math.abs(c[metric] || 0));
+            if (c) maxAbs = Math.max(maxAbs, Math.abs(lpToPct(c[metric] || 0)));
           });
         });
 
         const barsHtml = order.map((ck, idx) => {
           const c = rObj.corridors[ck];
           if (!c) return "";
-          const val = c[metric] || 0;
-          const pct = Math.min(100, (Math.abs(val) / maxAbs) * 100).toFixed(1);
-          const sign = val > 0.05 ? "+" : val < -0.05 ? "−" : "";
+          const rawLp = c[metric] || 0;
+          const valPct = lpToPct(rawLp);
+          const pct = Math.min(100, (Math.abs(valPct) / maxAbs) * 100).toFixed(1);
+          const sign = valPct > 0.05 ? "+" : valPct < -0.05 ? "−" : "";
           const col =
             idx === 0
-              ? (val < 0 ? "var(--bq-teal)" : rungObj.color)
+              ? (valPct < 0 ? "var(--bq-teal)" : rungObj.color)
               : metric === "x"
-              ? (val >= 0 ? "var(--bq-blue)" : "var(--bq-red)")
-              : val < -0.15
+              ? (valPct >= 0 ? "var(--bq-blue)" : "var(--bq-red)")
+              : valPct < -0.15
               ? "var(--bq-teal)"
-              : Math.abs(val) < (metric === "k" ? 0.25 : 2.0)
+              : Math.abs(rawLp) < (metric === "k" ? 0.25 : 2.0)
               ? "var(--bq-muted)"
               : rungObj.color;
           return `
             <div class="tufte-row ${idx === 0 ? "is-active" : ""}">
               <span>${c.label}</span>
               <div class="tufte-track"><div class="tufte-fill" style="width:${pct}%;background:${col}"></div></div>
-              <span class="tufte-val" style="color:${col}">${sign}${Math.abs(val).toFixed(mm.dec)} lp</span>
+              <span class="tufte-val" style="color:${col}">${sign}${Math.abs(valPct).toFixed(mm.dec)}%</span>
             </div>
           `;
         }).join("");
@@ -1218,7 +1220,10 @@
             ? `<strong>+ Shared global fleets:</strong> higher ship-day rentals transmit freight hikes across <strong>unexposed oceans</strong>.`
             : `<strong>+ Multi-stop loops (FLW):</strong> loop delays amplify rentals, pushing freight higher across <strong>virtually all world shipping</strong>.`;
 
-        const fmtLp = (v) => `${v > 0.05 ? "+" : v < -0.05 ? "−" : ""}${Math.abs(v).toFixed(0)} lp`;
+        const fmtPct = (v) => `${v > 0.05 ? "+" : v < -0.05 ? "−" : ""}${Math.abs(v).toFixed(0)}%`;
+        const dirPct = lpToPct(stInfo.direct_q_lp);
+        const unPct = lpToPct(stInfo.unexposed_q_lp);
+        const rhoPct = stInfo.mean_rho_pct != null ? stInfo.mean_rho_pct : lpToPct(stInfo.mean_rho_lp);
         const unCls = stInfo.unexposed_q_lp >= 65 ? "c-red" : stInfo.unexposed_q_lp >= 10 ? "c-amber" : "c-teal";
         return `
           <ul class="bq-list split-scale" style="margin-bottom:6px">
@@ -1229,7 +1234,7 @@
             ${barsHtml}
           </div>
           <ul class="bq-list split-scale" style="margin-top:16px">
-            <li><strong>Spread:</strong> shocked routes <strong class="c-red">${fmtLp(stInfo.direct_q_lp)}</strong>, unexposed oceans <strong class="${unCls}">${fmtLp(stInfo.unexposed_q_lp)}</strong>, fleet rental <span class="c-blue" data-math="\\Delta\\rho_h"></span> <strong class="c-blue">${fmtLp(stInfo.mean_rho_lp)}</strong>.</li>
+            <li><strong>Spread:</strong> shocked routes <strong class="c-red">${fmtPct(dirPct)}</strong>, unexposed oceans <strong class="${unCls}">${fmtPct(unPct)}</strong>, fleet rental <span class="c-blue" data-math="\\Delta\\rho_h"></span> <strong class="c-blue">${fmtPct(rhoPct)}</strong>.</li>
           </ul>
         `;
       },
