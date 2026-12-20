@@ -1559,6 +1559,11 @@
             <li>Assign bilateral trade onto schedules (<span class="c-blue" data-math="F_e \\le T_e"></span>) &rarr; exposure <span class="c-blue" data-math="\\Xi^X_{m,e}"></span> (fits held-out Panjiva).</li>
             <li><strong>Two-thirds of world container traffic</strong> crosses eight chokepoints &mdash; led by Taiwan &amp; Malacca.</li>
           </ul>
+          <div class="kpi-strip">
+            <div class="kpi-box"><div class="kpi-label">Container trade</div><div class="kpi-num c-blue">$5.8T</div></div>
+            <div class="kpi-box"><div class="kpi-label">Via 8 straits</div><div class="kpi-num c-red">~67%</div></div>
+            <div class="kpi-box"><div class="kpi-label">Top chokepoint</div><div class="kpi-num c-teal">Taiwan</div></div>
+          </div>
         `;
       },
     },
