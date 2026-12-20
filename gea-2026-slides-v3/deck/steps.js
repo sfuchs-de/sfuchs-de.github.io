@@ -129,16 +129,17 @@
       copy: `
         <ul class="bq-list">
           <li>
-            <strong>Global trade depends on narrow chokepoints &mdash; yet standard models miss why they matter.</strong>
+            <strong>Maritime shipping is critical infrastructure for global trade.</strong>
             <ul class="bq-sub">
-              <li><strong>&gt;80%</strong> of world trade moves by sea (Red Sea, Hormuz, Taiwan); access is <strong>economic power</strong> (Hirschman, 1945).</li>
-              <li class="${stage < 2 ? "bq-dim" : ""}"><strong>Standard view:</strong> commentary counts trade shares and detours; standard models assume unconstrained capacity, confining losses to exposed routes.</li>
+              <li><strong>&gt;80%</strong> of world trade moves by sea; sea-lane access is <strong>economic power</strong> (Hirschman, 1945).</li>
+              <li>Current and prospective <strong>geopolitical disruptions</strong> (Red Sea, Hormuz, Taiwan) have made chokepoints a central policy concern.</li>
             </ul>
           </li>
-          <li class="${stage < 3 ? "bq-dim" : ""}">
-            <strong>Chokepoints concentrate both <span class="c-blue">cargo demand</span> and <span class="c-red">vessel supply</span>.</strong>
+          <li class="${stage < 2 ? "bq-dim" : ""}">
+            <strong>Standard accounts miss the economics of chokepoints.</strong>
             <ul class="bq-sub">
-              <li><strong>Indivisible ships on closed rotations</strong> mean detours <strong>leave less shipping to go around</strong> &mdash; lifting freight globally (<strong>~5%+</strong> on unexposed U.S. routes in the Red Sea).</li>
+              <li>Commentary counts trade shares and detours; standard models assume unconstrained shipping, confining losses to exposed routes.</li>
+              <li class="${stage < 3 ? "bq-dim" : ""}">Chokepoints concentrate <strong class="c-blue">cargo demand</strong> and <strong class="c-red">vessel supply</strong>: <strong>indivisible ships on closed rotations</strong> tie up capacity, lifting freight worldwide (<strong>~5%+</strong> on unexposed U.S. routes in the Red Sea).</li>
             </ul>
           </li>
           <li class="${stage < 4 ? "bq-dim" : ""}">
