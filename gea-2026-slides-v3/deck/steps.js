@@ -387,11 +387,16 @@
       start,
       end,
       print,
-      resetInteractive: { eezView: resetView },
+      defaultView: resetView,
+      viewsLabel: "Color EEZs by:",
+      views: [
+        { id: "own_foreign", label: "Own vs. Foreign EEZ", accent: "teal", state: { eezView: "own_foreign" } },
+        { id: "blocs",       label: "UN Political Blocs",  accent: "red",  state: { eezView: "blocs" } },
+      ],
       state: { mode: "irina_eez_live" },
       renderMapHeading: (st) => {
         const isBlocs = (st.eezView || resetView) === "blocs";
-        return `<span class="map-kicker">MSC Irina &middot; ${isBlocs ? "Coastal EEZ Areas by UN Bloc" : "Own vs. Foreign Coastal EEZ Areas"} (relative to Spain)</span><span class="map-meta">High seas unshaded · hover route</span>`;
+        return `<span class="map-kicker">MSC Irina &middot; ${isBlocs ? "UN Political Blocs (EEZs)" : "Own vs. Foreign EEZs"} (vs. Spain)</span><span class="map-meta">High seas unshaded · hover route</span>`;
       },
       renderLegend: (st) => {
         const isBlocs = (st.eezView || resetView) === "blocs";
@@ -422,25 +427,13 @@
         return `
           <ul class="bq-list split-scale">
             <li>Overlay <em>MSC Irina</em> onto coastal <strong>EEZs</strong> (Spain's view; high seas unshaded).</li>
-            <li><strong>79%</strong> sails inside foreign EEZs; <span class="${isBlocs ? "" : "bq-dim"}"><strong>65%</strong> crosses an opposing UN bloc.</span></li>
+            <li><strong>79%</strong> sails inside foreign EEZs; <span class="${isBlocs ? "" : "bq-dim"}"><strong>65%</strong> crosses an opposing UN bloc (Bailey et al., 2017).</span></li>
           </ul>
           <div class="tufte-panel">
             <div class="tufte-panel-title">${isBlocs ? "MSC Irina route share by UN voting bloc" : "MSC Irina route share by coastal waters"}</div>
             ${barsHtml}
           </div>
         `;
-      },
-      renderControls: (st) => {
-        const v = st.eezView || resetView;
-        return `<div class="ctrl-card"><span class="ctrl-label">Color EEZs by:</span><span class="ctrl-group">
-          <button class="ctrl-btn ${v === "own_foreign" ? "active is-teal" : ""}" data-eez="own_foreign">Own vs. Foreign EEZ</button>
-          <button class="ctrl-btn ${v === "blocs" ? "active is-red" : ""}" data-eez="blocs">UN Political Blocs</button>
-        </span></div>`;
-      },
-      bindControls: (root, st, { updateInteractive }) => {
-        root.querySelectorAll("[data-eez]").forEach((b) => {
-          b.onclick = () => updateInteractive({ eezView: b.dataset.eez });
-        });
       },
     };
   }
@@ -1701,14 +1694,15 @@
     makeFact1Step({ key: "7/us",       label: "Fact 1 · 1. U.S. exposure",  start: 355, end: 375, print: false, revealStage: 1, resetView: "us_cn" }),
     makeFact1Step({ key: "7/exposure", label: "Fact 1 · 2. U.S. vs. China", start: 375, end: 405, print: true,  revealStage: 2, resetView: "us_cn" }),
 
-    makeFact2IrinaStep({ key: "8/eez-irina", label: "Fact 2 · 1. Foreign EEZs & blocs", start: 405, end: 425, print: false, resetView: "own_foreign" }),
+    makeFact2IrinaStep({ key: "8/eez-irina", label: "Fact 2 · 1. Foreign EEZs (79%)",   start: 405, end: 415, print: false, resetView: "own_foreign" }),
+    makeFact2IrinaStep({ key: "8/eez-blocs", label: "Fact 2 · 2. UN political blocs",    start: 415, end: 425, print: true,  resetView: "blocs" }),
     {
       key: "8/eez-world-foreign",
       slideId: "fact2",
       layout: "exhibit",
       canvas: true,
       title: "Fact 2: Foreign dependence is pervasive",
-      label: "Fact 2 · 2. Global foreign (78%)",
+      label: "Fact 2 · 3. Global foreign (78%)",
       start: 425,
       end: 440,
       print: false,
@@ -1734,7 +1728,7 @@
       layout: "exhibit",
       canvas: true,
       title: "Fact 2: Foreign dependence is pervasive",
-      label: "Fact 2 · 3. Global rival blocs (22%)",
+      label: "Fact 2 · 4. Global rival blocs (22%)",
       start: 440,
       end: 455,
       viewsLabel: "Sort top 20:",
