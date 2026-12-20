@@ -4558,9 +4558,9 @@
         }
         const hPos = {
           singapore:   { dx: 11,  dy: 16,  align: "left" },
-          shanghai:    { dx: 11,  dy: -12, align: "left" },
+          shanghai:    { dx: -11, dy: 15,  align: "right" },
           rotterdam:   { dx: -11, dy: -12, align: "right" },
-          busan:       { dx: 11,  dy: 10,  align: "left" },
+          busan:       { dx: 11,  dy: -14, align: "left" },
           balboa:      { dx: 11,  dy: 14,  align: "left" },
           jebel_ali:   { dx: -11, dy: 14,  align: "right" },
           los_angeles: { dx: -11, dy: 12,  align: "right" },

@@ -1866,7 +1866,7 @@
         }
         return `
           <ul class="bq-list split-scale">
-            <li><strong>Liner schedules:</strong> <strong>1,606 services</strong>, <strong>5,246 ships</strong>, and <strong>768 ports</strong> paired with <strong>$5.8T</strong> in bilateral container trade.</li>
+            <li><strong>Liner schedules:</strong> <strong>1,606 services</strong>, <strong>5,246 ships</strong>, and <strong>768 ports</strong> paired with <strong>$5.8T</strong> in <strong>BACI 2023</strong> container trade.</li>
             <li><strong>Weekly closed loops:</strong> <strong>83%</strong> sail weekly (mean <strong>6.4 stops</strong>); <strong>Shanghai</strong> &amp; <strong>Singapore</strong> connect over half of global slots.</li>
           </ul>
           ${histHtml}
@@ -2008,9 +2008,10 @@
             `;
           }).join("");
           return `
-            <ul class="bq-list split-scale">
-              <li>Assign <strong>$5.8T</strong> in bilateral trade onto schedules <span style="white-space:nowrap">(<span class="c-blue" data-math="F_e \\le T_e"></span>)</span> &rarr; exposure <span class="c-blue" data-math="\\Xi^X_{m,e}"></span>.</li>
-              <li><strong>Transshipment concentration:</strong> click any mega-hub to open its multi-stop loop map.</li>
+            <ul class="bq-list split-scale compact">
+              <li><strong>BACI 2023 trade:</strong> convert <strong>$5.8T</strong> in bilateral flows into port-to-port container demand <span data-math="\\mathcal{D}_{od}"></span>.</li>
+              <li><strong>Constrained assignment:</strong> route direct &amp; transshipment cargo within vessel capacity <span style="white-space:nowrap">(<span class="c-blue" data-math="F_e \\le T_e"></span>)</span>.</li>
+              <li><strong>Transshipment hubs:</strong> click any mega-hub below to open its multi-stop rotation map.</li>
             </ul>
             <div class="tufte-panel compact">
               <div class="tufte-panel-title">Share of world container trade routed via hub ($5.8T)</div>
@@ -2020,7 +2021,7 @@
         }
         const cps = (rm && rm.chokepoints ? rm.chokepoints.slice() : [])
           .sort((a, b) => b.val_bn - a.val_bn)
-          .slice(0, 7);
+          .slice(0, 6);
         const cpRows = [
           `<div class="tufte-row is-static is-active">
             <span>Any of 8 straits</span>
@@ -2041,9 +2042,11 @@
           }),
         ].join("");
         return `
-          <ul class="bq-list split-scale">
-            <li>Assign <strong>$5.8T</strong> in bilateral trade onto schedules <span style="white-space:nowrap">(<span class="c-blue" data-math="F_e \\le T_e"></span>)</span> &rarr; exposure <span class="c-blue" data-math="\\Xi^X_{m,e}"></span> (fits held-out Panjiva).</li>
-            <li><strong>Two-thirds of container traffic</strong> crosses eight chokepoints &mdash; led by <strong>Taiwan</strong> &amp; <strong>Malacca</strong>.</li>
+          <ul class="bq-list split-scale compact">
+            <li><strong>BACI 2023 trade:</strong> convert <strong>$5.8T</strong> in bilateral flows into port-to-port container demand <span data-math="\\mathcal{D}_{od}"></span>.</li>
+            <li><strong>Constrained assignment:</strong> route direct &amp; transshipment cargo within vessel capacity <span style="white-space:nowrap">(<span class="c-blue" data-math="F_e \\le T_e"></span>)</span>.</li>
+            <li><strong>Validation &amp; exposure:</strong> fits held-out <strong>Panjiva</strong> bills of lading and yields exposure <span class="c-blue" data-math="\\Xi^X_{m,e}"></span>.</li>
+            <li><strong>Chokepoint concentration:</strong> <strong>two-thirds</strong> of container trade crosses eight straits &mdash; led by <strong>Taiwan</strong> &amp; <strong>Malacca</strong>.</li>
           </ul>
           <div class="tufte-panel compact">
             <div class="tufte-panel-title">Share of world container trade ($5.8T)</div>
