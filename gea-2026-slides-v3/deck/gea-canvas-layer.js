@@ -1029,7 +1029,12 @@
       if (f === "hex_25344") return api.fitBounds([-24, -44, 62, 56], rect);
     }
     if (mode === "suez_cape_live") return api.fitBounds([-22, -46, 126, 56], rect);
-    if (mode === "taiwan_blockade" || mode === "taiwan_blockade_hybrid") return api.fitBounds([102, 2, 144, 42], rect);
+    if (mode === "taiwan_blockade" || mode === "taiwan_blockade_hybrid") {
+      const twView = state.twView || ((state.twStage != null ? Number(state.twStage) : 2) < 2 ? "zones" : "reroute");
+      return twView === "zones"
+        ? api.fitBounds([106, 6.5, 134, 30.5], rect)
+        : api.fitBounds([94, -8, 144, 36], rect);
+    }
     if (mode === "taiwan_counterblockade" || mode === "taiwan_counter_hybrid") return api.fitBounds([76, -16, 138, 36], rect);
     return api.fitBounds([-168, -50, 176, 66], rect);
   }
@@ -3945,7 +3950,9 @@
           : mode === "loops_hybrid"
           ? "(b) Multi-stop rotation wave across world lanes"
           : mode === "taiwan_blockade_hybrid"
-          ? "(b) East Asian shipping network & Taiwan bypass"
+          ? ((state.twView || ((state.twStage != null ? Number(state.twStage) : 2) < 2 ? "zones" : "reroute")) === "zones"
+              ? "(b) Restricted waters (2022 PLA exercise zones & 71 cut cells)"
+              : "(b) Equilibrium cargo rerouting east of the Philippines")
           : "(b) Malacca counterblockade & Sunda/Lombok bypasses";
       ctx.save();
       api.resetScreen();
@@ -5151,36 +5158,312 @@
     // =========================================================================
     } else if (mapMode === "taiwan_blockade" || mapMode === "taiwan_counterblockade") {
       const isCounter = mapMode === "taiwan_counterblockade";
-      drawAllEdgesSubtle(api, cache, { baseAlpha: 0.20, scale: 0.85 });
-
-      const twnDet = rm.detours && rm.detours.taiwan;
+      const twData = window.TAIWAN_BLOCKADE_DATA || null;
       const twStage = state.twStage != null ? Number(state.twStage) : 2;
-      if (!isCounter) {
-        if (twStage >= 2) {
-          strokeEdgeBucket(api, cache, cache.chinaLanes.lo, T.teal, 0.85, 0.24);
-          strokeEdgeBucket(api, cache, cache.chinaLanes.hi, T.teal, 2.35, 0.66);
-        } else {
-          strokeEdgeBucket(api, cache, cache.chinaLanes.hi, T.teal, 1.5, 0.16);
+      const twView = state.twView || (twStage < 2 ? "zones" : "reroute");
+
+      function drawPolyRing(pts, { fill, stroke, lineWidth = 1.1, dash = null, alpha = 1.0, hatch = false }) {
+        if (!pts || pts.length < 3) return;
+        const scr = pts.map((pt) => api.project(pt));
+        ctx.save();
+        api.resetScreen();
+        ctx.beginPath();
+        ctx.moveTo(scr[0][0], scr[0][1]);
+        for (let k = 1; k < scr.length; k++) ctx.lineTo(scr[k][0], scr[k][1]);
+        ctx.closePath();
+        if (fill) {
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = fill;
+          ctx.fill();
         }
-        strokeEdgeBucket(api, cache, cache.taiwanDirect.lo, T.red, 0.95, 0.30, [4, 4]);
-        strokeEdgeBucket(api, cache, cache.taiwanDirect.hi, T.red, 2.50, 0.74, [5, 4]);
-        if (twnDet) {
-          drawSegmentedPolyline(api, twnDet.bypass_segs, {
-            color: T.blue, width: 3.8, alpha: 0.96, frac: progress, smooth: true, gentleSmooth: true, stride: 1, halo: true, arrows: [0.55],
+        if (hatch) {
+          ctx.save();
+          ctx.clip();
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+          scr.forEach(([x, y]) => {
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
           });
-          if (!motionPaused && progress > 0.85) {
-            drawSegmentedPulses(api, twnDet.bypass_segs, {
-              color: T.blue, count: 3, speed: 0.030, time, radius: 3.7, smooth: true, gentleSmooth: true, stride: 1,
+          ctx.globalAlpha = T.isDark ? 0.42 : 0.32;
+          ctx.strokeStyle = stroke || T.amber;
+          ctx.lineWidth = 1.05;
+          ctx.beginPath();
+          const h = maxY - minY;
+          for (let x = minX - h; x <= maxX + h; x += 7) {
+            ctx.moveTo(x, minY);
+            ctx.lineTo(x + h, maxY);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (stroke) {
+          ctx.globalAlpha = 0.92;
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = lineWidth;
+          if (dash) ctx.setLineDash(dash);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawHexMarker(pt, radius, { fill, stroke, lineWidth = 0.85, alpha = 0.95 }) {
+        const [cx, cy] = api.project(pt);
+        ctx.save();
+        api.resetScreen();
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const ang = (Math.PI / 3) * i - Math.PI / 6;
+          const x = cx + radius * Math.cos(ang);
+          const y = cy + radius * Math.sin(ang);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = lineWidth;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      if (!isCounter && twData) {
+        if (twView === "zones") {
+          // VIEW 1: Restricted waters — Campaign & gate polygons, 71 cut hex cells, and 6 Aug 2022 PLA drill zones
+          drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.14 : 0.10, scale: 0.72 });
+
+          (twData.campaign_zone || []).forEach((z) => {
+            drawPolyRing(z.pts, {
+              fill: T.red, stroke: T.red, lineWidth: 1.0, dash: [4, 3], alpha: T.isDark ? 0.20 : 0.14,
+            });
+          });
+          (twData.gate_zones || []).forEach((z) => {
+            drawPolyRing(z.pts, {
+              fill: T.red, stroke: T.red, lineWidth: 1.1, dash: [4, 3], alpha: T.isDark ? 0.26 : 0.20,
+            });
+          });
+
+          // 71 certified restricted 100-km sea hex cells
+          (twData.cut_cells || []).forEach((pt) => {
+            drawHexMarker(pt, 5.4, { fill: T.red, stroke: T.strokeContrast, lineWidth: 0.85, alpha: 0.90 });
+          });
+
+          // 6 official August 2022 PLA military exercise exclusion zones (crisp amber-crimson hatched boxes)
+          (twData.exercise_2022 || []).forEach((z, idx) => {
+            drawPolyRing(z.pts, {
+              fill: T.amber,
+              stroke: T.isDark ? "#fbbf24" : "#9a3412",
+              lineWidth: 1.85,
+              alpha: T.isDark ? 0.30 : 0.24,
+              hatch: true,
+            });
+            const cx = z.pts.reduce((a, p) => a + p[0], 0) / z.pts.length;
+            const cy = z.pts.reduce((a, p) => a + p[1], 0) / z.pts.length;
+            api.addHitCircle(
+              [cx, cy],
+              14,
+              `<b>2022 PLA Military Exercise Zone #${idx + 1}</b>Official Aug. 4–7, 2022 live-fire notice encircling Taiwan.<br>Model blockade extends these zones across <strong>71 restricted sea cells</strong> (Taiwan + Luzon &amp; Mindoro gates).`
+            );
+          });
+
+          // Geographic & campaign annotations
+          api.drawLabel("Mainland China", [113.5, 27.6], { dx: 0, dy: 0, align: "center", size: 12.5, weight: "600", color: T.ink });
+          api.drawLabel("Taiwan Strait", [118.4, 24.4], { dx: -8, dy: 0, align: "right", size: 12, weight: "500", color: T.muted });
+          api.drawLabel("Taiwan (−10.8 pp)", [120.9, 23.7], { dx: 0, dy: 0, align: "center", size: 12.5, weight: "700", color: T.red, pill: true });
+          api.drawLabel("Aug. 2022 PLA military exercise zones (6)", [123.3, 25.8], {
+            dx: 10, dy: -6, align: "left", size: 12.2, weight: "600", color: T.isDark ? "#fbbf24" : "#9a3412", pill: true,
+          });
+          api.drawLabel("Luzon Strait gate", [121.3, 19.8], { dx: 14, dy: 0, align: "left", size: 12, weight: "600", color: T.red, pill: true });
+          api.drawLabel("Mindoro / PH gates", [122.4, 12.2], { dx: 12, dy: 2, align: "left", size: 12, weight: "600", color: T.red, pill: true });
+          api.drawLabel("South China Sea", [113.2, 14.5], { dx: 0, dy: 0, align: "center", size: 12, weight: "500", color: T.muted });
+          api.drawLabel("Philippine Sea", [129.6, 18.2], { dx: 0, dy: 0, align: "center", size: 12, weight: "500", color: T.muted });
+
+          // Compact inline map legend (bottom-left of right hybrid panel)
+          const legItems = [
+            { kind: "box", color: T.isDark ? "#fbbf24" : "#9a3412", fill: T.amber, label: "2022 PLA exercise zones (6)" },
+            { kind: "hex", color: T.red, label: "Restricted sea cells (71)" },
+            { kind: "zone", color: T.red, label: "Campaign / gate zone" },
+          ];
+          ctx.save();
+          api.resetScreen();
+          const lx = mapRect[0] + 10, ly = mapRect[1] + mapRect[3] - 28;
+          ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.88)" : "rgba(255,255,255,0.92)";
+          ctx.strokeStyle = T.hairline;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(lx, ly - 8, 560, 28, 4);
+          ctx.fill();
+          ctx.stroke();
+          let cx = lx + 12;
+          ctx.font = `500 12px ${FONT}`;
+          ctx.textBaseline = "middle";
+          ctx.textAlign = "left";
+          legItems.forEach((it) => {
+            if (it.kind === "hex") {
+              ctx.fillStyle = it.color;
+              ctx.beginPath();
+              for (let i = 0; i < 6; i++) {
+                const a = (Math.PI / 3) * i - Math.PI / 6;
+                const px = cx + 6 + 5.2 * Math.cos(a), py = ly + 6 + 5.2 * Math.sin(a);
+                if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              }
+              ctx.closePath();
+              ctx.fill();
+            } else {
+              ctx.fillStyle = it.kind === "box" ? (T.isDark ? "rgba(251,191,36,0.32)" : "rgba(217,119,6,0.25)") : "rgba(178,44,44,0.18)";
+              ctx.strokeStyle = it.color;
+              ctx.lineWidth = it.kind === "box" ? 1.5 : 1.0;
+              ctx.fillRect(cx, ly + 1, 13, 10);
+              ctx.strokeRect(cx, ly + 1, 13, 10);
+            }
+            ctx.fillStyle = T.ink;
+            ctx.fillText(it.label, cx + 19, ly + 6);
+            cx += ctx.measureText(it.label).width + 34;
+          });
+          ctx.restore();
+        } else {
+          // VIEW 2: Certified equilibrium cargo rerouting (crimson drops vs. teal diversion east of the Philippines)
+          // 1. Subtle campaign & gate exclusion zone + 2022 PLA exercise outlines underneath
+          (twData.campaign_zone || []).forEach((z) => {
+            drawPolyRing(z.pts, {
+              fill: T.red, stroke: T.red, lineWidth: 0.85, dash: [3, 3], alpha: T.isDark ? 0.16 : 0.12,
+            });
+          });
+          (twData.gate_zones || []).forEach((z) => {
+            drawPolyRing(z.pts, {
+              fill: T.red, stroke: T.red, lineWidth: 0.9, dash: [3, 3], alpha: T.isDark ? 0.20 : 0.16,
+            });
+          });
+          (twData.exercise_2022 || []).forEach((z) => {
+            drawPolyRing(z.pts, {
+              fill: T.amber, stroke: T.isDark ? "#fbbf24" : "#9a3412", lineWidth: 1.25, alpha: T.isDark ? 0.22 : 0.18,
+            });
+          });
+
+          // 2. Faint background equilibrium arcs
+          ctx.save();
+          api.resetScreen();
+          ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.22)" : "rgba(148,163,184,0.42)";
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          (twData.arcs_faint || []).forEach((a) => {
+            const p1 = api.project([a[0], a[1]]), p2 = api.project([a[2], a[3]]);
+            ctx.moveTo(p1[0], p1[1]);
+            ctx.lineTo(p2[0], p2[1]);
+          });
+          ctx.stroke();
+
+          // 3. Major certified equilibrium cargo adjustment arcs (crimson = falls, teal = rises / diverts east of PH)
+          const bnd = twData.bound_bn || 200;
+          const tealCol = T.isDark ? "#2dd4bf" : "#007a72";
+          const redCol = T.isDark ? "#f87171" : "#b22c2c";
+          ctx.lineCap = "round";
+          (twData.arcs_shown || []).forEach((a) => {
+            const val = a[4];
+            const p1 = api.project([a[0], a[1]]), p2 = api.project([a[2], a[3]]);
+            const w = 0.65 + 4.1 * Math.sqrt(Math.min(Math.abs(val) / bnd, 1.0));
+            ctx.strokeStyle = val >= 0 ? tealCol : redCol;
+            ctx.globalAlpha = val >= 0 ? 0.92 : 0.86;
+            ctx.lineWidth = w;
+            ctx.beginPath();
+            ctx.moveTo(p1[0], p1[1]);
+            ctx.lineTo(p2[0], p2[1]);
+            ctx.stroke();
+          });
+          ctx.restore();
+
+          // 4. Subtle animated vessel pulses along real eastern-Philippines rerouting corridors
+          if (!motionPaused && twData.pulse_paths && twData.pulse_paths.length) {
+            twData.pulse_paths.forEach((pts, idx) => {
+              drawSegmentedPulses(api, [pts], {
+                color: tealCol, count: 2, speed: 0.024 + idx * 0.002, time: time + idx * 3.1, radius: 3.3, smooth: false, stride: 1,
+              });
             });
           }
-        }
-        if (twStage >= 2) {
-          api.drawLabel("China-exempt corridors", [112.0, 14.5], {
-            dx: 10, dy: 8, align: "left", size: 13.5, weight: "600", color: T.teal, pill: true,
+
+          // 5. Certified proportional regional port change circles (hoverable!)
+          const pBnd = twData.port_bound_bn || 150;
+          (twData.ports || []).forEach((p) => {
+            const r = Math.max(2.6, Math.min(11.5, 2.2 + 9.2 * Math.sqrt(Math.abs(p.delta_bn) / pBnd)));
+            const fill = p.delta_bn >= 0 ? tealCol : redCol;
+            api.drawDot([p.lon, p.lat], r, { fill, stroke: T.strokeContrast, strokeWidth: 1.0, alpha: 0.92 });
+            const sign = p.delta_bn >= 0 ? "+" : "−";
+            api.addHitCircle(
+              [p.lon, p.lat],
+              Math.max(r + 4, 9),
+              `<b>${p.name}</b>Equilibrium cargo shift: <strong>${sign}$${Math.abs(p.delta_bn).toFixed(1)}B</strong><br>Baseline routed cargo: $${p.base_bn.toFixed(1)}B`
+            );
           });
+
+          // Clean labels
+          api.drawLabel("Blockade & 2022 drill zones", [122.4, 24.6], {
+            dx: 12, dy: -8, align: "left", size: 12.2, weight: "600", color: redCol, pill: true,
+          });
+          api.drawLabel("Cargo diverts east of Philippines ↑", [127.0, 14.5], {
+            dx: 8, dy: 0, align: "left", size: 12.2, weight: "600", color: tealCol, pill: true,
+          });
+          api.drawLabel("Malacca", [100.8, 2.8], { dx: -8, dy: 2, align: "right", size: 12, weight: "600", color: T.ink });
+
+          // Compact inline map legend (bottom-left of right hybrid panel)
+          ctx.save();
+          api.resetScreen();
+          const lx = mapRect[0] + 10, ly = mapRect[1] + mapRect[3] - 28;
+          ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.88)" : "rgba(255,255,255,0.92)";
+          ctx.strokeStyle = T.hairline;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(lx, ly - 8, 560, 28, 4);
+          ctx.fill();
+          ctx.stroke();
+          let cx = lx + 12;
+          ctx.font = `500 12px ${FONT}`;
+          ctx.textBaseline = "middle";
+          ctx.textAlign = "left";
+          [
+            { kind: "line", color: tealCol, label: "Cargo rises (rerouted)" },
+            { kind: "line", color: redCol, label: "Cargo falls" },
+            { kind: "zone", color: T.isDark ? "#fbbf24" : "#9a3412", label: "2022 drill / blockade zone" },
+            { kind: "dot",  color: T.muted, label: "Port Δ$" },
+          ].forEach((it) => {
+            if (it.kind === "line") {
+              ctx.strokeStyle = it.color;
+              ctx.lineWidth = 3.0;
+              ctx.beginPath();
+              ctx.moveTo(cx, ly + 6);
+              ctx.lineTo(cx + 15, ly + 6);
+              ctx.stroke();
+            } else if (it.kind === "zone") {
+              ctx.fillStyle = "rgba(178,44,44,0.18)";
+              ctx.strokeStyle = it.color;
+              ctx.lineWidth = 1.3;
+              ctx.fillRect(cx, ly + 1, 13, 10);
+              ctx.strokeRect(cx, ly + 1, 13, 10);
+            } else {
+              ctx.fillStyle = it.color;
+              ctx.beginPath();
+              ctx.arc(cx + 6, ly + 6, 4.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = T.ink;
+            ctx.fillText(it.label, cx + 20, ly + 6);
+            cx += ctx.measureText(it.label).width + 32;
+          });
+          ctx.restore();
         }
       } else {
+        drawAllEdgesSubtle(api, cache, { baseAlpha: 0.20, scale: 0.85 });
         const showBypasses = state.showBypasses !== false;
+        if (twData) {
+          (twData.campaign_zone || []).forEach((z) => {
+            drawPolyRing(z.pts, { fill: T.red, stroke: T.red, lineWidth: 0.8, dash: [3, 3], alpha: T.isDark ? 0.16 : 0.12 });
+          });
+          (twData.gate_zones || []).forEach((z) => {
+            drawPolyRing(z.pts, { fill: T.red, stroke: T.red, lineWidth: 0.8, dash: [3, 3], alpha: T.isDark ? 0.20 : 0.16 });
+          });
+        }
         strokeEdgeBucket(api, cache, cache.malaccaDirect.lo, T.red, 0.85, 0.24, [4, 4]);
         strokeEdgeBucket(api, cache, cache.malaccaDirect.hi, T.red, 2.40, 0.64, [5, 5]);
         const malDet = rm.detours && rm.detours.hex_40348;
@@ -5219,35 +5502,32 @@
             dx: 10, dy: 14, size: 13, weight: "600", color: T.teal, pill: true,
           });
         }
+        api.drawPulseRing([120.8, 23.8], 12, { color: T.red, time, active: !motionPaused });
+        api.drawCrossMarker([120.8, 23.8], 6.5, { color: T.red });
+        api.drawLabel("Taiwan blockade (−10.8 pp)", [120.8, 23.8], {
+          dx: 16, dy: -16, size: 13.5, weight: "600", color: T.red, pill: true,
+        });
+
+        const regHubs = {
+          Shanghai:  { dx: -9,  dy: -9,  align: "right" },
+          Singapore: { dx: -9,  dy: 12,  align: "right" },
+        };
+        (rm.P || []).forEach((p) => {
+          const lbl = regHubs[p[0]];
+          if (!lbl && p[0] !== "Ningbo" && p[0] !== "Kaohsiung") return;
+          api.drawDot([p[2], p[3]], 4.0, { fill: T.ink, stroke: T.strokeContrast, strokeWidth: 1.5 });
+          if (lbl) {
+            api.drawLabel(p[0], [p[2], p[3]], {
+              dx: lbl.dx, dy: lbl.dy, align: lbl.align, size: 12, weight: "600", color: T.ink,
+            });
+          }
+          api.addHitCircle(
+            [p[2], p[3]],
+            11,
+            `<b>${p[0]} (${p[1]})</b>Sailings: <strong>${p[6].toLocaleString()}/yr</strong> · Ships: <strong>${p[7].toLocaleString()}</strong><br>Capacity: <strong>${p[4].toFixed(1)}M TEU/yr</strong> · Trade: <strong>$${p[5].toFixed(0)}B/yr</strong>`
+          );
+        });
       }
-
-      api.drawPulseRing([120.8, 23.8], 12, { color: T.red, time, active: !motionPaused });
-      api.drawCrossMarker([120.8, 23.8], 6.5, { color: T.red });
-      api.drawLabel("Taiwan blockade (−10.8 pp)", [120.8, 23.8], {
-        dx: 16, dy: -16, size: 13.5, weight: "600", color: T.red, pill: true,
-      });
-
-      const regHubs = {
-        Shanghai:  { dx: -9,  dy: -9,  align: "right" },
-        Yantian:   { dx: -9,  dy: 9,   align: "right" },
-        Busan:     { dx: 9,   dy: -8,  align: "left" },
-        Singapore: { dx: -9,  dy: 12,  align: "right" },
-      };
-      (rm.P || []).forEach((p) => {
-        const lbl = regHubs[p[0]];
-        if (!lbl && p[0] !== "Ningbo" && p[0] !== "Kaohsiung") return;
-        api.drawDot([p[2], p[3]], 4.0, { fill: T.ink, stroke: T.strokeContrast, strokeWidth: 1.5 });
-        if (lbl && (!isCounter || p[0] === "Shanghai" || p[0] === "Singapore")) {
-          api.drawLabel(p[0], [p[2], p[3]], {
-            dx: lbl.dx, dy: lbl.dy, align: lbl.align, size: 12, weight: "600", color: T.ink,
-          });
-        }
-        api.addHitCircle(
-          [p[2], p[3]],
-          11,
-          `<b>${p[0]} (${p[1]})</b>Sailings: <strong>${p[6].toLocaleString()}/yr</strong> · Ships: <strong>${p[7].toLocaleString()}</strong><br>Capacity: <strong>${p[4].toFixed(1)}M TEU/yr</strong> · Trade: <strong>$${p[5].toFixed(0)}B/yr</strong>`
-        );
-      });
     }
 
     ctx.restore();

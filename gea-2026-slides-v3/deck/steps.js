@@ -2785,17 +2785,35 @@
       layout: "exhibit",
       canvas: true,
       title: "Selective disruption: Taiwan loses; China gains modestly",
-      label: "Taiwan blockade · 1. Taiwan",
+      label: "Taiwan blockade · 1. Exercise zones",
       start: 1095,
       end: 1118,
       print: false,
+      defaultView: "zones",
+      viewsLabel: "Map:",
       state: { mode: "taiwan_blockade_hybrid", twStage: 1 },
-      mapHeading: `<span class="map-kicker">Step 1: Non-Chinese maritime access barred near Taiwan; ships bypass east of Taiwan</span>`,
+      views: [
+        {
+          id: "zones",
+          label: "Exercise & blockade zones (71)",
+          accent: "red",
+          state: { twView: "zones" },
+          mapHeading: `<span class="map-kicker">Modeled on Aug. 2022 PLA military exercise zones + Luzon &amp; Mindoro gates (China exempt)</span>`,
+        },
+        {
+          id: "reroute",
+          label: "Equilibrium rerouting",
+          accent: "teal",
+          backup: true,
+          state: { twView: "reroute" },
+          mapHeading: `<span class="map-kicker">Equilibrium cargo adjustment: 41% cut off; remainder diverts east of the Philippines</span>`,
+        },
+      ],
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
-            <li><strong>Direct target:</strong> <strong>Taiwan loses ~11%</strong> of real income when non-Chinese cargo is barred from the Taiwan Strait.</li>
-            <li class="bq-dim"><strong>Spillovers &amp; exempt China:</strong> neighboring Asian hubs bear large loop spillovers while exempt China gains slightly.</li>
+            <li><strong>2022 military-exercise zones:</strong> restricts <strong>71 sea cells</strong> around Taiwan, Luzon &amp; Mindoro (China exempt) &rarr; <strong>Taiwan loses ~11%</strong>.</li>
+            <li class="bq-dim"><strong>Rerouting &amp; spillovers:</strong> cargo diverts <strong>east of the Philippines</strong>; hubs (<strong>Hong Kong ~8%</strong>) absorb loop shocks, China gains modestly.</li>
           </ul>
         </div>
       `,
@@ -2806,16 +2824,34 @@
       layout: "exhibit",
       canvas: true,
       title: "Selective disruption: Taiwan loses; China gains modestly",
-      label: "Taiwan blockade · 2. Spillovers",
+      label: "Taiwan blockade · 2. Rerouting & spillovers",
       start: 1118,
       end: 1145,
+      defaultView: "reroute",
+      viewsLabel: "Map:",
       state: { mode: "taiwan_blockade_hybrid", twStage: 2 },
-      mapHeading: `<span class="map-kicker">Regional Asian hub spillovers &amp; China-exempt corridors</span>`,
+      views: [
+        {
+          id: "reroute",
+          label: "Equilibrium rerouting",
+          accent: "teal",
+          state: { twView: "reroute" },
+          mapHeading: `<span class="map-kicker">Equilibrium cargo adjustment: 41% cut off; remainder diverts east of the Philippines</span>`,
+        },
+        {
+          id: "zones",
+          label: "Exercise & blockade zones (71)",
+          accent: "red",
+          backup: true,
+          state: { twView: "zones" },
+          mapHeading: `<span class="map-kicker">Modeled on Aug. 2022 PLA military exercise zones + Luzon &amp; Mindoro gates (China exempt)</span>`,
+        },
+      ],
       copy: `
         <div class="exhibit-bottom">
           <ul class="bq-list tight">
-            <li><strong>Taiwan loses ~11%</strong>; nearby hubs (<strong>Hong Kong ~8%</strong>, Philippines, Vietnam) absorb loop spillovers.</li>
-            <li><strong>Exempt China gains slightly</strong>; regional fleet loops halve this gain.</li>
+            <li><strong>2022 military-exercise zones:</strong> restricts <strong>71 sea cells</strong> around Taiwan, Luzon &amp; Mindoro (China exempt) &rarr; <strong>Taiwan loses ~11%</strong>.</li>
+            <li><strong>Rerouting &amp; spillovers:</strong> cargo diverts <strong>east of the Philippines</strong>; hubs (<strong>Hong Kong ~8%</strong>) absorb loop shocks, China gains modestly.</li>
           </ul>
         </div>
       `,
