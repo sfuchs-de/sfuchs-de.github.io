@@ -5,39 +5,45 @@
    All colors derive from bq-theme.css variables so Light & Dark (T) match TeX.
    ========================================================================== */
 
-/* Minimalist BQ Agenda Divider */
+/* Minimalist BQ Agenda Divider — optically centered, exact TeX BQBlue vs BQBlue!22 */
 .bq-stage[data-layout="agenda"] .slide-copy {
-  top: 146px;
-  left: 56px;
-  right: 56px;
+  top: 102px;
+  left: var(--margin-x);
+  right: var(--margin-x);
   bottom: 58px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .agenda-list {
   list-style: none;
-  margin: 22px 0 0;
+  margin: 0;
   padding: 0;
 }
 
 .agenda-item {
-  font-size: 36px;
-  line-height: 1.3;
+  font-size: 40px;
+  line-height: 1.28;
   font-weight: 400;
-  color: var(--bq-blue);
-  opacity: 0.24;
-  margin-bottom: 40px;
+  color: var(--bq-agenda-muted);
+  margin-bottom: 52px;
+}
+
+.agenda-item:last-child {
+  margin-bottom: 0;
 }
 
 .agenda-item.is-active {
-  opacity: 1;
+  color: var(--bq-blue);
   font-weight: 400;
 }
 
 .agenda-sub {
-  margin-top: 12px;
-  padding-left: 32px;
-  font-size: 24px;
-  color: var(--bq-ink-soft);
+  margin-top: 14px;
+  padding-left: 38px;
+  font-size: 26px;
+  color: var(--bq-agenda-sub);
 }
 
 /* Literature matrix, Joint Equilibrium SVG, and Mechanism cards inherit

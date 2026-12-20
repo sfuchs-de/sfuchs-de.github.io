@@ -1,6 +1,6 @@
 /* ==========================================================================
    GEA 2026 Interactive Presentation — Streamlined 30-Minute Version (v3, Stepped)
-   22 Logical/Print Slides · 60 Clicks · 21:35 Spoken + 8:25 Q&A = 30:00
+   22 Content Slides + 4 Unnumbered Agenda Dividers · 64 Clicks · 21:55 + Q&A
    Fuchs, Leibovici & Wong — Light BQ / Treb Blue-Dot Aesthetic + Live Canvas
    ========================================================================== */
 (function () {
@@ -32,6 +32,23 @@
     { key: "taiwan",  short: "Taiwan",  label: "Taiwan Strait" },
     { key: "panama",  short: "Panama",  label: "Panama Canal" },
   ];
+
+  function agendaHtml(activeIdx, subtitle = "") {
+    const items = [
+      "1. Framework and Empirical Facts",
+      "2. Quantitative Model and Mechanism",
+      "3. Quantification, Diagnostic, and Validation",
+      "4. Quantitative Applications",
+    ];
+    return `<ul class="agenda-list">${items
+      .map(
+        (txt, i) =>
+          `<li class="agenda-item ${i + 1 === activeIdx ? "is-active" : ""}">${txt}${
+            i + 1 === activeIdx && subtitle ? `<div class="agenda-sub">${subtitle}</div>` : ""
+          }</li>`
+      )
+      .join("")}</ul>`;
+  }
 
   function svgSym(base, sub = "", sup = "", cls = "ja-math") {
     const b = `<tspan class="${cls}">${base}</tspan>`;
@@ -1364,9 +1381,22 @@
     makeQuadrantStep({ key: "4/quadrant",     label: "2. Our contribution",    start: 190, end: 220, print: true,  stage: 2 }),
 
     // =======================================================================
-    // 1. FRAMEWORK & 4 STYLIZED FACTS (Slides 4–9 · 3:40 – 9:55 · 18 clicks)
+    // 1. FRAMEWORK & 4 STYLIZED FACTS (Agenda + Slides 4–9 · 19 clicks)
     // =======================================================================
-    makeFrameworkStep({ key: "5/framework-setup", label: "Framework · 1. Exogenous start", start: 220, end: 242, print: false, stage: 1 }),
+    {
+      key: "5/agenda",
+      slideId: "agenda1",
+      layout: "agenda",
+      canvas: false,
+      title: "Agenda",
+      label: "Agenda · 1. Framework & Facts",
+      start: 220,
+      end: 225,
+      print: true,
+      copy: agendaHtml(1),
+    },
+
+    makeFrameworkStep({ key: "5/framework-setup", label: "Framework · 1. Exogenous start", start: 225, end: 247, print: false, stage: 1 }),
     makeFrameworkStep({ key: "5/framework-endog", label: "Framework · 2. Chokepoints",     start: 242, end: 265, print: false, stage: 2 }),
     makeFrameworkStep({ key: "5/framework",       label: "Framework · 3. Sufficient stat", start: 265, end: 285, print: true,  stage: 3 }),
 
@@ -1838,8 +1868,21 @@
     makeFact4Step({ key: "10/loops",        label: "Fact 4 · 2. ≤3 calls (25.1%)",   start: 525, end: 555, print: true,  hopChoke: "suez", hopMax: 3 }),
 
     // =======================================================================
-    // 2. STREAMLINED THEORY & DIAGNOSTIC (Slides 11–13 · 9:15 – 13:25 · 9 clicks)
+    // 2. QUANTITATIVE MODEL & MECHANISM (Agenda + Slides 10–12 · 13 clicks)
     // =======================================================================
+    {
+      key: "11/agenda",
+      slideId: "agenda2",
+      layout: "agenda",
+      canvas: false,
+      title: "Agenda",
+      label: "Agenda · 2. Model & Mechanism",
+      start: 575,
+      end: 580,
+      print: true,
+      copy: agendaHtml(2),
+    },
+
     {
       key: "11/exog-base",
       slideId: "intuition",
@@ -1953,13 +1996,26 @@
     makeV3ModelStep({ key: "12/clearing",    label: "Model · 3. Symmetric clearing",  start: 710, end: 740, print: false, stage: 3 }),
     makeV3ModelStep({ key: "12/calibration", label: "Model · 4. Exact hat algebra",   start: 740, end: 760, print: true,  stage: 4 }),
 
-    makeDiagStep({ key: "13/diag-a",     label: "Diagnostic · 1. Direct (6%)",        start: 735, end: 758, print: false, revealed: 1 }),
-    makeDiagStep({ key: "13/diag-b",     label: "Diagnostic · 2. +Capacity (77%)",    start: 758, end: 780, print: false, revealed: 2 }),
-    makeDiagStep({ key: "13/diagnostic", label: "Diagnostic · 3. Full model (97%)",   start: 780, end: 805, print: true,  revealed: 3 }),
+    // =======================================================================
+    // 3. QUANTIFICATION, DIAGNOSTIC & VALIDATION (Agenda + Slides 13–15)
+    // =======================================================================
+    {
+      key: "13/agenda",
+      slideId: "agenda3",
+      layout: "agenda",
+      canvas: false,
+      title: "Agenda",
+      label: "Agenda · 3. Diagnostic & Validation",
+      start: 760,
+      end: 765,
+      print: true,
+      copy: agendaHtml(3),
+    },
 
-    // =======================================================================
-    // 3. RED SEA VALIDATION (Slides 14–15 · 13:25 – 15:50 · 5 clicks)
-    // =======================================================================
+    makeDiagStep({ key: "13/diag-a",     label: "Diagnostic · 1. Direct (6%)",        start: 765, end: 788, print: false, revealed: 1 }),
+    makeDiagStep({ key: "13/diag-b",     label: "Diagnostic · 2. +Capacity (77%)",    start: 788, end: 810, print: false, revealed: 2 }),
+    makeDiagStep({ key: "13/diagnostic", label: "Diagnostic · 3. Full model (97%)",   start: 810, end: 835, print: true,  revealed: 3 }),
+
     {
       key: "14/rs-obs",
       slideId: "redsea_vessels",
@@ -2013,8 +2069,21 @@
     makeV2RedSeaSummaryStep({ key: "15/redsea-summary", label: "Red Sea · 3. + Elastic & A&A",  start: 918, end: 950, print: true,  stepVal: 3 }),
 
     // =======================================================================
-    // 4. COUNTERFACTUALS & CONCLUSION (Slides 16–19 · 15:50 – 20:45 · 10 clicks)
+    // 4. QUANTITATIVE APPLICATIONS & CONCLUSION (Agenda + Slides 16–21)
     // =======================================================================
+    {
+      key: "16/agenda",
+      slideId: "agenda4",
+      layout: "agenda",
+      canvas: false,
+      title: "Agenda",
+      label: "Agenda · 4. Applications",
+      start: 965,
+      end: 970,
+      print: true,
+      copy: agendaHtml(4, "4.1 Global Closures &nbsp;&nbsp;&amp;&nbsp;&nbsp; 4.2 Taiwan Blockade and Counterblockades"),
+    },
+
     {
       key: "16/closures-scatter",
       slideId: "global_closures",
