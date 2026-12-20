@@ -131,14 +131,14 @@
           <li>
             <strong>Global trade depends on narrow chokepoints &mdash; yet standard models miss why they matter.</strong>
             <ul class="bq-sub">
-              <li><strong>&gt;80%</strong> of world trade volume moves by sea (Red Sea, Hormuz, Taiwan); maritime access is <strong>economic power</strong> (Hirschman, 1945).</li>
-              <li class="${stage < 2 ? "bq-dim" : ""}"><strong>Standard view:</strong> commentary stops at trade shares and detours; standard spatial models assume unconstrained shipping capacity, confining losses to directly exposed routes.</li>
+              <li><strong>&gt;80%</strong> of world trade moves by sea (Red Sea, Hormuz, Taiwan); access is <strong>economic power</strong> (Hirschman, 1945).</li>
+              <li class="${stage < 2 ? "bq-dim" : ""}"><strong>Standard view:</strong> commentary counts trade shares and detours; standard models assume unconstrained capacity, confining losses to exposed routes.</li>
             </ul>
           </li>
           <li class="${stage < 3 ? "bq-dim" : ""}">
-            <strong>Economics of chokepoints: they concentrate both <span class="c-blue">cargo demand</span> and <span class="c-red">vessel supply</span>.</strong>
+            <strong>Chokepoints concentrate both <span class="c-blue">cargo demand</span> and <span class="c-red">vessel supply</span>.</strong>
             <ul class="bq-sub">
-              <li>With a fixed short-run fleet, detours <strong>leave less shipping to go around</strong> &mdash; raising freight worldwide (even <strong>~5%+</strong> on unexposed U.S. routes in the Red Sea crisis).</li>
+              <li>With a fixed short-run fleet, detours <strong>leave less shipping to go around</strong> &mdash; lifting freight globally (<strong>~5%+</strong> on unexposed U.S. routes in the Red Sea).</li>
             </ul>
           </li>
           <li class="${stage < 4 ? "bq-dim" : ""}">
@@ -681,7 +681,7 @@
                 data-desc-supply="<strong class='c-red'>Multi-stop vessel supply:</strong> Hotelling's lemma couples sibling legs on closed loops (<span data-math='\\mathcal{P}^S\\mathcal{Q}^S'></span>) and pools ships across oceans via global charter rent <span data-math='\\rho_h'></span>."
                 data-tone-supply="is-red">
             <span class="eq-explain-hint">Hover or click either side</span>
-            <strong class="c-teal">Exact hat algebra (no rate data needed):</strong> inverting observed slot loads <span data-math="u_e^0"></span> solves counterfactuals directly from schedules <span data-math="(d_e^0,u_e^0)"></span> alone.
+            <strong class="c-teal">Exact hat algebra (no rate data needed):</strong> observed loads <span data-math="u_e^0"></span> solve counterfactuals from schedules <span data-math="(d_e^0,u_e^0)"></span> alone.
           </div>`
         : "";
 
@@ -700,11 +700,11 @@
         <div data-eq-scope="v3model">
           <ul class="bq-list deriv">
             <li>
-              <strong class="c-blue">Cargo demand (<span data-math="S_e^D"></span>):</strong> CES + sequential Fr&eacute;chet(<span data-math="\\theta_R=\\theta"></span>) routing &rarr; port access <span data-math="(\\mathcal{P}_i,\\mathcal{Q}_j)"></span>, <span data-math="\\kappa_e=\\bar\\kappa_e D_i D_j(1+\\textcolor{#b22c2c}{q_e}/v_e)"></span>:
+              <strong class="c-blue">Cargo demand (<span data-math="S_e^D"></span>):</strong> CES + Fr&eacute;chet(<span data-math="\\theta"></span>) routing &rarr; access <span data-math="(\\mathcal{P}_i,\\mathcal{Q}_j)"></span>, <span data-math="\\kappa_e=\\bar\\kappa_e D_i D_j(1+\\textcolor{#b22c2c}{q_e}/v_e)"></span>:
               <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}_i = \\frac{y_i}{\\mathcal{Q}_i} + \\sum_k \\kappa_{ki}^{-\\theta}\\mathcal{P}_k, \\qquad \\mathcal{Q}_j = \\frac{E_j}{\\mathcal{P}_j} + \\sum_k \\kappa_{jk}^{-\\theta}\\mathcal{Q}_k."></div>
             </li>
             <li class="${stage < 2 ? "bq-dim" : ""}">
-              <strong class="c-red">Vessel supply (<span data-math="S_e^S"></span>):</strong> fixed fleets <span data-math="K_h"></span> pick closed loops (<span data-math="\\varphi"></span>) &amp; loads <span data-math="u_{he}"></span> (<span data-math="\\zeta>1"></span>) &rarr; vessel access <span data-math="(\\mathcal{P}^S,\\mathcal{Q}^S)"></span>, rent <span class="c-red" data-math="\\rho_h(q)"></span>:
+              <strong class="c-red">Vessel supply (<span data-math="S_e^S"></span>):</strong> fleets <span data-math="K_h"></span> pick loops (<span data-math="\\varphi"></span>) &amp; loads <span data-math="u_{he}"></span> &rarr; access <span data-math="(\\mathcal{P}^S,\\mathcal{Q}^S)"></span>, rent <span class="c-red" data-math="\\rho_h(q)"></span>:
               <div class="bq-eq compact" data-display="true" data-math="W_{he}=a_{he}\\exp\\!\\bigl(\\varphi[R_{he}/\\rho_h-d_e]\\bigr), \\qquad \\mathcal{Q}^S_{h,n_h}(q/\\rho_h)-1=\\bar\\Psi_h, \\qquad u_{he}=(q_e/R_{he})^\\zeta."></div>
             </li>
             <li class="${stage < 3 ? "bq-dim" : ""}">
@@ -1009,7 +1009,7 @@
       views: [
         { id: "s1", label: "1. Data",                 state: { mode: "redsea_horserace", stage: 1 }, mapHeading: `<span class="map-kicker">Micro DiD (Panjiva &amp; Census; hover bars for SE &amp; ACD J-test)</span>` },
         { id: "s2", label: "2. + Full model",         accent: "red",   state: { mode: "redsea_horserace", stage: 2 }, mapHeading: `<span class="map-kicker">Full multi-stop model matches Panjiva rerouting, Census freight &amp; cargo</span>` },
-        { id: "s3", label: "3. + Elastic & Fixed qₑ", accent: "teal",  state: { mode: "redsea_horserace", stage: 3 }, mapHeading: `<span class="map-kicker">Horse race: Full GE vs. Elastic Markovian vs. Fixed link freight (ACD J-tests)</span>` },
+        { id: "s3", label: "3. + Elastic & Fixed qₑ", accent: "teal",  state: { mode: "redsea_horserace", stage: 3 }, mapHeading: `<span class="map-kicker">Full GE vs. Elastic vs. Fixed freight (ACD J-tests)</span>` },
         { id: "ev_main", label: "Events: Suez & Freight", accent: "amber", backup: true, state: { mode: "redsea_events", revealed: 2, evPair: "main" }, mapHeading: `<span class="map-kicker">Monthly event studies by pre-crisis Suez exposure (hover any month for 95% CI)</span>` },
         { id: "ev_cape", label: "Events: Cape & TEU",     accent: "teal",  backup: true, state: { mode: "redsea_events", revealed: 2, evPair: "backup" }, mapHeading: `<span class="map-kicker">Monthly event studies: Cape of Good Hope share &amp; matched Panjiva TEU</span>` },
       ],
@@ -1029,8 +1029,8 @@
           <div class="exhibit-bottom">
             <div class="bq-eq compact" data-display="true" data-math="y_{ct}^{s,k} = \\gamma_c^{s,k} + \\Lambda_{ct}^{s,k} + \\textcolor{#3333b3}{\\pi_k^s}\\,Z_c^0\\,\\operatorname{Post}_t + u_{ct}^{s,k}"></div>
             <ul class="bq-list tight">
-              <li class="${step < 2 ? "bq-dim" : ""}"><strong>Full multi-stop model:</strong> matches rerouting, freight &amp; cargo (<strong>passes ACD <em>J</em>-tests</strong>) and captures off-Suez freight spillovers (<strong>~5%+</strong> on unexposed U.S. routes, <code>A37</code>).</li>
-              <li class="${step < 3 ? "bq-dim" : ""}"><strong>Fixed freight &amp; elastic supply:</strong> predict <strong>~0</strong> off-Suez spillover and miss rerouting &mdash; <strong>fixed freight is formally rejected</strong>.</li>
+              <li class="${step < 2 ? "bq-dim" : ""}"><strong>Full multi-stop model:</strong> matches rerouting, freight &amp; cargo (<strong>passes ACD <em>J</em>-tests</strong>) + off-Suez spillovers (<strong>~5%+</strong>, <code>A37</code>).</li>
+              <li class="${step < 3 ? "bq-dim" : ""}"><strong>Fixed freight &amp; elastic supply:</strong> predict <strong>~0</strong> spillover &amp; miss rerouting &mdash; <strong>fixed freight is rejected</strong>.</li>
             </ul>
           </div>
         `;
@@ -1548,7 +1548,7 @@
           label: "Chokepoints",
           accent: "red",
           state: { mode: "chokepoint_flows", flowView: "chokepoints" },
-          mapHeading: `<span class="map-kicker">Two-thirds of world container traffic crosses eight chokepoints</span><span class="map-meta">Dot density &prop; routed $ &middot; hover chokepoints</span>`,
+          mapHeading: `<span class="map-kicker">Two-thirds of container traffic crosses eight chokepoints</span><span class="map-meta">Dot density &prop; $ &middot; hover straits</span>`,
           legend: `<span class="legend-item"><i class="legend-swatch" style="background:#b22c2c;border-radius:50%"></i>Major chokepoint (routed $)</span><span class="legend-item"><i class="legend-line" style="background:#142473;height:4px"></i>High-value trade lanes</span>`,
         },
         {
@@ -1965,7 +1965,7 @@
       renderCopy: (st) => `
         <div class="view-bar interactive-allow" style="margin-bottom:0">
           <ul class="bq-list tight" style="margin:0">
-            <li style="margin:0">Chokepoint <span data-math="c"></span> concentrates <strong>both</strong> <span class="c-blue">demand</span> and <span class="c-red">fixed fleet <span data-math="K"></span></span> on a closed loop &mdash; detours tie up ships.</li>
+            <li style="margin:0">Chokepoint <span data-math="c"></span> concentrates <span class="c-blue">demand</span> &amp; <span class="c-red">fixed fleet <span data-math="K"></span></span> on a loop &mdash; detours tie up ships.</li>
           </ul>
           <div class="ctrl-card" style="padding:5px 12px;white-space:nowrap;flex-shrink:0">
             <span class="ctrl-label">Detour shock:</span>

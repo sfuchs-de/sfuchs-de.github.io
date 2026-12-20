@@ -4380,7 +4380,7 @@
           window.GEA_CHARTS_LAYER.drawServiceDistInset(
             api,
             rm,
-            [mapRect[0] + 12, mapRect[1] + mapRect[3] - 138, 294, 128],
+            [mapRect[0] + 12, mapRect[1] + mapRect[3] - 150, 326, 140],
             isFreq ? "freq" : isShips ? "ships" : "calls"
           );
         }

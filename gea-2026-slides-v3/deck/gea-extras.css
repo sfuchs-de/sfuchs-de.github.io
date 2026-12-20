@@ -23,7 +23,7 @@
 }
 
 .agenda-item {
-  font-size: 40px;
+  font-size: 42px;
   line-height: 1.28;
   font-weight: 400;
   color: var(--bq-agenda-muted);
@@ -42,7 +42,7 @@
 .agenda-sub {
   margin-top: 14px;
   padding-left: 38px;
-  font-size: 26px;
+  font-size: 27px;
   color: var(--bq-agenda-sub);
 }
 

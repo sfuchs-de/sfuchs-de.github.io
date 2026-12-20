@@ -11,12 +11,12 @@
   const FULL_RECT  = [56, 124, 1488, 508];
   const DUAL_LEFT  = [56, 124, 726, 508];
   const DUAL_RIGHT = [818, 124, 726, 508];
-  const TITLE_SIZE = 18;
-  const AXIS_SIZE  = 14.5;
-  const TICK_SIZE  = 13.5;
-  const ROW_SIZE   = 14.5;
-  const VAL_SIZE   = 13.5;
-  const LEG_SIZE   = 14;
+  const TITLE_SIZE = 20.5;
+  const AXIS_SIZE  = 16.5;
+  const TICK_SIZE  = 15;
+  const ROW_SIZE   = 16.5;
+  const VAL_SIZE   = 15.5;
+  const LEG_SIZE   = 15.5;
   const LEG_Y      = 650;
 
   function clamp(v, lo, hi) {
@@ -731,17 +731,17 @@
       // Crisp R^2 / slope metric badge in top-left + 3rd-country R^2 in bottom-right (matching TeX p29!)
       ctx.globalAlpha = isDim ? 0.25 : 1;
       ctx.fillStyle = pan.accent;
-      ctx.font = `700 17px ${FONT}`;
+      ctx.font = `700 18.5px ${FONT}`;
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
       ctx.fillText(`R² = ${pan.stat.r2.toFixed(1)}%`, ix + 12, iy + 8);
       ctx.fillStyle = T.muted;
-      ctx.font = `500 13.5px ${FONT}`;
-      ctx.fillText(`slope = ${pan.stat.slope.toFixed(2)}`, ix + 12, iy + 29);
+      ctx.font = `500 15px ${FONT}`;
+      ctx.fillText(`slope = ${pan.stat.slope.toFixed(2)}`, ix + 12, iy + 31);
 
       if (pan.stat.third_r2 != null) {
         ctx.fillStyle = pIdx === 0 ? T.muted : T.blue;
-        ctx.font = `${pIdx === 0 ? "500" : "700"} 13px ${FONT}`;
+        ctx.font = `${pIdx === 0 ? "500" : "700"} 14.5px ${FONT}`;
         ctx.textAlign = "right";
         ctx.textBaseline = "bottom";
         ctx.fillText(`3rd-country R² = ${pan.stat.third_r2.toFixed(3)}`, ix + iw - 10, iy + ih - 10);
@@ -1340,19 +1340,19 @@
       ctx.lineTo(lxT + (nc.align === "right" ? 4 : -4), lyT);
       ctx.stroke();
       api.drawScreenLabel(nc.txt, [lxT, lyT], {
-        dx: 0, dy: 0, align: nc.align, size: 11.5, weight: nc.bold ? "700" : "500", color: nc.col, pill: true,
+        dx: 0, dy: 0, align: nc.align, size: 13.5, weight: nc.bold ? "700" : "500", color: nc.col, pill: true,
       });
     });
 
     // Median amp callout + compact bottom-right key
     ctx.fillStyle = T.inkSoft;
-    ctx.font = `600 12px ${FONT}`;
+    ctx.font = `600 14px ${FONT}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
     ctx.fillText("Median amp.: 6.4×", ixL + 10, iyL + 96);
     ctx.fillStyle = T.muted;
-    ctx.font = `400 11.5px ${FONT}`;
-    ctx.fillText("(100 bn ≈ 0.10% GDP)", ixL + 10, iyL + 114);
+    ctx.font = `400 13px ${FONT}`;
+    ctx.fillText("(100 bn ≈ 0.10% GDP)", ixL + 10, iyL + 116);
 
     // RIGHT PANEL: Top distribution histogram + Bottom 8-chokepoint dumbbell strip (exact TeX p33 Panel b!)
     const rRight = [818, 130, 726, 572];
@@ -1450,30 +1450,30 @@
     ctx.translate(plotX - 38, histY + histH / 2);
     ctx.rotate(-Math.PI / 2);
     ctx.fillStyle = T.inkSoft;
-    ctx.font = `600 12px ${FONT}`;
+    ctx.font = `600 13.5px ${FONT}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("Hexes (%)", 0, 0);
     ctx.restore();
 
     ctx.fillStyle = T.muted;
-    ctx.font = `400 11px ${FONT}`;
+    ctx.font = `400 12.5px ${FONT}`;
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     ctx.fillText("0", plotX - 6, histY + histH);
     ctx.fillText("10", plotX - 6, histY + histH - (10 / maxPctBin) * histH);
 
     // Mini legend inside histogram top-right
-    const hxL = plotX + plotW - 118;
+    const hxL = plotX + plotW - 134;
     ctx.strokeStyle = teCol; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
     ctx.beginPath(); ctx.moveTo(hxL, histY + 12); ctx.lineTo(hxL + 18, histY + 12); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = T.inkSoft; ctx.font = `500 11.5px ${FONT}`; ctx.textAlign = "left";
+    ctx.fillStyle = T.inkSoft; ctx.font = `500 13.5px ${FONT}`; ctx.textAlign = "left";
     ctx.fillText("Fixed freight", hxL + 24, histY + 12);
     ctx.fillStyle = T.isDark ? "rgba(148,163,184,0.45)" : "#cbd6dc";
-    ctx.fillRect(hxL, histY + 24, 18, 9);
+    ctx.fillRect(hxL, histY + 26, 18, 9);
     ctx.fillStyle = T.inkSoft;
-    ctx.fillText("Full model", hxL + 24, histY + 28.5);
+    ctx.fillText("Full model", hxL + 24, histY + 30.5);
 
     // Bottom 8-chokepoint dumbbell strip
     ctx.strokeStyle = T.axis;
@@ -1523,7 +1523,7 @@
 
       // Chokepoint row name
       ctx.fillStyle = T.ink;
-      ctx.font = `500 13px ${FONT}`;
+      ctx.font = `500 15px ${FONT}`;
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
       ctx.fillText(sr.name, plotX - 10, cy);
@@ -1532,7 +1532,7 @@
       if (sr.full >= 0.5 && pR > 0.6) {
         const isBig = sr.amp >= 5.0;
         ctx.fillStyle = isBig ? T.red : T.inkSoft;
-        ctx.font = `${isBig ? "700" : "500"} 12px ${FONT}`;
+        ctx.font = `${isBig ? "700" : "500"} 14px ${FONT}`;
         ctx.textAlign = "left";
         const valLbl = sr.full >= 10 ? Math.round(sr.full).toLocaleString() : sr.full.toFixed(1);
         ctx.fillText(`${valLbl} (${sr.amp.toFixed(1)}×)`, xGE + 10, cy);
@@ -1550,15 +1550,15 @@
     ctx.fillStyle = T.bg;
     ctx.beginPath(); ctx.arc(plotX + 16, stripY + 14, 4.5, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = teCol; ctx.lineWidth = 1.8; ctx.stroke();
-    ctx.fillStyle = T.inkSoft; ctx.font = `500 11.5px ${FONT}`; ctx.textAlign = "left";
+    ctx.fillStyle = T.inkSoft; ctx.font = `500 13.5px ${FONT}`; ctx.textAlign = "left";
     ctx.fillText("Direct", plotX + 26, stripY + 14);
 
     ctx.fillStyle = T.red;
     ctx.beginPath();
-    ctx.moveTo(plotX + 16, stripY + 29 - 5); ctx.lineTo(plotX + 21, stripY + 29); ctx.lineTo(plotX + 16, stripY + 29 + 5); ctx.lineTo(plotX + 11, stripY + 29);
+    ctx.moveTo(plotX + 16, stripY + 32 - 5); ctx.lineTo(plotX + 21, stripY + 32); ctx.lineTo(plotX + 16, stripY + 32 + 5); ctx.lineTo(plotX + 11, stripY + 32);
     ctx.closePath(); ctx.fill();
     ctx.fillStyle = T.inkSoft;
-    ctx.fillText("Full (peak)", plotX + 26, stripY + 29);
+    ctx.fillText("Full (peak)", plotX + 26, stripY + 32);
 
     ctx.fillStyle = T.inkSoft;
     ctx.font = `600 ${AXIS_SIZE}px ${FONT}`;
@@ -2082,19 +2082,19 @@
     ctx.stroke();
 
     ctx.fillStyle = T.blue;
-    ctx.font = `600 12px ${FONT}`;
+    ctx.font = `600 13.5px ${FONT}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText(title, rect[0] + 10, rect[1] + 7);
+    ctx.fillText(title, rect[0] + 10, rect[1] + 8);
 
     ctx.fillStyle = T.muted;
-    ctx.font = `400 10px ${FONT}`;
-    ctx.fillText(subtitle, rect[0] + 10, rect[1] + 22);
+    ctx.font = `400 11.5px ${FONT}`;
+    ctx.fillText(subtitle, rect[0] + 10, rect[1] + 25);
 
     const bx0 = rect[0] + 10;
-    const by0 = rect[1] + 50;
+    const by0 = rect[1] + 56;
     const bwTot = rect[2] - 20;
-    const bhTot = rect[3] - 78;
+    const bhTot = rect[3] - 88;
     const colW = bwTot / bins.length;
     const barW = colW * 0.66;
 
@@ -2119,14 +2119,14 @@
 
       const pctTxt = pct < 0.5 ? "<1%" : `${Math.round(pct)}%`;
       ctx.fillStyle = highlight ? T.ink : T.muted;
-      ctx.font = `${highlight ? "600" : "500"} 10.5px ${FONT}`;
+      ctx.font = `${highlight ? "600" : "500"} 12px ${FONT}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "bottom";
       ctx.fillText(pctTxt, x + barW / 2, y - 3);
 
       ctx.fillStyle = T.muted;
-      ctx.font = `400 10px ${FONT}`;
-      drawMultiline(ctx, b[0], x + barW / 2, by0 + bhTot + 13, 10.5, "center", "middle");
+      ctx.font = `400 11px ${FONT}`;
+      drawMultiline(ctx, b[0], x + barW / 2, by0 + bhTot + 14, 11.5, "center", "middle");
     });
 
     ctx.restore();
