@@ -670,7 +670,7 @@
         ? `<div class="eq-explain is-red" data-eq-readout
                 data-desc-demand="<strong class='c-blue'>Recursive cargo demand:</strong> CES sourcing + sequential Fr&eacute;chet routing (<span data-math='\\theta_R=\\theta'></span>) feed endogenous freight <span data-math='q_e/v_e'></span> and port congestion <span data-math='D_i D_j'></span> back into trade."
                 data-tone-demand=""
-                data-desc-supply="<strong class='c-red'>Multi-stop vessel supply:</strong> Hotelling's lemma couples sibling legs on closed loops (<span data-math='\\mathcal{P}^S\\mathcal{Q}^S'></span>) and pools ships across oceans via global charter rent <span data-math='\\rho_h'></span>."
+                data-desc-supply="<strong class='c-red'>Multi-stop vessel supply:</strong> Bellman loop-revenue recursion (<span data-math='\\mathcal{P}^S,\\mathcal{Q}^S'></span>) + flexible loads <span data-math='u_{he}=(q_e/R_{he})^\\zeta'></span> couple sibling legs and pool ships via rent <span data-math='\\rho_h'></span>."
                 data-tone-supply="is-red">
             <strong class="c-red">Symmetric global clearing:</strong> every directed leg clears <span data-math="S_e^D = S_e^S"></span> &mdash; shared charter rents <span data-math="\\rho_h"></span> and multi-stop loops (<span data-math="\\mathcal{P}^S\\mathcal{Q}^S"></span>) transmit local shocks across oceans.
           </div>`
@@ -678,7 +678,7 @@
         ? `<div class="eq-explain is-teal" data-eq-readout
                 data-desc-demand="<strong class='c-blue'>Recursive cargo demand:</strong> CES sourcing + sequential Fr&eacute;chet routing (<span data-math='\\theta_R=\\theta'></span>) feed endogenous freight <span data-math='q_e/v_e'></span> and port congestion <span data-math='D_i D_j'></span> back into trade."
                 data-tone-demand=""
-                data-desc-supply="<strong class='c-red'>Multi-stop vessel supply:</strong> Hotelling's lemma couples sibling legs on closed loops (<span data-math='\\mathcal{P}^S\\mathcal{Q}^S'></span>) and pools ships across oceans via global charter rent <span data-math='\\rho_h'></span>."
+                data-desc-supply="<strong class='c-red'>Multi-stop vessel supply:</strong> Bellman loop-revenue recursion (<span data-math='\\mathcal{P}^S,\\mathcal{Q}^S'></span>) + flexible loads <span data-math='u_{he}=(q_e/R_{he})^\\zeta'></span> couple sibling legs and pool ships via rent <span data-math='\\rho_h'></span>."
                 data-tone-supply="is-red">
             <span class="eq-explain-hint">Hover or click either side</span>
             <strong class="c-teal">Exact hat algebra (no rate data needed):</strong> observed loads <span data-math="u_e^0"></span> solve counterfactuals from schedules <span data-math="(d_e^0,u_e^0)"></span> alone.
@@ -704,8 +704,8 @@
               <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}_i = \\frac{y_i}{\\mathcal{Q}_i} + \\sum_k \\kappa_{ki}^{-\\theta}\\mathcal{P}_k, \\qquad \\mathcal{Q}_j = \\frac{E_j}{\\mathcal{P}_j} + \\sum_k \\kappa_{jk}^{-\\theta}\\mathcal{Q}_k."></div>
             </li>
             <li class="${stage < 2 ? "bq-dim" : ""}">
-              <strong class="c-red">Vessel supply (<span data-math="S_e^S"></span>):</strong> fleets <span data-math="K_h"></span> pick loops (<span data-math="\\varphi"></span>) &amp; loads <span data-math="u_{he}"></span> &rarr; access <span data-math="(\\mathcal{P}^S,\\mathcal{Q}^S)"></span>, rent <span class="c-red" data-math="\\rho_h(q)"></span>:
-              <div class="bq-eq compact" data-display="true" data-math="W_{he}=a_{he}\\exp\\!\\bigl(\\varphi[R_{he}/\\rho_h-d_e]\\bigr), \\qquad \\mathcal{Q}^S_{h,n_h}(q/\\rho_h)-1=\\bar\\Psi_h, \\qquad u_{he}=(q_e/R_{he})^\\zeta."></div>
+              <strong class="c-red">Vessel supply (<span data-math="S_e^S"></span>):</strong> fleets <span data-math="K_h"></span> chain legs (load <span data-math="u_{he}"></span>, <span data-math="W_{he}=a_{he}e^{\\varphi(R_{he}/\\rho_h-d_e)}"></span>) &rarr; recursive loop revenue:
+              <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}^S_{h,i} = \\mathbf{1}\\{i=n_h\\} + \\sum_k W_{h,ki}\\mathcal{P}^S_{h,k}, \\quad \\mathcal{Q}^S_{h,j} = \\mathbf{1}\\{j=n_h\\} + \\sum_k W_{h,jk}\\mathcal{Q}^S_{h,k}, \\quad \\mathcal{Q}^S_{h,n_h}-1 = \\bar\\Psi_h."></div>
             </li>
             <li class="${stage < 3 ? "bq-dim" : ""}">
               <strong>Symmetric link clearing (<span data-math="S_e^D = S_e^S"></span>):</strong>
