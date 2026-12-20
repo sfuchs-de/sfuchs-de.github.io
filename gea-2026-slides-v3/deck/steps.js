@@ -114,14 +114,14 @@
           <li>
             <strong>Global trade depends on narrow chokepoints.</strong>
             <ul class="bq-sub">
-              <li><strong>&gt;80%</strong> of world trade volume moves by sea (Red Sea, Hormuz, Taiwan).</li>
-              <li>Maritime access is a source of <strong>economic power</strong> (Hirschman, 1945).</li>
+              <li><strong>&gt;80%</strong> of world trade volume moves by sea (Red Sea, Hormuz, Taiwan); maritime access is <strong>economic power</strong> (Hirschman, 1945).</li>
+              <li><strong>Confusion around chokepoints:</strong> commentary focuses on raw trade shares and physical detours &mdash; with <strong>little economics</strong>.</li>
             </ul>
           </li>
           <li class="${stage < 2 ? "bq-dim" : ""}">
-            <strong>Chokepoints concentrate both cargo demand and vessel supply.</strong>
+            <strong>Economics of chokepoints: they concentrate both <span class="c-blue">cargo demand</span> and <span class="c-red">vessel supply</span>.</strong>
             <ul class="bq-sub">
-              <li>Local detours tie up a fixed global fleet and lift freight rates worldwide.</li>
+              <li>Detours tie up a fixed global fleet &mdash; multiplying and spreading freight hikes worldwide.</li>
             </ul>
           </li>
           <li class="${stage < 3 ? "bq-dim" : ""}">
