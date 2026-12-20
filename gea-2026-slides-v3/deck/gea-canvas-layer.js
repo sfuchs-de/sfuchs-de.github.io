@@ -1040,39 +1040,29 @@
   }
 
   /* ==========================================================================
-     THEORY INTUITION 1/2 & 2/2: SIMPLE NETWORK + S&D (FULLY DUAL-THEME)
+     THEORY INTUITION: 2-LINK NETWORK (c, b + R) & PAIRED S&D MARKETS (DUAL-THEME)
+     Panel (a): Two-link network O -> {c, b} -> D (+ return leg R when fixed K)
+     Panel (b): Chokepoint c freight market (S_c^D vs. S_c^S)
+     Panel (c): Bypass b freight market (S_b^D vs. S_b^S)
      ========================================================================== */
   function drawSimpleNetworkScene(api, state, { progress }) {
     const { ctx, theme: T } = api;
     const isEndog = state.mode === "simple_endog";
     const stage = state.stage != null ? Number(state.stage) : 3;
     const shock = state.shockSize != null ? state.shockSize : 1.0;
+    const hasShock = isEndog ? stage >= 2 : stage >= 3;
+    const p = Math.max(0, Math.min(1, progress));
 
     ctx.save();
     api.resetScreen();
 
-    const lx = 56, ly = 178, lw = 726;
-    ctx.font = `600 ${PANEL_TITLE_SZ}px ${FONT}`;
-    ctx.fillStyle = isEndog ? T.red : T.blue;
-    ctx.textAlign = "center";
-    ctx.fillText(
-      isEndog ? "(a) Closed-loop fleet K (round-trip constraint)" : "(a) Maritime network (one-way cargo)",
-      lx + lw / 2,
-      ly + 24
-    );
-
-    const O = [lx + 158, ly + 216];
-    const D = [lx + 572, ly + 216];
-    const B1 = [lx + 365, ly + 106];
-    const C = [lx + 365, ly + 216];
-    const B2 = [lx + 365, ly + 318];
-
-    function arrow(a, b, color, width, dash = []) {
+    // Helper: clean directional arrow between two node centers (with node radius inset)
+    function arrow(a, b, color, width, dash = [], rA = 23, rB = 25) {
       const dx = b[0] - a[0], dy = b[1] - a[1];
-      const len = Math.hypot(dx, dy);
+      const len = Math.hypot(dx, dy) || 1;
       const ux = dx / len, uy = dy / len;
-      const sx = a[0] + ux * 26, sy = a[1] + uy * 26;
-      const ex = b[0] - ux * 28, ey = b[1] - uy * 28;
+      const sx = a[0] + ux * rA, sy = a[1] + uy * rA;
+      const ex = b[0] - ux * rB, ey = b[1] - uy * rB;
       ctx.save();
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
@@ -1086,37 +1076,60 @@
       const ang = Math.atan2(ey - sy, ex - sx);
       ctx.beginPath();
       ctx.moveTo(ex, ey);
-      ctx.lineTo(ex - 11 * Math.cos(ang - 0.38), ey - 11 * Math.sin(ang - 0.38));
-      ctx.lineTo(ex - 11 * Math.cos(ang + 0.38), ey - 11 * Math.sin(ang + 0.38));
+      ctx.lineTo(ex - 9.5 * Math.cos(ang - 0.38), ey - 9.5 * Math.sin(ang - 0.38));
+      ctx.lineTo(ex - 9.5 * Math.cos(ang + 0.38), ey - 9.5 * Math.sin(ang + 0.38));
       ctx.closePath();
       ctx.fill();
       ctx.restore();
     }
 
-    const hasShock = isEndog ? stage >= 2 : stage >= 3;
-    const bypassW = hasShock ? (isEndog ? 2.2 + shock * 0.9 : 2.5) : 2.0;
-    arrow(O, B1, T.teal, bypassW);
-    arrow(B1, D, T.teal, bypassW);
-    arrow(O, B2, T.teal, bypassW);
-    arrow(B2, D, T.teal, bypassW);
+    function shiftArrow(x1, y1, x2, y2, color) {
+      if (Math.hypot(x2 - x1, y2 - y1) < 12) return;
+      arrow([x1, y1], [x2, y2], color, 2.0, [], 2, 2);
+    }
 
+    // -------------------------------------------------------------------------
+    // PANEL (a): COMPACT 2-LINK NETWORK (O -> {c, b} -> D, + return R)
+    // -------------------------------------------------------------------------
+    const lx = 56, ly = 178, lw = 440;
+    ctx.font = `600 18.5px ${FONT}`;
+    ctx.fillStyle = isEndog ? T.red : T.blue;
+    ctx.textAlign = "center";
+    ctx.fillText(
+      isEndog ? "(a) Fixed closed-loop fleet K" : "(a) Two-link maritime network",
+      lx + lw / 2,
+      ly + 24
+    );
+
+    const O = [lx + 84,  ly + 206];
+    const D = [lx + 368, ly + 206];
+    const C = [lx + 226, ly + 132];
+    const B = [lx + 226, ly + 278];
+
+    // Bypass route O -> b -> D
+    const bypassCol = isEndog && hasShock ? T.amber : T.teal;
+    const bypassW = hasShock ? (isEndog ? 2.4 + shock * 0.8 : 2.9) : 2.1;
+    arrow(O, B, bypassCol, bypassW);
+    arrow(B, D, bypassCol, bypassW);
+
+    // Chokepoint route O -> c -> D (with curved detour arc when shocked)
     if (hasShock) {
-      // Curved detour lengthening bow around disruption on corridor O → c (corridor stays open with +Δd_c)
       const dxOC = C[0] - O[0], dyOC = C[1] - O[1];
-      const lenOC = Math.hypot(dxOC, dyOC);
+      const lenOC = Math.hypot(dxOC, dyOC) || 1;
       const ux = dxOC / lenOC, uy = dyOC / lenOC;
-      const sx = O[0] + ux * 26, sy = O[1] + uy * 26;
-      const ex = C[0] - ux * 28, ey = C[1] - uy * 28;
+      const sx = O[0] + ux * 23, sy = O[1] + uy * 23;
+      const ex = C[0] - ux * 25, ey = C[1] - uy * 25;
       const mx = (sx + ex) / 2, my = (sy + ey) / 2;
-      const bow = (36 + 20 * shock) * Math.max(0.25, progress);
-      const cx = mx, cy = my - bow;
+      // Normal pointing up-left (away from chord O->C)
+      const nx = uy, ny = -ux;
+      const bow = (34 + 16 * shock) * Math.max(0.25, p);
+      const cx = mx + nx * bow, cy = my + ny * bow;
       const detourCol = isEndog ? T.red : T.blue;
 
       ctx.save();
-      // Faint dashed original straight route
       ctx.strokeStyle = T.muted;
       ctx.globalAlpha = 0.42;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.5;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(sx, sy);
@@ -1124,47 +1137,45 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Small disruption hazard marker on the direct chord (not a full-closure X)
+      // Disruption hazard dot on original chord
       ctx.globalAlpha = 0.22;
       ctx.fillStyle = detourCol;
       ctx.beginPath();
-      ctx.arc(mx, my, 10, 0, Math.PI * 2);
+      ctx.arc(mx, my, 9, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 0.92;
-      ctx.fillStyle = detourCol;
       ctx.beginPath();
-      ctx.arc(mx, my, 4.5, 0, Math.PI * 2);
+      ctx.arc(mx, my, 4.2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Active longer detour arc bowing around the disruption into c
+      // Active longer detour arc bowing around the disruption
       ctx.globalAlpha = 1;
       ctx.strokeStyle = detourCol;
       ctx.fillStyle = detourCol;
-      ctx.lineWidth = 3.4;
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.moveTo(sx, sy);
       ctx.quadraticCurveTo(cx, cy, ex, ey);
       ctx.stroke();
 
-      // Arrowhead aligned with Bézier end tangent (ex - cx, ey - cy)
       const ang = Math.atan2(ey - cy, ex - cx);
       ctx.beginPath();
       ctx.moveTo(ex, ey);
-      ctx.lineTo(ex - 11 * Math.cos(ang - 0.38), ey - 11 * Math.sin(ang - 0.38));
-      ctx.lineTo(ex - 11 * Math.cos(ang + 0.38), ey - 11 * Math.sin(ang + 0.38));
+      ctx.lineTo(ex - 9.5 * Math.cos(ang - 0.38), ey - 9.5 * Math.sin(ang - 0.38));
+      ctx.lineTo(ex - 9.5 * Math.cos(ang + 0.38), ey - 9.5 * Math.sin(ang + 0.38));
       ctx.closePath();
       ctx.fill();
 
-      // Crisp "+Δd detour" pill neatly tucked below the direct chord
       const detourLbl = isEndog && Math.abs(shock - 1.0) > 0.02
-        ? `detour (${shock.toFixed(1)}× Δd)`
+        ? `+${shock.toFixed(1)}× Δd`
         : "detour (+Δd)";
-      ctx.font = `600 13px ${FONT}`;
-      const tw = ctx.measureText(detourLbl).width + 14;
+      ctx.font = `600 12.5px ${FONT}`;
+      const tw = ctx.measureText(detourLbl).width + 12;
+      const pillX = cx - 16, pillY = cy - 15;
       ctx.fillStyle = T.bg;
       ctx.globalAlpha = 0.92;
       ctx.beginPath();
-      ctx.roundRect(mx - tw / 2, my + 11, tw, 20, 4);
+      ctx.roundRect(pillX - tw / 2, pillY - 10, tw, 20, 4);
       ctx.fill();
       ctx.strokeStyle = detourCol;
       ctx.globalAlpha = 0.45;
@@ -1174,53 +1185,54 @@
       ctx.fillStyle = detourCol;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(detourLbl, mx, my + 21);
+      ctx.fillText(detourLbl, pillX, pillY);
       ctx.restore();
     } else {
-      arrow(O, C, T.blue, 3.8);
+      arrow(O, C, T.blue, 3.6);
     }
-    arrow(C, D, T.blue, 3.6);
+    arrow(C, D, T.blue, 3.4);
 
+    // Closed-loop return leg R (D -> O) on endogenous clicks
     if (isEndog) {
       ctx.save();
       ctx.strokeStyle = T.red;
-      ctx.lineWidth = 2.7;
-      ctx.setLineDash([8, 6]);
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([7, 5]);
       ctx.beginPath();
-      ctx.moveTo(D[0], D[1] + 26);
-      ctx.bezierCurveTo(D[0] - 80, ly + 408, O[0] + 80, ly + 408, O[0] + 6, O[1] + 28);
+      ctx.moveTo(D[0], D[1] + 24);
+      ctx.bezierCurveTo(D[0] - 42, ly + 416, O[0] + 42, ly + 416, O[0] + 4, O[1] + 26);
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = T.red;
       ctx.beginPath();
-      ctx.moveTo(O[0] + 4, O[1] + 25);
-      ctx.lineTo(O[0] + 15, O[1] + 34);
-      ctx.lineTo(O[0] + 2, O[1] + 38);
+      ctx.moveTo(O[0] + 3, O[1] + 23);
+      ctx.lineTo(O[0] + 14, O[1] + 32);
+      ctx.lineTo(O[0] + 1, O[1] + 36);
       ctx.closePath();
       ctx.fill();
 
-      ctx.font = `500 15.5px ${FONT}`;
+      ctx.font = `500 14px ${FONT}`;
       if (stage >= 3) {
         ctx.textAlign = "right";
-        ctx.fillText("Return leg R: slower turnaround  ⇒", lx + 474, ly + 410);
-        drawMathSym(ctx, lx + 482, ly + 410, "q", { sub: "R", size: 16.5, color: T.red, bold: true });
+        ctx.fillText("Return leg R: turnaround ⇒", lx + 306, ly + 410);
+        drawMathSym(ctx, lx + 314, ly + 410, "q", { sub: "R", size: 15, color: T.red, bold: true });
         ctx.textAlign = "left";
-        ctx.fillText("↑", lx + 504, ly + 410);
+        ctx.fillText("↑", lx + 334, ly + 410);
       } else {
         ctx.textAlign = "center";
-        ctx.fillText("Return leg R (vessels must return home)", lx + lw / 2, ly + 410);
+        ctx.fillText("Return leg R (vessels return home)", lx + lw / 2, ly + 410);
       }
       ctx.restore();
     }
 
-    function node(pt, base, sub, { fill = T.bg, stroke = T.ink, text = T.ink, r = 22, dbl = false } = {}) {
+    function node(pt, base, sub, { fill = T.bg, stroke = T.ink, text = T.ink, r = 21, dbl = false } = {}) {
       ctx.save();
       ctx.beginPath();
       ctx.arc(pt[0], pt[1], r, 0, Math.PI * 2);
       ctx.fillStyle = fill;
       ctx.fill();
       ctx.strokeStyle = stroke;
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.1;
       ctx.stroke();
       if (dbl) {
         ctx.beginPath();
@@ -1228,313 +1240,347 @@
         ctx.lineWidth = 1.2;
         ctx.stroke();
       }
-      drawMathSym(ctx, pt[0], pt[1], base, { sub, size: 18, color: text, align: "center", bold: true });
+      drawMathSym(ctx, pt[0], pt[1], base, { sub, size: 17.5, color: text, align: "center", bold: true });
       ctx.restore();
     }
 
     node(O, "O", "", { dbl: isEndog });
     node(D, "D", "");
-    node(C, "c", "", { fill: T.shadeBlue, stroke: T.blue, text: T.blue, r: 24 });
-    node(B1, "b", "1", { stroke: T.teal, text: T.teal, r: 20 });
-    node(B2, "b", "2", { stroke: T.teal, text: T.teal, r: 20 });
+    node(C, "c", "", { fill: T.shadeBlue, stroke: T.blue, text: T.blue, r: 22 });
+    node(B, "b", "", { fill: isEndog && hasShock ? T.shadeAmber : T.bg, stroke: bypassCol, text: bypassCol, r: 20 });
 
-    ctx.font = `500 15.5px ${FONT}`;
+    ctx.font = `500 14px ${FONT}`;
     ctx.fillStyle = T.muted;
     ctx.textAlign = "right";
-    ctx.fillText(isEndog ? "home hub" : "origin", O[0] - 30, O[1] - (isEndog ? 10 : 0));
+    ctx.fillText(isEndog ? "home hub" : "origin", O[0] - 26, O[1] - (isEndog ? 9 : 0));
     if (isEndog) {
-      ctx.font = `italic 500 15.5px ${FONT}`;
-      ctx.fillText("(K, ρ)", O[0] - 30, O[1] + 13);
+      ctx.font = `italic 500 14px ${FONT}`;
+      ctx.fillText("(K, ρ)", O[0] - 26, O[1] + 11);
     }
-    ctx.font = `500 16px ${FONT}`;
+    ctx.font = `500 14.5px ${FONT}`;
     ctx.textAlign = "left";
-    ctx.fillText("dest.", D[0] + 30, D[1]);
+    ctx.fillText("dest.", D[0] + 26, D[1]);
 
+    // Corridor labels above c and below b
     ctx.textAlign = "center";
-    ctx.fillStyle = T.teal;
-    ctx.font = `500 15.5px ${FONT}`;
-    if (isEndog && stage >= 3) {
-      ctx.fillText("diverted cargo (bypasses: q↑)", B1[0], B1[1] - 32);
-    } else if (!isEndog && hasShock) {
-      ctx.fillText("diverted cargo (q̄ unchanged)", B1[0], B1[1] - 32);
-    } else {
-      ctx.fillText("bypass", B1[0], B1[1] - 32);
-    }
-    if (!isEndog || stage < 3) ctx.fillText("bypass", B2[0], B2[1] + 32);
-
     if (hasShock) {
-      const shockTxtCol = isEndog ? T.red : T.blue;
-      ctx.fillStyle = shockTxtCol;
-      ctx.font = `600 15.5px ${FONT}`;
-      ctx.textAlign = "right";
-      ctx.fillText("longer trip:", C[0] + 6, C[1] - 38);
-      drawMathSym(ctx, C[0] + 16, C[1] - 38, "d", { sub: "c", size: 16, color: shockTxtCol, bold: true, align: "center" });
-      ctx.fillStyle = shockTxtCol;
-      ctx.font = `600 15.5px ${FONT}`;
-      ctx.textAlign = "left";
-      ctx.fillText("↑", C[0] + 29, C[1] - 38);
+      const sCol = isEndog ? T.red : T.blue;
+      ctx.fillStyle = sCol;
+      ctx.font = `600 14px ${FONT}`;
+      ctx.fillText(isEndog ? "chokepoint c (d↑, q↑)" : "chokepoint c (d↑, q̄ flat)", C[0] + 34, C[1] - 32);
     } else {
       ctx.fillStyle = T.blue;
-      ctx.font = `600 15px ${FONT}`;
-      ctx.textAlign = "right";
-      ctx.fillText("preferred (high", C[0] + 28, C[1] - 38);
-      drawMathSym(ctx, C[0] + 33, C[1] - 38, "π", { sub: "c", size: 15.5, color: T.blue, bold: true });
-      ctx.textAlign = "left";
-      ctx.fillText(")", C[0] + 51, C[1] - 38);
+      ctx.font = `600 14px ${FONT}`;
+      ctx.fillText("chokepoint c (preferred)", C[0], C[1] - 32);
     }
 
-    const rx = 818, ry = 178, rw = 726;
-    const ax0 = rx + 106, ay0 = ry + 372, axW = 540, ayH = 310;
-
-    ctx.font = `600 ${PANEL_TITLE_SZ}px ${FONT}`;
-    ctx.fillStyle = isEndog ? T.red : T.blue;
-    ctx.textAlign = "center";
-    ctx.fillText(
-      isEndog
-        ? (stage === 1 ? "(b) Baseline clearing with fixed fleet K" : "(b) Supply contracts faster than demand")
-        : (stage === 1 ? "(b) Freight market on chokepoint c" : "(b) Market clearing on chokepoint c"),
-      rx + rw / 2,
-      ry + 24
-    );
-
-    ctx.strokeStyle = T.axis;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(ax0, ay0 - ayH);
-    ctx.lineTo(ax0, ay0);
-    ctx.lineTo(ax0 + axW, ay0);
-    ctx.stroke();
-
-    ctx.font = `600 14.5px ${FONT}`;
-    ctx.fillStyle = T.inkSoft;
-    ctx.textAlign = "right";
-    ctx.fillText("Shipping volume", ax0 + axW / 2 + 48, ay0 + 44);
-    drawMathSym(ctx, ax0 + axW / 2 + 54, ay0 + 44, "S", { sub: "c", size: 15, color: T.inkSoft });
-
-    ctx.save();
-    ctx.translate(ax0 - 58, ay0 - ayH / 2 + 10);
-    ctx.rotate(-Math.PI / 2);
-    ctx.textAlign = "right";
-    ctx.fillText("Freight rate", 36, 0);
-    drawMathSym(ctx, 43, 0, "q", { sub: "c", size: 15, color: T.inkSoft });
-    ctx.restore();
-
-    const dShift = 92 * shock * progress;
-    const d0Top = [ax0 + 338, ay0 - 255], d0Bot = [ax0 + 408, ay0 - 18];
-    const d1Top = [d0Top[0] - dShift, d0Top[1]], d1Bot = [d0Bot[0] - dShift, d0Bot[1]];
-    const q0Y = ay0 - 94;
-    const s0X = ax0 + 385;
-
-    if (!isEndog) {
-      if (stage === 1) {
-        ctx.fillStyle = T.faint;
-        ctx.font = `500 15px ${FONT}`;
-        ctx.textAlign = "center";
-        ctx.fillText("Press → to add flat freight supply & cargo demand", ax0 + axW / 2, ay0 - ayH / 2);
-        ctx.restore();
-        return;
-      }
-
-      ctx.strokeStyle = T.red;
-      ctx.lineWidth = 3.0;
-      ctx.beginPath();
-      ctx.moveTo(ax0, q0Y);
-      ctx.lineTo(ax0 + 476, q0Y);
-      ctx.stroke();
-      ctx.fillStyle = T.red;
-      ctx.textAlign = "left";
-      ctx.font = `500 15px ${FONT}`;
-      ctx.fillText("Exogenous supply (fixed freight)", ax0 + 16, q0Y - 14);
-
-      ctx.strokeStyle = T.faint;
-      ctx.lineWidth = 1.1;
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath();
-      ctx.moveTo(s0X, q0Y); ctx.lineTo(s0X, ay0);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.strokeStyle = T.blue;
-      ctx.lineWidth = 2.8;
-      ctx.beginPath(); ctx.moveTo(...d0Top); ctx.lineTo(...d0Bot); ctx.stroke();
-
-      ctx.fillStyle = T.ink;
-      ctx.beginPath(); ctx.arc(s0X, q0Y, 5.5, 0, Math.PI * 2); ctx.fill();
-      drawMathSym(ctx, s0X + 18, q0Y + 18, "E", { sub: "0", size: 15, color: T.ink, align: "left", bold: true });
-
-      drawMathSym(ctx, ax0 - 10, q0Y, "q̄", { sub: "c", size: 16, color: T.ink, align: "right" });
-      drawMathSym(ctx, s0X, ay0 + 20, "S", { sub: "c", sup: "0", size: 15.5, color: T.ink, align: "center" });
-      drawMathSym(ctx, d0Top[0], d0Top[1] - 14, "S", { sub: "c", sup: "D,0", size: 15, color: T.blue, align: "center" });
-
-      ctx.textAlign = "left";
-      ctx.fillStyle = T.inkSoft;
-      ctx.font = `500 15.5px ${FONT}`;
-      ctx.fillText("Steep demand", ax0 + 18, ay0 - 246);
-      ctx.font = `italic 500 15px ${FONT}`;
-      ctx.fillText("(ε_D = θξ ≪ 1)".replace("_D", "ᴅ"), ax0 + 18, ay0 - 225);
-
-      if (stage >= 3) {
-        const s1X = s0X - dShift;
-        ctx.strokeStyle = T.faint;
-        ctx.lineWidth = 1.1;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.moveTo(s1X, q0Y); ctx.lineTo(s1X, ay0);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.strokeStyle = T.blue;
-        ctx.lineWidth = 2.8;
-        ctx.setLineDash([7, 5]);
-        ctx.beginPath(); ctx.moveTo(...d1Top); ctx.lineTo(...d1Bot); ctx.stroke();
-        ctx.setLineDash([]);
-
-        if (dShift > 18) {
-          arrow([s0X - 18, ay0 - 185], [s1X - 18, ay0 - 185], T.blue, 2.0);
-          const mx = (s0X + s1X) / 2 - 42;
-          ctx.save();
-          ctx.fillStyle = T.bg;
-          ctx.globalAlpha = 0.88;
-          ctx.fillRect(mx - 6, ay0 - 216, 62, 22);
-          ctx.restore();
-          drawMathSym(ctx, mx, ay0 - 204, "Δ", { sub: "D", size: 15, color: T.blue, italic: false, bold: true });
-          ctx.fillStyle = T.blue;
-          ctx.font = `600 14.5px ${FONT}`;
-          ctx.textAlign = "left";
-          ctx.fillText("< 0", mx + 24, ay0 - 204);
-        }
-
-        ctx.fillStyle = T.blue;
-        ctx.beginPath(); ctx.arc(s1X, q0Y, 5.8, 0, Math.PI * 2); ctx.fill();
-        drawMathSym(ctx, s1X - 18, q0Y + 18, "E", { sub: "1", sup: "PE", size: 14.5, color: T.blue, align: "right", bold: true });
-        drawMathSym(ctx, s1X, ay0 + 20, "S", { sub: "c", sup: "PE", size: 15.5, color: T.blue, align: "center" });
-        drawMathSym(ctx, d1Top[0], d1Top[1] - 14, "S", { sub: "c", sup: "D,1", size: 15, color: T.blue, align: "center" });
-      }
+    ctx.fillStyle = bypassCol;
+    ctx.font = `600 14px ${FONT}`;
+    if (isEndog && hasShock) {
+      ctx.fillText("bypass b (diverted + ρ↑)", B[0], B[1] + 32);
+    } else if (!isEndog && hasShock) {
+      ctx.fillText("bypass b (diverted, q̄ flat)", B[0], B[1] + 32);
     } else {
-      const sShift = 215 * shock * progress;
-      const qJump = 104 * shock * progress;
-      const q1Y = q0Y - qJump;
-      const s1X = s0X - dShift - 30 * shock * progress;
-      const s1BaseX = Math.max(ax0 + 54, s0X - sShift);
+      ctx.fillText("longer bypass b", B[0], B[1] + 32);
+    }
 
-      if (stage >= 2) {
-        ctx.save();
-        ctx.fillStyle = T.shadeRed;
-        ctx.beginPath();
-        ctx.moveTo(s1BaseX, q0Y);
-        ctx.quadraticCurveTo((s1BaseX + s1X) / 2, (q0Y + q1Y) / 2 + 10, s1X, q1Y);
-        ctx.lineTo(s1X + 26, q0Y);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
+    // -------------------------------------------------------------------------
+    // REUSABLE ANALYTIC S&D PANEL RENDERER (EXACT INTERSECTIONS FOR c AND b!)
+    // -------------------------------------------------------------------------
+    function drawMarketPanel({ px, py, pw, title, subtitle, titleCol, subCol, linkSub, s0, q0, mD, mS, dDemand, dSupply, shockColor }) {
+      const ax0 = px + 68, ay0 = py + 374, axW = pw - 96, ayH = 290;
+      const sx = (s) => ax0 + s * axW;
+      const qy = (q) => ay0 - q * ayH;
+
+      // Panel title + uncluttered mechanism subtitle above the axes
+      ctx.font = `600 18.5px ${FONT}`;
+      ctx.fillStyle = titleCol;
+      ctx.textAlign = "center";
+      ctx.fillText(title, px + pw / 2, py + 22);
+      if (subtitle) {
+        ctx.font = `500 13.5px ${FONT}`;
+        ctx.fillStyle = subCol || T.muted;
+        ctx.fillText(subtitle, px + pw / 2, py + 45);
       }
 
-      ctx.strokeStyle = T.red;
-      ctx.lineWidth = 3.0;
+      // Axes
+      ctx.strokeStyle = T.axis;
+      ctx.lineWidth = 1.45;
       ctx.beginPath();
-      ctx.moveTo(ax0 + 135, ay0 - 26);
-      ctx.quadraticCurveTo(ax0 + 300, ay0 - 68, ax0 + 474, ay0 - 126);
+      ctx.moveTo(ax0, ay0 - ayH);
+      ctx.lineTo(ax0, ay0);
+      ctx.lineTo(ax0 + axW, ay0);
       ctx.stroke();
 
-      ctx.strokeStyle = T.blue;
-      ctx.lineWidth = 2.8;
-      ctx.beginPath(); ctx.moveTo(...d0Top); ctx.lineTo(...d0Bot); ctx.stroke();
+      // Axis labels
+      ctx.font = `600 13.5px ${FONT}`;
+      ctx.fillStyle = T.inkSoft;
+      ctx.textAlign = "right";
+      ctx.fillText("Volume", ax0 + axW / 2 + 24, ay0 + 42);
+      drawMathSym(ctx, ax0 + axW / 2 + 30, ay0 + 42, "S", { sub: linkSub, size: 14, color: T.inkSoft });
 
-      ctx.strokeStyle = T.faint;
-      ctx.lineWidth = 1.1;
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath();
-      ctx.moveTo(ax0, q0Y); ctx.lineTo(s0X, q0Y); ctx.lineTo(s0X, ay0);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.save();
+      ctx.translate(ax0 - 48, ay0 - ayH / 2 + 8);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = "right";
+      ctx.fillText("Freight", 26, 0);
+      drawMathSym(ctx, 32, 0, "q", { sub: linkSub, size: 14, color: T.inkSoft });
+      ctx.restore();
 
-      ctx.fillStyle = T.ink;
-      ctx.beginPath(); ctx.arc(s0X, q0Y, 5.5, 0, Math.PI * 2); ctx.fill();
-      drawMathSym(ctx, s0X + 18, q0Y + 20, "E", { sub: "0", size: 15, color: T.ink, align: "left", bold: true });
-
-      drawMathSym(ctx, ax0 - 10, q0Y, "q", { sub: "c", sup: "0", size: 15.5, color: T.ink, align: "right" });
-      drawMathSym(ctx, s0X, ay0 + 20, "S", { sub: "c", sup: "0", size: 15.5, color: T.ink, align: "center" });
-      drawMathSym(ctx, d0Top[0], d0Top[1] - 14, "S", { sub: "c", sup: "D,0", size: 15, color: T.blue, align: "center" });
-      drawMathSym(ctx, ax0 + 478, ay0 - 134, "S", { sub: "c", sup: "S,0", size: 15, color: T.red, align: "right" });
-
-      if (stage === 1) {
-        ctx.textAlign = "left";
-        ctx.fillStyle = T.red;
-        ctx.font = `500 15px ${FONT}`;
-        ctx.fillText("Upward-sloping supply", ax0 + 16, ay0 - 238);
-        ctx.fillText("(fixed fleet K)", ax0 + 16, ay0 - 218);
-      }
-
-      if (stage >= 2) {
-        ctx.strokeStyle = T.red;
-        ctx.lineWidth = 3.0;
-        ctx.setLineDash([7, 5]);
-        ctx.beginPath();
-        ctx.moveTo(Math.max(ax0 + 14, ax0 + 135 - sShift * 0.55), ay0 - 60);
-        ctx.quadraticCurveTo(s1X - 42, q1Y + 46, Math.min(ax0 + 448, s1X + 95), Math.max(ay0 - 260, q1Y - 62));
-        ctx.stroke();
-        drawMathSym(ctx, Math.max(ax0 + 36, s1X - 118), q1Y + 54, "S", { sub: "c", sup: "S,1", size: 15, color: T.red, align: "center" });
-
-        ctx.strokeStyle = T.blue;
-        ctx.lineWidth = 2.8;
-        ctx.beginPath(); ctx.moveTo(...d1Top); ctx.lineTo(...d1Bot); ctx.stroke();
-        ctx.setLineDash([]);
-
-        if (sShift > 30) {
-          arrow([s0X - 10, q0Y], [s1BaseX, q0Y], T.red, 2.2);
-          const lxWedge = (s0X + s1BaseX) / 2 - 4;
-          const lyWedge = q0Y - 16;
-          // Crisp background pill so Δ_S < Δ_D < 0 never clashes with dashed S_c^{D,1}
-          ctx.save();
-          ctx.fillStyle = T.bg;
-          ctx.globalAlpha = 0.88;
-          ctx.fillRect(lxWedge - 52, lyWedge - 12, 104, 22);
-          ctx.restore();
-          let cxW = lxWedge - 46;
-          cxW += drawMathSym(ctx, cxW, lyWedge, "Δ", { sub: "S", size: 15, color: T.red, italic: false, bold: true }) + 4;
-          ctx.font = `700 14.5px ${FONT}`;
-          ctx.fillStyle = T.red;
-          ctx.textAlign = "left";
-          ctx.textBaseline = "middle";
-          ctx.fillText("<", cxW, lyWedge);
-          cxW += 13;
-          cxW += drawMathSym(ctx, cxW, lyWedge, "Δ", { sub: "D", size: 15, color: T.red, italic: false, bold: true }) + 4;
-          ctx.font = `700 14.5px ${FONT}`;
-          ctx.fillStyle = T.red;
-          ctx.fillText("< 0", cxW, lyWedge);
+      // Helper: clip a line q = a + slope * s to [0.04..0.96] x [0.05..0.88]
+      function drawClippedLine(a, slope, color, width, dash = []) {
+        const pts = [];
+        [0.04, 0.96].forEach((x) => {
+          const y = a + slope * x;
+          if (y >= 0.05 && y <= 0.88) pts.push([x, y]);
+        });
+        if (Math.abs(slope) > 1e-6) {
+          [0.05, 0.88].forEach((y) => {
+            const x = (y - a) / slope;
+            if (x > 0.04 && x < 0.96) pts.push([x, y]);
+          });
         }
-        drawMathSym(ctx, d1Top[0], d1Top[1] - 14, "S", { sub: "c", sup: "D,1", size: 15, color: T.blue, align: "center" });
+        if (pts.length < 2) return null;
+        pts.sort((u, v) => u[0] - v[0]);
+        const pA = pts[0], pB = pts[pts.length - 1];
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        ctx.moveTo(sx(pA[0]), qy(pA[1]));
+        ctx.lineTo(sx(pB[0]), qy(pB[1]));
+        ctx.stroke();
+        ctx.restore();
+        return { pA, pB };
       }
 
-      if (stage >= 3) {
+      // Baseline demand line: q = (q0 + mD * s0) - mD * s
+      const aD0 = q0 + mD * s0;
+      const d0Seg = drawClippedLine(aD0, -mD, T.blue, 2.6);
+
+      if (!isEndog) {
+        // Exogenous flat supply at q0
         ctx.strokeStyle = T.red;
-        ctx.globalAlpha = 0.55;
-        ctx.lineWidth = 1.1;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(sx(0), qy(q0));
+        ctx.lineTo(sx(0.95), qy(q0));
+        ctx.stroke();
+
+        // Baseline guide + E0 dot
+        ctx.strokeStyle = T.faint;
+        ctx.lineWidth = 1.05;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
-        ctx.moveTo(ax0, q1Y); ctx.lineTo(s1X, q1Y); ctx.lineTo(s1X, ay0);
+        ctx.moveTo(sx(s0), qy(q0));
+        ctx.lineTo(sx(s0), ay0);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.globalAlpha = 1;
 
-        ctx.fillStyle = T.red;
-        ctx.beginPath(); ctx.arc(s1X, q1Y, 6.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = T.ink;
+        ctx.beginPath();
+        ctx.arc(sx(s0), qy(q0), 5.0, 0, Math.PI * 2);
+        ctx.fill();
 
-        drawMathSym(ctx, ax0 - 10, q1Y, "q", { sub: "c", sup: "1", size: 15.5, color: T.red, align: "right", bold: true });
-        drawMathSym(ctx, s1X, ay0 + 20, "S", { sub: "c", sup: "1", size: 15.5, color: T.red, align: "center", bold: true });
+        drawMathSym(ctx, ax0 - 8, qy(q0), "q̄", { sub: linkSub, size: 14.5, color: T.ink, align: "right" });
+        drawMathSym(ctx, sx(0.95), qy(q0) - 13, "S", { sub: linkSub, sup: "S", size: 13.5, color: T.red, align: "right" });
+        if (d0Seg) {
+          drawMathSym(ctx, sx(d0Seg.pA[0]), qy(d0Seg.pA[1]) - 13, "S", { sub: linkSub, sup: "D,0", size: 13.5, color: T.blue, align: "center" });
+        }
 
-        api.drawScreenLabel("E₁ (q↑)", [s1X, q1Y], {
-          dx: -14, dy: -14, align: "right", size: 13.5, weight: "700", color: T.red,
-        });
+        if (!hasShock) {
+          drawMathSym(ctx, sx(s0), ay0 + 18, "S", { sub: linkSub, sup: "0", size: 14, color: T.ink, align: "center" });
+        } else {
+          // Demand shifts by dDemand (<0 on c, >0 on b)
+          const s1 = s0 + dDemand;
+          const aD1 = q0 + mD * s1;
+          const d1Seg = drawClippedLine(aD1, -mD, T.blue, 2.6, [6, 4]);
 
-        ctx.font = `500 14.5px ${FONT}`;
-        ctx.fillStyle = T.red;
-        ctx.textAlign = "left";
-        const exLblY = Math.min(q1Y + 4, ay0 - 182);
-        ctx.fillText("Excess demand", ax0 + 412, exLblY);
-        ctx.fillText("bids up freight", ax0 + 412, exLblY + 19);
+          ctx.strokeStyle = T.faint;
+          ctx.lineWidth = 1.05;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(sx(s1), qy(q0));
+          ctx.lineTo(sx(s1), ay0);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Shift arrow
+          const arrQ = 0.62;
+          const xStart = (aD0 - arrQ) / mD;
+          const xEnd = (aD1 - arrQ) / mD;
+          shiftArrow(sx(xStart), qy(arrQ), sx(xEnd), qy(arrQ), T.blue);
+
+          ctx.fillStyle = T.blue;
+          ctx.beginPath();
+          ctx.arc(sx(s1), qy(q0), 5.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Non-colliding x-axis labels
+          let x0Lbl = sx(s0), x1Lbl = sx(s1);
+          if (Math.abs(x1Lbl - x0Lbl) < 28) {
+            const dir = x1Lbl >= x0Lbl ? 1 : -1;
+            const mid = (x0Lbl + x1Lbl) / 2;
+            x0Lbl = mid - dir * 15;
+            x1Lbl = mid + dir * 15;
+          }
+          drawMathSym(ctx, x0Lbl, ay0 + 18, "S", { sub: linkSub, sup: "0", size: 14, color: T.ink, align: "center" });
+          drawMathSym(ctx, x1Lbl, ay0 + 18, "S", { sub: linkSub, sup: "PE", size: 14, color: T.blue, align: "center" });
+          if (d1Seg) {
+            drawMathSym(ctx, sx(d1Seg.pA[0]), qy(d1Seg.pA[1]) - 13, "S", { sub: linkSub, sup: "D,1", size: 13.5, color: T.blue, align: "center" });
+          }
+        }
+      } else {
+        // Endogenous upward-sloping supply: q = (q0 - mS * s0) + mS * s
+        const aS0 = q0 - mS * s0;
+        const s0Seg = drawClippedLine(aS0, mS, T.red, 2.7);
+
+        // Baseline guides + E0 dot
+        ctx.strokeStyle = T.faint;
+        ctx.lineWidth = 1.05;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(ax0, qy(q0));
+        ctx.lineTo(sx(s0), qy(q0));
+        ctx.lineTo(sx(s0), ay0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = T.ink;
+        ctx.beginPath();
+        ctx.arc(sx(s0), qy(q0), 5.0, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawMathSym(ctx, ax0 - 8, qy(q0), "q", { sub: linkSub, sup: "0", size: 14, color: T.ink, align: "right" });
+        if (d0Seg) {
+          drawMathSym(ctx, sx(d0Seg.pA[0]), qy(d0Seg.pA[1]) - 13, "S", { sub: linkSub, sup: "D,0", size: 13.5, color: T.blue, align: "center" });
+        }
+        if (s0Seg) {
+          drawMathSym(ctx, sx(s0Seg.pB[0]) - 2, qy(s0Seg.pB[1]) - 12, "S", { sub: linkSub, sup: "S,0", size: 13.5, color: T.red, align: "right" });
+        }
+
+        if (!hasShock) {
+          drawMathSym(ctx, sx(s0), ay0 + 18, "S", { sub: linkSub, sup: "0", size: 14, color: T.ink, align: "center" });
+        } else {
+          // Exact analytic post-shock intersection
+          const aD1 = q0 + mD * (s0 + dDemand);
+          const aS1 = q0 - mS * (s0 + dSupply);
+          const s1 = (aD1 - aS1) / (mD + mS);
+          const q1 = aS1 + mS * s1;
+
+          // Subtle excess-demand wedge at q0
+          const sDAtQ0 = s0 + dDemand;
+          const sSAtQ0 = s0 + dSupply;
+          ctx.save();
+          ctx.fillStyle = shockColor === T.amber ? T.shadeAmber : T.shadeRed;
+          ctx.beginPath();
+          ctx.moveTo(sx(sSAtQ0), qy(q0));
+          ctx.lineTo(sx(s1), qy(q1));
+          ctx.lineTo(sx(sDAtQ0), qy(q0));
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          // Shifted demand & supply lines
+          const d1Seg = drawClippedLine(aD1, -mD, T.blue, 2.5, [6, 4]);
+          const s1Seg = drawClippedLine(aS1, mS, shockColor, 2.7, [6, 4]);
+
+          // Horizontal shift arrows
+          const arrQD = 0.72;
+          shiftArrow(sx((aD0 - arrQD) / mD), qy(arrQD), sx((aD1 - arrQD) / mD), qy(arrQD), T.blue);
+          const arrQS = Math.min(0.45, q0 + 0.12);
+          shiftArrow(sx((arrQS - aS0) / mS), qy(arrQS), sx((arrQS - aS1) / mS), qy(arrQS), shockColor);
+
+          // Guides to new equilibrium (s1, q1)
+          ctx.save();
+          ctx.strokeStyle = shockColor;
+          ctx.globalAlpha = 0.55;
+          ctx.lineWidth = 1.05;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(ax0, qy(q1));
+          ctx.lineTo(sx(s1), qy(q1));
+          ctx.lineTo(sx(s1), ay0);
+          ctx.stroke();
+          ctx.restore();
+
+          // Vertical price jump arrow on y-axis
+          if (q1 - q0 > 0.06) {
+            shiftArrow(ax0 + 10, qy(q0) - 2, ax0 + 10, qy(q1) + 4, shockColor);
+          }
+
+          // New equilibrium dot E1
+          ctx.fillStyle = shockColor;
+          ctx.beginPath();
+          ctx.arc(sx(s1), qy(q1), 5.8, 0, Math.PI * 2);
+          ctx.fill();
+
+          drawMathSym(ctx, ax0 - 8, qy(q1), "q", { sub: linkSub, sup: "1", size: 14.5, color: shockColor, align: "right", bold: true });
+
+          // Non-colliding x-axis labels S^0 and S^1
+          let x0Lbl = sx(s0), x1Lbl = sx(s1);
+          if (Math.abs(x1Lbl - x0Lbl) < 28) {
+            const dir = x1Lbl >= x0Lbl ? 1 : -1;
+            const mid = (x0Lbl + x1Lbl) / 2;
+            x0Lbl = mid - dir * 15;
+            x1Lbl = mid + dir * 15;
+          }
+          drawMathSym(ctx, x0Lbl, ay0 + 18, "S", { sub: linkSub, sup: "0", size: 14, color: T.ink, align: "center" });
+          drawMathSym(ctx, x1Lbl, ay0 + 18, "S", { sub: linkSub, sup: "1", size: 14, color: shockColor, align: "center", bold: true });
+
+          if (d1Seg) {
+            drawMathSym(ctx, sx(d1Seg.pA[0]), qy(d1Seg.pA[1]) - 13, "S", { sub: linkSub, sup: "D,1", size: 13.5, color: T.blue, align: "center" });
+          }
+          if (s1Seg) {
+            drawMathSym(ctx, sx(s1Seg.pB[0]) - 2, qy(s1Seg.pB[1]) - 12, "S", { sub: linkSub, sup: "S,1", size: 13.5, color: shockColor, align: "right" });
+          }
+        }
       }
     }
+
+    // -------------------------------------------------------------------------
+    // PANEL (b): CHOKEPOINT c  &  PANEL (c): BYPASS b
+    // -------------------------------------------------------------------------
+    drawMarketPanel({
+      px: 526,
+      py: 178,
+      pw: 492,
+      title: isEndog && hasShock ? "(b) Chokepoint c: supply squeeze" : "(b) Chokepoint c freight market",
+      subtitle: !isEndog
+        ? (hasShock ? "Detour shifts demand left; freight stays flat" : "Flat exogenous supply (dq = 0)")
+        : (hasShock ? "Supply contracts faster than demand ⇒ q↑" : "Upward-sloping supply (shared fixed fleet K)"),
+      titleCol: isEndog ? T.red : T.blue,
+      subCol: isEndog ? T.red : (hasShock ? T.blue : T.muted),
+      linkSub: "c",
+      s0: 0.70,
+      q0: 0.28,
+      mD: 3.1,
+      mS: 1.35,
+      dDemand: -0.14 * shock * p,
+      dSupply: -0.38 * shock * p,
+      shockColor: T.red,
+    });
+
+    drawMarketPanel({
+      px: 1052,
+      py: 178,
+      pw: 492,
+      title: isEndog && hasShock ? "(c) Bypass b: diversion + shared rent" : "(c) Bypass b freight market",
+      subtitle: !isEndog
+        ? (hasShock ? "Diverted cargo shifts demand right; freight flat" : "Flat exogenous supply (dq = 0)")
+        : (hasShock ? "Diversion + higher rent ρ↑ squeeze bypass ⇒ q↑" : "Upward-sloping supply (shared fixed fleet K)"),
+      titleCol: isEndog && hasShock ? T.amber : T.teal,
+      subCol: isEndog && hasShock ? T.amber : (hasShock ? T.blue : (isEndog ? T.red : T.muted)),
+      linkSub: "b",
+      s0: 0.48,
+      q0: 0.28,
+      mD: 2.7,
+      mS: 1.15,
+      dDemand: +0.20 * shock * p,
+      dSupply: -0.12 * shock * p,
+      shockColor: T.amber,
+    });
 
     ctx.restore();
   }

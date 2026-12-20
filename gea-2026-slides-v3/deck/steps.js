@@ -2522,12 +2522,12 @@
       state: { mode: "simple_exog", stage: 2, shockSize: 1.0 },
       copy: `
         <ul class="bq-list tight" style="margin:0">
-          <li>Origin <span data-math="O"></span> ships to destination <span data-math="D"></span> via preferred chokepoint <span data-math="c"></span> or longer bypasses <span data-math="b_1,b_2"></span>; start with flat exogenous freight <span data-math="\\bar q_c"></span>.</li>
+          <li>Origin <span data-math="O"></span> ships to destination <span data-math="D"></span> via preferred chokepoint <span data-math="c"></span> or longer bypass <span data-math="b"></span>; start with flat exogenous freight <span data-math="\\bar q_c,\\bar q_b"></span>.</li>
         </ul>
         <div class="canvas-bottom-eq">
-          <div class="bq-eq compact" data-display="true" data-math="\\tau_{OD}=\\Bigl(\\sum_{m\\in\\{c,b_1,b_2\\}}\\kappa_m^{-\\theta}\\Bigr)^{-1/\\theta} \\quad \\cdim{\\Longrightarrow\\quad \\mathrm{d}\\log\\tau_{OD} = \\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c}"></div>
+          <div class="bq-eq compact" data-display="true" data-math="\\tau_{OD}=\\bigl(\\kappa_c^{-\\theta}+\\kappa_b^{-\\theta}\\bigr)^{-1/\\theta} \\quad \\cdim{\\Longrightarrow\\quad \\mathrm{d}\\log\\tau_{OD} = \\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c}"></div>
           <ul class="bq-list tight" style="margin:0">
-            <li class="bq-dim" style="margin:0"><strong>Exogenous freight (<span data-math="\\mathrm{d}q_m=0"></span>):</strong> trade cost rises only by <span data-math="\\pi_c"></span> times the physical detour; bypasses stay untouched.</li>
+            <li class="bq-dim" style="margin:0"><strong>Exogenous freight (<span data-math="\\mathrm{d}q_c=\\mathrm{d}q_b=0"></span>):</strong> cargo diverts to <span data-math="b"></span> at flat freight; trade cost rises only by <span data-math="\\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c"></span>.</li>
           </ul>
         </div>
       `,
@@ -2546,12 +2546,12 @@
       state: { mode: "simple_exog", stage: 3, shockSize: 1.0 },
       copy: `
         <ul class="bq-list tight" style="margin:0">
-          <li>Origin <span data-math="O"></span> ships to destination <span data-math="D"></span> via preferred chokepoint <span data-math="c"></span> or longer bypasses <span data-math="b_1,b_2"></span>; start with flat exogenous freight <span data-math="\\bar q_c"></span>.</li>
+          <li>Origin <span data-math="O"></span> ships to destination <span data-math="D"></span> via preferred chokepoint <span data-math="c"></span> or longer bypass <span data-math="b"></span>; start with flat exogenous freight <span data-math="\\bar q_c,\\bar q_b"></span>.</li>
         </ul>
         <div class="canvas-bottom-eq">
-          <div class="bq-eq compact" data-display="true" data-math="\\tau_{OD}=\\Bigl(\\sum_{m\\in\\{c,b_1,b_2\\}}\\kappa_m^{-\\theta}\\Bigr)^{-1/\\theta} \\quad\\Longrightarrow\\quad \\mathrm{d}\\log\\tau_{OD} = \\underbrace{\\textcolor{#3333b3}{\\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c}}_{\\text{direct detour only }(\\mathrm{d}q_m=0)}"></div>
+          <div class="bq-eq compact" data-display="true" data-math="\\tau_{OD}=\\bigl(\\kappa_c^{-\\theta}+\\kappa_b^{-\\theta}\\bigr)^{-1/\\theta} \\quad\\Longrightarrow\\quad \\mathrm{d}\\log\\tau_{OD} = \\underbrace{\\textcolor{#3333b3}{\\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c}}_{\\text{direct detour only }(\\mathrm{d}q_c=\\mathrm{d}q_b=0)}"></div>
           <ul class="bq-list tight" style="margin:0">
-            <li style="margin:0"><strong>Exogenous freight (<span data-math="\\mathrm{d}q_m=0"></span>):</strong> trade cost rises only by <span data-math="\\pi_c"></span> times the physical detour; bypasses stay untouched.</li>
+            <li style="margin:0"><strong>Exogenous freight (<span data-math="\\mathrm{d}q_c=\\mathrm{d}q_b=0"></span>):</strong> cargo diverts to <span data-math="b"></span> at flat freight; trade cost rises only by <span data-math="\\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c"></span>.</li>
           </ul>
         </div>
       `,
@@ -2570,12 +2570,12 @@
       state: { mode: "simple_endog", stage: 1 },
       copy: `
         <ul class="bq-list tight" style="margin:0">
-          <li>Now fix carrier fleet <span class="c-red" data-math="K"></span> on a <strong>closed round-trip loop</strong> (including return leg <span class="c-red" data-math="R"></span>) &mdash; shipping supply slopes upward.</li>
+          <li>Now fix carrier fleet <span class="c-red" data-math="K"></span> on a <strong>closed round-trip loop</strong> (return leg <span class="c-red" data-math="R"></span>) &mdash; shipping supply slopes upward on both <span data-math="c"></span> and <span data-math="b"></span>.</li>
         </ul>
         <div class="canvas-bottom-eq">
-          <div class="bq-eq compact" data-display="true" data-math="\\cdim{\\mathrm{d}\\log q_c = \\frac{\\Delta_D - \\Delta_S}{\\varepsilon_D + \\varepsilon_S} > 0 \\quad\\Longrightarrow\\quad \\mathrm{d}\\log\\tau_{OD} = \\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c + \\sum_{m}\\pi_m\\,\\xi_m\\,\\mathrm{d}\\log q_m}"></div>
+          <div class="bq-eq compact" data-display="true" data-math="\\cdim{\\mathrm{d}\\log\\tau_{OD} = \\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c + \\pi_c\\,\\xi_c\\,\\mathrm{d}\\log q_c + \\pi_b\\,\\xi_b\\,\\mathrm{d}\\log q_b}"></div>
           <ul class="bq-list tight" style="margin:0">
-            <li class="bq-dim" style="margin:0"><strong>Complementarity &amp; multiplier:</strong> tying up shared ships amplifies <span data-math="q_c"></span> and spills onto bypasses and return leg <span data-math="R"></span> (<span data-math="q_R\\uparrow"></span>).</li>
+            <li class="bq-dim" style="margin:0"><strong>Both rates jump:</strong> fleet scarcity lifts <span class="c-red" data-math="q_c"></span>, spills onto bypass <span class="c-amber" data-math="q_b"></span> (diversion + rent <span data-math="\\rho\\uparrow"></span>), and lifts return leg <span class="c-red" data-math="q_R"></span>.</li>
           </ul>
         </div>
       `,
@@ -2586,14 +2586,14 @@
       layout: "canvas-top",
       canvas: true,
       title: "Intuition: exogenous vs. endogenous ocean freight",
-      label: "4. Freight jump & ripples (dq > 0)",
+      label: "4. Freight jump on c & b (dq > 0)",
       start: 625,
       end: 645,
       state: { mode: "simple_endog", stage: 3 },
       renderCopy: (st) => `
         <div class="view-bar interactive-allow" style="margin-bottom:0">
           <ul class="bq-list tight" style="margin:0">
-            <li style="margin:0">Chokepoint <span data-math="c"></span> concentrates <span class="c-blue">demand</span> &amp; <span class="c-red">fixed fleet <span data-math="K"></span></span> on a loop &mdash; detours tie up ships.</li>
+            <li style="margin:0">Detour on <span data-math="c"></span> ties up fixed fleet <span class="c-red" data-math="K"></span> &mdash; squeezing supply on <strong>both</strong> chokepoint <span data-math="c"></span> and bypass <span data-math="b"></span>.</li>
           </ul>
           <div class="ctrl-card" style="padding:5px 12px;white-space:nowrap;flex-shrink:0">
             <span class="ctrl-label">Detour shock:</span>
@@ -2602,9 +2602,9 @@
           </div>
         </div>
         <div class="canvas-bottom-eq">
-          <div class="bq-eq compact" data-display="true" data-math="\\mathrm{d}\\log q_c = \\frac{\\Delta_D - \\Delta_S}{\\varepsilon_D + \\varepsilon_S} > 0 \\quad\\Longrightarrow\\quad \\mathrm{d}\\log\\tau_{OD} = \\underbrace{\\textcolor{#3333b3}{\\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c}}_{\\text{direct detour}} + \\hired{\\underbrace{\\sum_{m\\in\\{c,b_1,b_2\\}}\\textcolor{#b22c2c}{\\pi_m\\,\\xi_m\\,\\mathrm{d}\\log q_m}}_{\\text{endogenous freight across }c,b_1,b_2}}"></div>
+          <div class="bq-eq compact" data-display="true" data-math="\\mathrm{d}\\log\\tau_{OD} \\;=\\; \\underbrace{\\textcolor{#3333b3}{\\pi_c\\,\\mathrm{d}\\log\\bar\\kappa_c}}_{\\text{direct detour}} \\;+\\; \\hired{\\underbrace{\\textcolor{#b22c2c}{\\pi_c\\,\\xi_c\\,\\mathrm{d}\\log q_c}}_{\\text{chokepoint freight}}} \\;+\\; \\hiamber{\\underbrace{\\textcolor{#b45309}{\\pi_b\\,\\xi_b\\,\\mathrm{d}\\log q_b}}_{\\text{bypass spillover}}}"></div>
           <ul class="bq-list tight" style="margin:0">
-            <li style="margin:0"><strong>Complementarity &amp; multiplier:</strong> tying up shared ships amplifies <span data-math="q_c"></span> and spills onto bypasses and return leg <span data-math="R"></span> (<span data-math="q_R\\uparrow"></span>).</li>
+            <li style="margin:0"><strong>Both rates jump:</strong> fleet scarcity lifts <span class="c-red" data-math="q_c"></span>, spills onto bypass <span class="c-amber" data-math="q_b"></span> (diversion + rent <span data-math="\\rho\\uparrow"></span>), and lifts return leg <span class="c-red" data-math="q_R"></span>.</li>
           </ul>
         </div>
       `,
