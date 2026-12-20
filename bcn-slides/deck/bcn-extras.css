@@ -1,48 +1,164 @@
 /* ==========================================================================
    Barcelona V27 Interactive Seminar — Supplemental Dual-Theme BQ Styles
-   Matches gea-2026-slides / Beamer BQ aesthetic cleanly in Light & Dark (T).
+   Aligned to GEA v3 conference-hall typography & SEA_25min Beamer BQ style.
+   All colors derive from bq-theme.css variables for Light & Dark (T) parity.
    ========================================================================== */
 
-/* Minimalist BQ Agenda Divider */
+/* 1. Minimalist BQ Agenda Divider — optically centered, matching GEA v3 */
 .bq-stage[data-layout="agenda"] .slide-copy {
-  top: 146px;
-  left: 56px;
-  right: 56px;
+  top: 102px;
+  left: var(--margin-x);
+  right: var(--margin-x);
   bottom: 58px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .agenda-list {
   list-style: none;
-  margin: 18px 0 0;
+  margin: 0;
   padding: 0;
 }
 
 .agenda-item {
-  font-size: 34px;
+  font-size: 40px;
   line-height: 1.28;
   font-weight: 400;
-  color: var(--bq-blue);
-  opacity: 0.24;
-  margin-bottom: 34px;
+  color: var(--bq-agenda-muted);
+  margin-bottom: 42px;
+  transition: color 240ms var(--ease);
+}
+
+.agenda-item:last-child {
+  margin-bottom: 0;
 }
 
 .agenda-item.is-active {
-  opacity: 1;
+  color: var(--bq-blue);
 }
 
 .agenda-sub {
+  margin-top: 12px;
+  padding-left: 36px;
+  font-size: 26px;
+  color: var(--bq-agenda-sub);
+}
+
+/* 2. Signature SEA_25min Cumulative Theory Roadmap Bar (\TheoryLine)
+      Fixed geometry across all 4 derivation visits — zero vertical jump! */
+.bq-stage[data-layout="prose"] .slide-copy.is-top,
+.bq-stage[data-layout="prose"] .slide-copy:has(.bcn-theory-line) {
+  justify-content: flex-start;
+  padding-top: 6px;
+  padding-bottom: 12px;
+}
+
+.bcn-theory-line {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  width: 100%;
+  padding: 4px 0 18px;
+  margin: 0 0 24px;
+  border-bottom: 1px solid var(--bq-hairline);
+}
+
+.bcn-theory-arrows {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 44px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.bcn-tl-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  color: var(--bq-muted);
+  opacity: 0.46;
+  transition: color 220ms var(--ease), opacity 220ms var(--ease);
+}
+
+.bcn-tl-node.is-active {
+  color: var(--bq-blue);
+  opacity: 1;
+}
+
+.bcn-tl-circle {
+  position: relative;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  background: var(--bq-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1;
+  margin-bottom: 10px;
+}
+
+.bcn-tl-head {
+  font-size: 25px;
+  font-weight: 500;
+  line-height: 1.2;
+  margin-bottom: 5px;
+}
+
+.bcn-tl-method {
+  font-size: 19px;
+  line-height: 1.28;
+  max-width: 320px;
+}
+
+.bcn-tl-eq {
   margin-top: 10px;
-  padding-left: 30px;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 22px;
+  color: var(--bq-ink);
+  transition: opacity 220ms var(--ease);
+}
+
+.bcn-tl-eq.is-hidden {
+  opacity: 0;
+}
+
+/* Quiet citation / note line matching SEA_25min \BQNote & \BQCitation */
+.bcn-note-line {
+  margin: 10px 0 0;
+  font-size: 22px;
+  line-height: 1.38;
   color: var(--bq-ink-soft);
 }
 
-/* Canvas-top interactive simulator layout */
+.bcn-cite-line {
+  margin-top: auto;
+  padding-top: 10px;
+  font-size: 18px;
+  line-height: 1.35;
+  color: var(--bq-muted);
+}
+
+/* 3. Canvas-Top Interactive Simulator Layout
+      Controls sit cleanly at top: 82px; Canvas fills y: 146..646;
+      Equations + takeaway sit cleanly anchored at bottom. */
 .bq-stage[data-layout="canvas-top"] .slide-copy {
-  top: 76px;
+  top: 82px;
   left: 56px;
   right: 56px;
-  bottom: 44px;
+  bottom: 46px;
   pointer-events: none;
 }
 
@@ -57,8 +173,23 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 2px;
+  bottom: 4px;
   transition: opacity 240ms var(--ease);
+}
+
+.canvas-bottom-eq .bq-eq.compact {
+  margin: 2px 0 10px;
+  font-size: 26.5px;
+}
+
+.canvas-bottom-eq .bq-list.tight > li {
+  font-size: 24.5px;
+  line-height: 1.34;
+  margin-bottom: 4px;
+}
+
+.canvas-bottom-eq .bq-list.tight > li:last-child {
+  margin-bottom: 0;
 }
 
 .canvas-bottom-eq.is-hidden {
@@ -66,11 +197,11 @@
   pointer-events: none;
 }
 
-/* Exhibit top-right flat view bar & subtle kicker */
+/* 4. Exhibit Top-Right Flat View Bar & Bottom Takeaway (Unified 56px..1544px rail) */
 .bq-stage[data-layout="exhibit"] .map-heading {
   top: 78px;
   left: 56px;
-  right: 680px;
+  right: 540px;
 }
 
 .bq-stage[data-layout="exhibit"] .map-legend {
@@ -79,7 +210,7 @@
 }
 
 .bq-stage[data-layout="exhibit"] #mapControls {
-  top: 76px;
+  top: 77px;
   right: 56px;
   left: auto;
   bottom: auto;
@@ -99,96 +230,48 @@
   padding-top: 6px;
 }
 
-/* Split layout */
+.bq-stage[data-layout="exhibit"] .exhibit-bottom .bq-list.tight > li {
+  font-size: 24.5px;
+  line-height: 1.34;
+  margin-bottom: 0;
+}
+
+/* 5. Split Layout — unified 56px rails + generous right canvas */
 .bq-stage[data-layout="split"] .slide-copy {
   left: 56px;
   width: 560px;
 }
 
 .bq-stage[data-layout="split"] .map-heading {
-  top: 98px;
+  top: 100px;
   left: 648px;
   right: 56px;
 }
 
 .bq-stage[data-layout="split"] .map-legend {
-  top: 130px;
+  top: 132px;
   right: 56px;
 }
 
 .bq-stage[data-layout="split"] #mapControls {
   left: 648px;
   right: 56px;
-  bottom: 46px;
+  bottom: 52px;
 }
 
-/* Three-column methodological comparison cards (Slide 4) */
-.bcn-trio {
-  display: grid;
-  grid-template-columns: 1fr 1.18fr 1fr;
-  gap: 22px;
-  margin-top: 14px;
-}
-
-.bcn-card {
-  border: 1px solid var(--bq-hairline);
-  border-top: 3px solid var(--bq-muted);
-  border-radius: 4px;
-  padding: 20px 22px;
-  background: var(--bq-surface);
-  transition: opacity 220ms var(--ease);
-}
-
-.bcn-card.is-focus {
-  border-color: var(--bq-blue-border);
-  border-top: 3.5px solid var(--bq-blue);
-  background: var(--bq-focus-cell);
-}
-
-.bcn-card-head {
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--bq-ink);
-  margin: 0 0 10px;
-}
-
-.bcn-card.is-focus .bcn-card-head {
-  color: var(--bq-blue);
-}
-
-.bcn-card p {
-  font-size: 20.5px;
-  line-height: 1.42;
-  margin: 0 0 12px;
-  color: var(--bq-ink-soft);
-}
-
-.bcn-card .bcn-card-limit {
-  font-size: 18.5px;
-  color: var(--bq-muted);
-  margin: 0;
-  padding-top: 10px;
-  border-top: 1px solid var(--bq-hairline);
-}
-
-.bcn-card.is-focus .bcn-card-limit {
-  color: var(--bq-blue);
-  border-top-color: var(--bq-blue-border);
-}
-
-/* Inline slider / control strip on canvas-top simulators */
+/* 6. Inline Slider / Control Strip on Canvas-Top Simulators */
 .bcn-slider-bar {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 18px;
-  padding: 7px 14px;
+  padding: 7px 16px;
   border: 1px solid var(--bq-hairline);
   border-radius: 5px;
   background: var(--bq-surface-elevated);
-  font-size: 16px;
+  font-size: 18px;
   color: var(--bq-ink-soft);
-  margin-top: 4px;
+  margin-top: 0;
   width: fit-content;
 }
 
@@ -200,7 +283,7 @@
 }
 
 .bcn-slider-bar input[type="range"] {
-  width: 136px;
+  width: 140px;
   accent-color: var(--bq-blue);
   cursor: pointer;
 }
@@ -208,8 +291,9 @@
 .bcn-slider-val {
   font-family: var(--font-mono);
   font-weight: 700;
+  font-size: 17px;
   color: var(--bq-blue);
-  min-width: 48px;
+  min-width: 50px;
 }
 
 .bcn-preset-btn {
@@ -218,10 +302,10 @@
   background: var(--bq-bg);
   color: var(--bq-ink-soft);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 15.5px;
   font-weight: 500;
-  padding: 4px 10px;
-  border-radius: 3px;
+  padding: 5px 12px;
+  border-radius: 4px;
   cursor: pointer;
   transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
@@ -237,28 +321,13 @@
   color: var(--bq-on-accent);
 }
 
-/* Embedded crisp static PDF-to-WebP figure containers */
-.bcn-fig-box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  margin: 6px 0;
-}
-
-.bcn-fig-img {
-  max-width: 100%;
-  max-height: 515px;
-  object-fit: contain;
-  border-radius: 2px;
-}
-
+/* 7. Embedded Static WebP Figure Containers (Fact 2 twin maps) */
 .bcn-fig-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 28px;
+  gap: 32px;
   align-items: start;
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
 .bcn-fig-panel {
@@ -268,7 +337,7 @@
 }
 
 .bcn-fig-panel-title {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 600;
   color: var(--bq-ink);
   margin: 0 0 8px;
@@ -276,47 +345,51 @@
 
 .bcn-fig-panel img {
   max-width: 100%;
-  max-height: 495px;
+  max-height: 455px;
   object-fit: contain;
 }
 
-/* Compact 6-author title grid (2 rows x 3 columns, matching SEA/V27) */
+/* 8. Compact 6-Author Title Grid (2 rows x 3 columns, matching SEA_25min) */
 .bcn-authors-6 {
   display: grid;
-  grid-template-columns: repeat(3, minmax(220px, 1fr));
-  gap: 26px 46px;
-  margin: 44px auto 34px;
-  max-width: 1120px;
+  grid-template-columns: repeat(3, minmax(240px, 1fr));
+  gap: 30px 56px;
+  margin: 54px auto 38px;
+  max-width: 1180px;
   text-align: center;
 }
 
 .bcn-author-name {
-  font-size: 26px;
-  font-weight: 500;
+  font-size: 29px;
+  font-weight: 400;
   color: var(--bq-ink);
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
 .bcn-author-affil {
-  font-size: 19px;
-  color: var(--bq-muted);
+  font-size: 20px;
+  color: var(--bq-ink-soft);
 }
 
-/* Compact booktabs regression / empirical tables */
+/* 9. Booktabs Regression & Data Tables (Conference-Hall Legibility) */
+.bq-table {
+  font-size: 21px;
+}
+
 .bq-table.bcn-reg-table {
-  font-size: 18.5px;
-  margin-top: 8px;
+  font-size: 20.5px;
+  margin-top: 12px;
 }
 
 .bq-table.bcn-reg-table th,
 .bq-table.bcn-reg-table td {
-  padding: 5.5px 10px;
+  padding: 5.5px 12px;
 }
 
 .bq-table.bcn-reg-table tr.se-row td {
   padding-top: 0;
   padding-bottom: 7px;
-  font-size: 16px;
+  font-size: 17.5px;
   color: var(--bq-muted);
   border-bottom: none;
 }
@@ -325,7 +398,7 @@
   font-style: italic;
   font-weight: 600;
   color: var(--bq-ink-soft);
-  padding-top: 9px;
+  padding-top: 10px;
   padding-bottom: 4px;
   background: transparent;
 }
@@ -340,57 +413,62 @@
   transition: opacity 220ms var(--ease);
 }
 
-/* Equation spotlight readout strip */
-.bcn-eq-readout {
-  margin-top: 8px;
-  padding: 8px 14px;
-  border-left: 3px solid var(--bq-blue);
-  background: var(--bq-surface);
+/* Compact split-column tables (Validation & Level Anchor) */
+.bq-table.bcn-split-table {
   font-size: 19px;
-  line-height: 1.38;
-  color: var(--bq-ink-soft);
-  min-height: 44px;
-}
-
-/* Source footnote */
-.bcn-source {
-  font-size: 15.5px;
-  line-height: 1.35;
-  color: var(--bq-muted);
-  margin-top: 8px;
-}
-
-/* Interactive KPI pill strip for slide footers */
-.bcn-kpi-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
   margin-top: 12px;
 }
 
-.bcn-kpi {
-  border: 1px solid var(--bq-hairline);
-  border-radius: 4px;
-  padding: 10px 14px;
-  background: var(--bq-surface);
+.bq-table.bcn-split-table th,
+.bq-table.bcn-split-table td {
+  padding: 6px 8px;
 }
 
-.bcn-kpi-lbl {
-  font-size: 14.5px;
+/* Keep wide Spatial Ramsey equation strictly inside the 560px split column */
+.bcn-ramsey-eq .bq-eq.compact {
+  font-size: 20.5px;
+  text-align: left;
+  margin: 6px 0 8px;
+}
+
+/* Quiet source footnote */
+.bcn-source {
+  font-size: 17.5px;
+  line-height: 1.38;
   color: var(--bq-muted);
-  margin-bottom: 2px;
+  margin-top: 10px;
 }
 
-.bcn-kpi-val {
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--bq-ink);
+/* Frameless Tufte KPI strip upgrades (zero boxes!) */
+.kpi-strip .kpi-label {
+  font-size: 17px;
+}
+
+.kpi-strip .kpi-num {
+  font-size: 27px;
 }
 
 /* Print adjustments */
 .print-page .bcn-slider-bar,
 .print-page .slide-links {
   display: none !important;
+}
+
+/* Crisp card mat for Viridis/Magma cartographic figures (preserves true colors in Dark mode) */
+.bcn-map-mat {
+  background: #ffffff;
+  border: 1px solid var(--bq-hairline);
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html[data-theme="dark"] .bcn-map-mat {
+  background: #f5f7fb;
+  border-color: rgba(148, 163, 184, 0.28);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
 }
 
 /* Dark-mode smooth inversion for embedded white-background V27 PDF figures */

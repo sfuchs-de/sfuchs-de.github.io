@@ -28,11 +28,11 @@
   };
 
   const FIG_TYPE = {
-    TITLE: 18,
-    AXIS:  14.5,
-    TICK:  13.5,
-    LABEL: 13.5,
-    LEGEND: 14,
+    TITLE: 20.5,
+    AXIS:  16.5,
+    TICK:  15,
+    LABEL: 15,
+    LEGEND: 15.5,
   };
 
   const THEMES = {

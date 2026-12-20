@@ -90,13 +90,13 @@
   --stage-w: 1600px;
   --stage-h: 900px;
   --margin-x: 48px;           /* Unified horizontal rail matching exhibits & prose */
-  --bq-title-size: 42px;
-  --bq-body-size: 26px;       /* Unified prose Level 1 */
-  --bq-sub-size: 23px;        /* Unified prose Level 2 */
-  --bq-body-compact: 22.5px;  /* Unified split & exhibit-footer Level 1 */
-  --bq-sub-compact: 20px;     /* Unified split & exhibit-footer Level 2 */
-  --bq-eq-size: 26px;         /* Unified prose display math */
-  --bq-eq-compact: 22.5px;    /* Unified exhibit-footer display math */
+  --bq-title-size: 45px;
+  --bq-body-size: 32px;       /* Unified prose Level 1 — conference-hall legible */
+  --bq-sub-size: 27.5px;      /* Unified prose Level 2 */
+  --bq-body-compact: 26px;    /* Unified split & exhibit-footer Level 1 */
+  --bq-sub-compact: 23px;     /* Unified split & exhibit-footer Level 2 */
+  --bq-eq-size: 33px;         /* Unified prose display math */
+  --bq-eq-compact: 26px;      /* Unified exhibit-footer display math */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -302,14 +302,14 @@ body.is-fullscreen .bq-stage {
   transform: translateY(3px);
 }
 
-/* 1. Title slide — matches Beamer title frame proportions (tex_p1) */
+/* 1. Title slide — optically centered above bottom disclaimer */
 .bq-stage[data-layout="title"] .slide-copy {
   inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-  padding: 96px 96px 110px;
+  justify-content: center;
+  padding: 44px 96px 116px;
   text-align: center;
 }
 
@@ -324,20 +324,23 @@ body.is-fullscreen .bq-stage {
   justify-content: center;
 }
 
-/* 3. Prose / Theory / Equations — matches Beamer top-biased vertical rhythm */
+/* 3. Prose / Theory / Equations — optically centered Beamer vertical rhythm */
 .bq-stage[data-layout="prose"] .slide-copy {
-  top: 104px;
+  top: 102px;
   left: var(--margin-x);
   right: var(--margin-x);
   bottom: 58px;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  padding-top: 34px;
+  justify-content: center;
+  padding-top: 0;
+  padding-bottom: 16px;
 }
 
 .bq-stage[data-layout="prose"] .slide-copy.is-top {
-  padding-top: 8px;
+  justify-content: center;
+  padding-top: 4px;
+  padding-bottom: 8px;
 }
 
 /* 4. Two-Column Layout (side-by-side tables, matrices, theory blocks) */
@@ -577,9 +580,9 @@ body.is-fullscreen .bq-stage {
    ========================================================================== */
 .bq-title-main {
   margin: 0;
-  max-width: 1220px;
-  font-size: 54px;
-  line-height: 1.26;
+  max-width: 1260px;
+  font-size: 58px;
+  line-height: 1.24;
   font-weight: 400;
   letter-spacing: -0.01em;
   color: var(--bq-blue);
@@ -676,10 +679,10 @@ body.is-fullscreen .bq-stage {
 
 .bq-list > li {
   position: relative;
-  padding-left: 24px;
-  margin-bottom: 34px;       /* Spacious Beamer BQList rhythm */
+  padding-left: 26px;
+  margin-bottom: 36px;       /* Spacious Beamer BQList rhythm */
   font-size: var(--bq-body-size);
-  line-height: 1.35;
+  line-height: 1.38;
   color: var(--bq-ink);
   text-wrap: pretty;
 }
@@ -689,29 +692,29 @@ body.is-fullscreen .bq-stage {
 }
 
 .bq-list.compact > li {
-  margin-bottom: 22px;       /* Same body font size; tighter vertical rhythm */
+  margin-bottom: 24px;       /* Same body font size; tighter vertical rhythm */
   font-size: var(--bq-body-size);
-  line-height: 1.35;
+  line-height: 1.36;
 }
 
 .bq-list.deriv > li {
-  margin-bottom: 16px;       /* Step-by-step derivation rhythm */
-  font-size: var(--bq-body-compact);
-  line-height: 1.34;
+  margin-bottom: 22px;       /* Step-by-step derivation rhythm */
+  font-size: 27px;
+  line-height: 1.35;
 }
 
 .bq-list.deriv > li > .bq-eq {
-  margin: 10px 0 10px -32px;
-  font-size: var(--bq-eq-compact);
+  margin: 12px 0 12px -32px;
+  font-size: 28px;
 }
 
 .bq-list.deriv > li > .bq-eq-wrap {
-  margin: 10px 0 10px -32px;
+  margin: 12px 0 12px -32px;
 }
 
 .bq-list.deriv > li > .bq-eq-wrap .bq-eq.boxed {
-  padding: 10px 22px;
-  font-size: 24px;
+  padding: 13px 26px;
+  font-size: 28.5px;
 }
 
 .bq-list.deriv .bq-sub {
@@ -756,6 +759,12 @@ body.is-fullscreen .bq-stage {
   margin-bottom: 12px;
   font-size: var(--bq-body-compact);
   line-height: 1.35;
+}
+
+.bq-stage[data-layout="split"] .slide-copy:not(:has(.tufte-panel)) .bq-list.split-scale > li {
+  font-size: 28.5px;
+  margin-bottom: 24px;
+  line-height: 1.38;
 }
 
 .bq-list.exhibit-lead {
@@ -852,18 +861,18 @@ body.is-fullscreen .bq-stage {
 
 .bq-enum.top-level > li {
   font-size: var(--bq-body-size);
-  margin-bottom: 22px;
-  line-height: 1.35;
+  margin-bottom: 28px;
+  line-height: 1.38;
 }
 
 .bq-enum.top-level .bq-sub {
-  margin-top: 10px;
+  margin-top: 11px;
 }
 
 .bq-enum.top-level .bq-sub > li {
   font-size: var(--bq-sub-size);
   margin-bottom: 8px;
-  line-height: 1.35;
+  line-height: 1.36;
 }
 
 .bq-enum > li::before {
@@ -1078,12 +1087,12 @@ body.is-fullscreen .bq-stage {
 
 /* Quiet academic 1-line explanation strip paired with stepped equations */
 .eq-explain {
-  margin: 6px auto 10px;
-  padding: 6px 16px;
+  margin: 8px auto 10px;
+  padding: 8px 18px;
   border-left: 3px solid var(--bq-blue);
   background: var(--bq-box-blue-bg);
   border-radius: 0 4px 4px 0;
-  font-size: 20px;
+  font-size: 22.5px;
   line-height: 1.36;
   color: var(--bq-ink);
   max-width: 1280px;
@@ -1218,15 +1227,15 @@ body.is-fullscreen .bq-stage {
 .lit-matrix {
   width: 100%;
   border-collapse: collapse;
-  margin: 18px 0 28px;
-  font-size: 21px;
+  margin: 8px 0 22px;
+  font-size: 23px;
   line-height: 1.46;
   color: var(--bq-ink);
 }
 
 .lit-matrix th {
   font-weight: 700;
-  font-size: 24px;
+  font-size: 27px;
   padding: 2px 14px 12px;
   text-align: center;
   color: var(--bq-ink);
@@ -1237,9 +1246,9 @@ body.is-fullscreen .bq-stage {
 }
 
 .lit-matrix td.row-head {
-  width: 178px;
+  width: 192px;
   font-weight: 700;
-  font-size: 24px;
+  font-size: 27px;
   line-height: 1.24;
   text-align: center;
   vertical-align: middle;
@@ -1256,7 +1265,7 @@ body.is-fullscreen .bq-stage {
 .lit-matrix td.cell {
   width: 44%;
   vertical-align: top;
-  padding: 16px 20px;
+  padding: 16px 18px;
   border: 1.35px solid var(--bq-grid-border);
   background: var(--bq-bg);
   color: var(--bq-ink);
@@ -1644,7 +1653,7 @@ body.is-fullscreen .bq-stage {
 }
 
 .map-meta {
-  font-size: 16.5px;
+  font-size: 16px;
   color: var(--bq-muted);
 }
 
@@ -1657,7 +1666,7 @@ body.is-fullscreen .bq-stage {
   flex-wrap: wrap;
   gap: 14px;
   align-items: center;
-  font-size: 15px;
+  font-size: 15.5px;
   color: var(--bq-ink-soft);
   background: transparent;
   padding: 2px 0;
@@ -1828,29 +1837,57 @@ body.is-fullscreen .bq-stage {
   border-top: 1px solid var(--bq-hairline);
 }
 
+.tufte-panel.compact {
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
 .tufte-panel-title {
-  font-size: 18px;
+  font-size: 20.5px;
   font-weight: 400;
   color: var(--bq-blue);
   margin: 0 0 12px;
 }
 
+.tufte-panel.compact .tufte-panel-title {
+  margin: 0 0 8px;
+}
+
 .tufte-row {
   display: grid;
-  grid-template-columns: 160px 1fr 128px;
+  grid-template-columns: 178px 1fr 142px;
   align-items: center;
   gap: 10px;
-  margin-bottom: 9px;
-  font-size: 17px;
+  margin-bottom: 8px;
+  font-size: 19.5px;
   color: var(--bq-ink-soft);
-  padding: 4px 4px;
+  padding: 4px 5px;
   border-radius: 2px;
   cursor: pointer;
   transition: background 140ms ease;
 }
 
+.tufte-panel.compact .tufte-row {
+  grid-template-columns: 156px 1fr 138px;
+  margin-bottom: 3px;
+  padding: 2.5px 4px;
+  font-size: 18.5px;
+}
+
+.tufte-row.is-static {
+  cursor: default;
+}
+
 .tufte-row:hover {
   background: var(--bq-blue-tint);
+}
+
+.tufte-row.is-static:hover {
+  background: transparent;
+}
+
+.tufte-row.is-static.is-active:hover {
+  background: var(--bq-blue-soft);
 }
 
 .tufte-row.is-active {
@@ -1873,7 +1910,11 @@ body.is-fullscreen .bq-stage {
 .tufte-val {
   text-align: right;
   font-variant-numeric: tabular-nums;
-  font-size: 16.5px;
+  font-size: 19px;
+}
+
+.tufte-panel.compact .tufte-val {
+  font-size: 18px;
 }
 
 /* Frameless Tufte stat strip (pure hairline typography, zero boxes!) */

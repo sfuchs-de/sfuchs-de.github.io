@@ -9,19 +9,23 @@ window.DECK_CONFIG = {
   durationMinutes: 60,
   theme: "light",
   initialInteractive: {
-    pivotH: 1.55,          // Local factor share h_n for Resident A (vs 0.45 for B)
-    pivotDp: 0.14,         // Price increase dp/p_0 (0.04..0.28)
-    supplyEps: 0.60,       // Local supply elasticity epsilon^S (0.20..2.50)
+    pivotH: 1.50,          // Local factor share h_n for Resident A (vs 0.50 for B)
+    pivotDp: 0.55,         // Price increase dp/p_0 (0.15..0.85)
+    supplyView: "compare", // "compare" (SEA elastic vs inelastic) | "sectors" (BCN 5-sector)
+    supplyShock: 0.72,     // Demand shift in compare mode (0.25..1.15)
+    supplyEps: 0.60,       // Local supply elasticity epsilon^S in sectors mode (0.20..4.00)
+    percView: "hex",       // "hex" (SEA 3-panel lattice) | "bcn" | "toy"
     percRound: 3,          // 0, 1, 2, 3 (3 = infinite sum)
     covRegime: "bcn",      // "bcn" | "resort" | "nonwork"
-    kappaView: "kappa",    // "kappa" | "eps" | "map"
+    fact1View: "density",  // "density" (Magma + 2x center) | "heatmap" (16-origin curves + heatmap)
+    kappaView: "kappa",    // "kappa" (SEA 2-column κ^S + ε^S) | "map"
     mapLayer: "welfare",   // "welfare" | "income" | "cost" | "naive" | "sector"
     histMetric: "welfare", // "welfare" | "income" | "cost"
-    surveyView: "both",    // "both" | "naive_compare" | "years"
+    surveyView: "both",    // "both" | "welfare_flip" | "naive_compare" | "years"
     decileMode: "boom_lp", // "boom_lp" | "boom_eur" | "tax_lp"
     boundSigma: 3.46,      // Shopping elasticity sigma (1.2..9.0)
     boundEps: 3.30,        // Workplace mobility Fréchet shape (1.0..9.0)
-    mcView: "clean",       // "clean" | "noisy"
-    taxFigView: "maps",    // "maps" | "global"
+    qsmView: "both",       // "both" | "fixed" | "mobile"
+    taxView: "maps",       // "maps" | "global" | "mobile_tax"
   },
 };
