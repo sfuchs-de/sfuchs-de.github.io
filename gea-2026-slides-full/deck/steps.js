@@ -2083,11 +2083,10 @@
           }
         }
         return `
-          <ul class="bq-list split-scale compact">
-            <li><strong>Ship schedules:</strong> <strong>1,606 liner services</strong>, <strong>5,246 active ships</strong>, and <strong>768 ports</strong> across global trade lanes.</li>
-            <li><strong>Trade data (BACI 2023):</strong> <strong>$5.8T</strong> in bilateral container flows matched to the port network.</li>
+          <ul class="bq-list split-scale">
+            <li><strong>Ship schedules &amp; trade:</strong> <strong>1,606 liner services</strong>, <strong>5,246 ships</strong>, and <strong>768 ports</strong> matched to <strong>$5.8T</strong> in BACI (2023) container trade.</li>
             <li><strong>Multi-stop rotations:</strong> <strong>83%</strong> sail weekly on closed loops (mean <strong>6.4 stops</strong>; <strong>87%</strong> multi-stop).</li>
-            <li><strong>Hub reach:</strong> <strong>Shanghai (66%)</strong> &amp; <strong>Singapore (59%)</strong> connect over half of global container slots.</li>
+            <li><strong>Hub reach:</strong> <strong>Shanghai (66%)</strong> &amp; <strong>Singapore (59%)</strong> sit on loops spanning over half of world container slots.</li>
           </ul>
           ${histHtml}
         `;
@@ -2113,8 +2112,7 @@
       legend: `<span class="legend-item"><i class="legend-line" style="background:#0091ad;height:3.5px"></i>MSC Irina / MD5 loop</span><span class="legend-item"><i class="legend-swatch" style="background:#0f766e;border-radius:50%"></i>Numbered port call (1–13)</span><span class="legend-item"><i class="legend-line" style="background:#94a3b8;opacity:.5"></i>Other 1,605 services</span>`,
       copy: `
         <ul class="bq-list split-scale">
-          <li><strong><em>MSC Irina</em> (MD5/Jade):</strong> links <strong>East Asia</strong> (Qingdao, Shanghai, Ningbo, Yantian), <strong>Singapore</strong>, <strong>Suez</strong>, and <strong>Mediterranean</strong> hubs.</li>
-          <li><strong>Fleet commitment:</strong> <strong>13-leg closed rotation</strong> requiring <strong>17 ships</strong> on a <strong>~2-month round trip</strong> to keep weekly calls.</li>
+          <li><strong><em>MSC Irina</em> (MD5/Jade):</strong> <strong>13-leg closed rotation</strong> linking East Asia, Singapore, Suez, and Mediterranean hubs (<strong>17 ships</strong>, <strong>~2-month</strong> round trip).</li>
           <li><strong>Cross-leg complementarity:</strong> delaying one strait ties up the entire <strong>17-ship loop</strong> and tightens slots at every other port.</li>
           <li><strong>Global ocean graph:</strong> aggregating all <strong>1,606 loops</strong> yields <strong>2.07 bn TEU/yr</strong> across 4,817 port pairs.</li>
         </ul>
@@ -2205,10 +2203,9 @@
           `;
         }).join("");
         return `
-          <ul class="bq-list split-scale compact">
-            <li><strong>BACI 2023 trade:</strong> convert <strong>$5.8T</strong> in bilateral flows into port-to-port container demand <span data-math="\\mathcal{D}_{od}"></span>.</li>
-            <li><strong>Constrained assignment:</strong> route direct &amp; transshipment cargo within vessel capacity <span style="white-space:nowrap">(<span class="c-blue" data-math="F_e \\le T_e"></span>)</span>.</li>
-            <li><strong>Validation &amp; exposure:</strong> fits held-out <strong>Panjiva</strong> bills of lading and yields exposure <span class="c-blue" data-math="\\Xi^X_{m,e}"></span>.</li>
+          <ul class="bq-list split-scale">
+            <li><strong>Assigning BACI (2023) trade:</strong> route <strong>$5.8T</strong> in bilateral flows (<span data-math="\\mathcal{D}_{od}"></span>) across direct &amp; transshipment paths within capacity <span style="white-space:nowrap">(<span class="c-blue" data-math="F_e \\le T_e"></span>)</span>.</li>
+            <li><strong>Validation &amp; exposure:</strong> matches held-out <strong>Panjiva</strong> bills of lading and yields lane exposure <span class="c-blue" data-math="\\Xi^X_{m,e}"></span>.</li>
             <li><strong>Chokepoint concentration:</strong> <strong>68%</strong> of container trade crosses eight straits; <strong>33%</strong> crosses <strong>&ge;2</strong> and <strong>17%</strong> crosses <strong>&ge;3</strong>.</li>
           </ul>
           <div class="tufte-panel">
