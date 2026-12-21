@@ -520,16 +520,17 @@
   }
 
   function drawFleetVessels(api, cache, { mode = "slots", hubBit = null, hubVessels = null, time = 0, color = null, simDaysPerSec = 0.85, alpha = 0.92 } = {}) {
-    const list = cache && cache.fleetTracks;
+    const cam = api.getCamera();
+    const isRob = !!(cam && cam.isRob && cam.rc && cam.rc.robFleetTracks);
+    const list = isRob ? cam.rc.robFleetTracks : (cache && cache.fleetTracks);
     if (!list || !list.length) return;
     const { ctx, theme: T } = api;
-    const cam = api.getCamera();
     const fillCol = color || T.red;
 
-    // Cache exact Largest-Remainder (Hamilton) dot allocation per (mode, hubBit) so 100% of
+    // Cache exact Largest-Remainder (Hamilton) dot allocation per (proj, mode, hubBit) so 100% of
     // moving ship markers strictly match the empirical 1,606-service / 5,246-ship / 82,772-sailing distribution!
     if (!cache._dotAlloc) cache._dotAlloc = {};
-    const allocKey = `${mode}|${hubBit == null ? "all" : hubBit}|${hubVessels || 0}`;
+    const allocKey = `${isRob ? "rob" : "merc"}|${mode}|${hubBit == null ? "all" : hubBit}|${hubVessels || 0}`;
     let alloc = cache._dotAlloc[allocKey];
     if (!alloc) {
       let targetTotal = 340;
@@ -863,8 +864,9 @@
 
   function strokeEdgeBucketWithCam(ctx, dpr, cam, cache, indices, color, pxWidth, alpha, dashPx = null) {
     if (!indices || !indices.length) return;
-    const W = cache.W;
-    const EW = cache.EW;
+    const isRob = !!(cam && cam.isRob && cam.rc);
+    const W = isRob ? cam.rc.R : cache.W;
+    const EW = isRob ? cam.rc.EW_rob : cache.EW;
     const E = cache.E;
     ctx.save();
     ctx.setTransform(cam.k * dpr, 0, 0, cam.k * dpr, cam.x * dpr, cam.y * dpr);
@@ -882,15 +884,21 @@
       const wp = EW && EW[edgeIdx];
       if (wp && wp.length >= 4) {
         ctx.moveTo(wp[0], wp[1]);
+        let px = wp[0];
         for (let j = 2; j < wp.length; j += 2) {
-          ctx.lineTo(wp[j], wp[j + 1]);
+          const nx = wp[j], ny = wp[j + 1];
+          if (isRob && Math.abs(nx - px) > 2.2) ctx.moveTo(nx, ny);
+          else ctx.lineTo(nx, ny);
+          px = nx;
         }
       } else {
         const e = E[edgeIdx];
         const u2 = e[0] * 2;
         const v2 = e[1] * 2;
-        ctx.moveTo(W[u2], W[u2 + 1]);
-        ctx.lineTo(W[v2], W[v2 + 1]);
+        const x1 = W[u2], y1 = W[u2 + 1], x2 = W[v2], y2 = W[v2 + 1];
+        if (isRob && Math.abs(x2 - x1) > 2.2) continue;
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
       }
     }
     ctx.stroke();
@@ -937,7 +945,13 @@
     });
   }
 
-  function drawSubMap(api, rect, bounds, drawOverlayFn, { choropleth = null, dim = false } = {}) {
+  function drawSubMap(
+    api,
+    rect,
+    bounds,
+    drawOverlayFn,
+    { choropleth = null, dim = false, oceanFill = null, graticule = null, borderStroke = null, radius = 5 } = {}
+  ) {
     const { ctx, dpr, theme: T, landCache } = api;
     const cam = api.fitBounds(bounds, rect);
     const projectLocal = (pt) => {
@@ -948,11 +962,31 @@
     ctx.save();
     api.resetScreen();
     if (dim) ctx.globalAlpha = 0.16;
-    ctx.beginPath();
-    ctx.rect(rect[0], rect[1], rect[2], rect[3]);
+    api.roundedRectPath(ctx, rect[0], rect[1], rect[2], rect[3], radius);
+    if (oceanFill) {
+      ctx.fillStyle = oceanFill;
+      ctx.fill();
+    }
     ctx.clip();
 
     ctx.setTransform(cam.k * dpr, 0, 0, cam.k * dpr, cam.x * dpr, cam.y * dpr);
+    if (graticule) {
+      const step = cam.k > 10 ? 10 : 15;
+      ctx.strokeStyle = graticule;
+      ctx.lineWidth = 0.6 / cam.k;
+      for (let lon = -180; lon <= 180; lon += step) {
+        ctx.beginPath();
+        ctx.moveTo(lon, window.BQCanvasStage.mercY(75));
+        ctx.lineTo(lon, window.BQCanvasStage.mercY(-58));
+        ctx.stroke();
+      }
+      for (let lat = -60; lat <= 75; lat += step) {
+        ctx.beginPath();
+        ctx.moveTo(-180, window.BQCanvasStage.mercY(lat));
+        ctx.lineTo(180, window.BQCanvasStage.mercY(lat));
+        ctx.stroke();
+      }
+    }
     ctx.lineJoin = "round";
     for (const c of landCache) {
       const ov = choropleth ? choropleth(c) : null;
@@ -966,6 +1000,17 @@
     }
     if (drawOverlayFn) drawOverlayFn(cam, projectLocal);
     ctx.restore();
+
+    if (borderStroke) {
+      ctx.save();
+      api.resetScreen();
+      if (dim) ctx.globalAlpha = 0.25;
+      api.roundedRectPath(ctx, rect[0] + 0.5, rect[1] + 0.5, rect[2] - 1, rect[3] - 1, radius);
+      ctx.strokeStyle = borderStroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
     return { cam, projectLocal };
   }
 
@@ -2339,17 +2384,21 @@
       }
     });
 
-    // 3. Project all world country polygons + home-country highlight masks
+    // 3. Project all world country polygons + home-country highlight masks + per-country Robinson paths
     const landAll = new Path2D();
+    const robCountries = [];
     const homePaths = { us: new Path2D(), cn: new Path2D(), de: new Path2D(), jp: new Path2D() };
     const idToKey = { USA: "us", CHN: "cn", DEU: "de", JPN: "jp" };
     (window.WORLD_LAND || []).forEach((c) => {
       const hk = idToKey[c.id] || null;
+      const cPaths = [];
       (c.rings || []).forEach((ring) => {
         if (!ring || ring.length < 3) return;
+        const cp = new Path2D();
         let prevLon = ring[0][0];
         const [x0, y0] = robProject(ring[0][0], ring[0][1]);
         landAll.moveTo(x0, y0);
+        cp.moveTo(x0, y0);
         if (hk) homePaths[hk].moveTo(x0, y0);
         for (let i = 1; i < ring.length; i++) {
           const lo = ring[i][0];
@@ -2357,19 +2406,24 @@
           const [x, y] = robProject(lo, la);
           if (Math.abs(lo - prevLon) > 180) {
             landAll.moveTo(x, y);
+            cp.moveTo(x, y);
             if (hk) homePaths[hk].moveTo(x, y);
           } else {
             landAll.lineTo(x, y);
+            cp.lineTo(x, y);
             if (hk) homePaths[hk].lineTo(x, y);
           }
           prevLon = lo;
         }
         landAll.closePath();
+        cp.closePath();
         if (hk) homePaths[hk].closePath();
+        cPaths.push(cp);
       });
+      robCountries.push({ id: c.id, name: c.name, paths: cPaths });
     });
 
-    // 4. Project all 37,188 ocean vertices into Robinson space & prebuild 9-tier Path2D buckets
+    // 4. Project all ocean vertices & coastal/canal waypoints into Robinson space
     const T_raw = rm.T;
     const E = rm.E;
     const nV = T_raw.length / 2;
@@ -2378,6 +2432,22 @@
       const [rx, ry] = robProject(T_raw[i * 2], T_raw[i * 2 + 1]);
       R[i * 2] = rx;
       R[i * 2 + 1] = ry;
+    }
+
+    const EW_raw_rob = rm.EW || {};
+    const EW_rob = {};
+    const ewRobKeys = Object.keys(EW_raw_rob);
+    for (let k = 0; k < ewRobKeys.length; k++) {
+      const key = ewRobKeys[k];
+      const arr = EW_raw_rob[key];
+      if (!arr || arr.length < 4) continue;
+      const proj = new Float32Array(arr.length);
+      for (let j = 0; j < arr.length; j += 2) {
+        const [rx, ry] = robProject(arr[j], arr[j + 1]);
+        proj[j] = rx;
+        proj[j + 1] = ry;
+      }
+      EW_rob[key] = proj;
     }
 
     const baseNet = new Path2D();
@@ -2397,15 +2467,13 @@
     const tierForPct = (p) =>
       p < 18 ? 0 : p < 34 ? 1 : p < 48 ? 2 : p < 62 ? 3 : p < 74 ? 4 : p < 83 ? 5 : p < 90 ? 6 : p < 95 ? 7 : 8;
 
-    const EW_raw_rob = rm.EW || {};
     const addRobEdge = (pth, edgeIdx, x1, y1, x2, y2) => {
-      const wp = EW_raw_rob[edgeIdx];
+      const wp = EW_rob[edgeIdx];
       if (wp && wp.length >= 4) {
-        const [rx0, ry0] = robProject(wp[0], wp[1]);
-        pth.moveTo(rx0, ry0);
-        let px = rx0;
+        pth.moveTo(wp[0], wp[1]);
+        let px = wp[0];
         for (let j = 2; j < wp.length; j += 2) {
-          const [rx, ry] = robProject(wp[j], wp[j + 1]);
+          const rx = wp[j], ry = wp[j + 1];
           if (Math.abs(rx - px) > 2.2) pth.moveTo(rx, ry);
           else pth.lineTo(rx, ry);
           px = rx;
@@ -2464,41 +2532,54 @@
       }
     }
 
-    // Precompute Robinson-space fleet tracks for animated mini-globes on the 2x2 Hub Portfolio Grid
+    function buildRobTrack(segs) {
+      if (!segs || !segs.length) return null;
+      const edges = [];
+      let totalLen = 0;
+      for (let s = 0; s < segs.length; s++) {
+        const pts = segs[s];
+        if (!pts || pts.length < 2) continue;
+        let prev = robProject(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) {
+          const cur = robProject(pts[i][0], pts[i][1]);
+          const dx = cur[0] - prev[0];
+          const dy = cur[1] - prev[1];
+          const len = Math.hypot(dx, dy);
+          if (len > 1e-4 && len < 2.2) {
+            edges.push({ x1: prev[0], y1: prev[1], dx, dy, ux: dx / len, uy: dy / len, len, c0: totalLen, c1: totalLen + len });
+            totalLen += len;
+          }
+          prev = cur;
+        }
+      }
+      return totalLen > 1e-4 && edges.length ? { edges, totalLen } : null;
+    }
+
+    // Precompute Robinson-space fleet tracks for animated global & 2x2 Hub Portfolio maps
     const robFleetTracks = (rm.fleet_rotations || [])
       .map((rot, idx) => {
-        const edges = [];
-        let totalLen = 0;
-        const segs = rot.segs || [];
-        for (let s = 0; s < segs.length; s++) {
-          const pts = segs[s];
-          if (!pts || pts.length < 2) continue;
-          let prev = robProject(pts[0][0], pts[0][1]);
-          for (let i = 1; i < pts.length; i++) {
-            const cur = robProject(pts[i][0], pts[i][1]);
-            const dx = cur[0] - prev[0];
-            const dy = cur[1] - prev[1];
-            const len = Math.hypot(dx, dy);
-            if (len > 1e-4 && len < 2.2) {
-              edges.push({ x1: prev[0], y1: prev[1], dx, dy, ux: dx / len, uy: dy / len, len, c0: totalLen, c1: totalLen + len });
-              totalLen += len;
-            }
-            prev = cur;
-          }
-        }
-        return totalLen > 1e-4 && edges.length ? { rot, track: { edges, totalLen }, phase0: (idx * 0.61803398875) % 1 } : null;
+        const track = buildRobTrack(rot.segs);
+        return track ? { rot, track, phase0: (idx * 0.61803398875) % 1 } : null;
       })
       .filter(Boolean);
+
+    const robTopRotTracks = (rm.top_rotations || []).map((rot) =>
+      rot && rot.segs ? buildRobTrack(rot.segs) : null
+    );
 
     robCache = {
       outline,
       graticule,
       landAll,
+      robCountries,
       homePaths,
+      R,
+      EW_rob,
       baseNet,
       hubReachPaths,
       hubDirectPaths,
       robFleetTracks,
+      robTopRotTracks,
       expPaths,
       ratioPaths,
       ratioGlow,
@@ -2508,6 +2589,212 @@
       yBot,
     };
     return robCache;
+  }
+
+  function fitRobinsonRect(rc, rect, pad = 4) {
+    const spanX = rc.xMax - rc.xMin;
+    const spanY = rc.yBot - rc.yTop;
+    const availW = Math.max(40, rect[2] - pad * 2);
+    const availH = Math.max(40, rect[3] - pad * 2);
+    const k = Math.min(availW / spanX, availH / spanY);
+    const x = rect[0] + rect[2] / 2 - ((rc.xMin + rc.xMax) / 2) * k;
+    const y = rect[1] + rect[3] / 2 - ((rc.yTop + rc.yBot) / 2) * k;
+    return {
+      k,
+      x,
+      y,
+      isRob: true,
+      rc,
+      project: (lonLat) => {
+        const [rx, ry] = robProject(lonLat[0], lonLat[1]);
+        return [rx * k + x, ry * k + y];
+      },
+    };
+  }
+
+  function makeRobApi(api, rc, robCam) {
+    const { ctx, theme: T } = api;
+    const wrap = Object.create(api);
+    wrap.getCamera = () => robCam;
+    wrap.project = (lonLat) => robCam.project(lonLat);
+    wrap.drawDot = (lonLat, radius, opts = {}) => {
+      const { fill = T.blue, stroke = T.strokeContrast, strokeWidth = 2, alpha = 1 } = opts;
+      const [sx, sy] = robCam.project(lonLat);
+      ctx.save();
+      api.resetScreen();
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke && strokeWidth > 0) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = strokeWidth;
+        ctx.stroke();
+      }
+      ctx.restore();
+      return [sx, sy];
+    };
+    wrap.drawPulseRing = (lonLat, baseRadius, opts = {}) => {
+      const { color = T.red, time = 0, active = true } = opts;
+      const [sx, sy] = robCam.project(lonLat);
+      const phase = active ? (time * 0.65) % 1 : 0.35;
+      ctx.save();
+      api.resetScreen();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.globalAlpha = (1 - phase) * 0.72;
+      ctx.beginPath();
+      ctx.arc(sx, sy, baseRadius + phase * 18, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    };
+    wrap.drawCrossMarker = (lonLat, size, opts = {}) => {
+      const { color = T.red, width = 3.0, fill = T.crossFill } = opts;
+      const [sx, sy] = robCam.project(lonLat);
+      ctx.save();
+      api.resetScreen();
+      ctx.beginPath();
+      ctx.arc(sx, sy, size + 5, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(sx - size * 0.62, sy - size * 0.62);
+      ctx.lineTo(sx + size * 0.62, sy + size * 0.62);
+      ctx.moveTo(sx + size * 0.62, sy - size * 0.62);
+      ctx.lineTo(sx - size * 0.62, sy + size * 0.62);
+      ctx.lineWidth = width;
+      ctx.lineCap = "round";
+      ctx.stroke();
+      ctx.restore();
+    };
+    wrap.drawLabel = (text, lonLat, opts = {}) => {
+      api.drawScreenLabel(text, robCam.project(lonLat), opts);
+    };
+    wrap.addHitCircle = (lonLat, radiusPx, html, onClick = null) => {
+      api.addHitScreenCircle(robCam.project(lonLat), radiusPx, html, onClick);
+    };
+    wrap.drawPolyline = (pts, opts = {}) => {
+      const { color = T.blue, width = 2.2, alpha = 1, dash = [], frac = 1, halo = false, arrows = [] } = opts;
+      if (!pts || pts.length < 2 || frac <= 0) return;
+      const subRuns = [];
+      let curRun = [robCam.project(pts[0])];
+      for (let i = 1; i < pts.length; i++) {
+        const p = robCam.project(pts[i]);
+        if (Math.abs(pts[i][0] - pts[i - 1][0]) > 180 || Math.abs(p[0] - curRun[curRun.length - 1][0]) > robCam.k * 2.1) {
+          if (curRun.length >= 2) subRuns.push(curRun);
+          curRun = [p];
+        } else {
+          curRun.push(p);
+        }
+      }
+      if (curRun.length >= 2) subRuns.push(curRun);
+
+      ctx.save();
+      api.resetScreen();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (let r = 0; r < subRuns.length; r++) {
+        const scr = subRuns[r];
+        const lens = [0];
+        for (let i = 1; i < scr.length; i++) {
+          lens.push(lens[i - 1] + Math.hypot(scr[i][0] - scr[i - 1][0], scr[i][1] - scr[i - 1][1]));
+        }
+        const total = lens[lens.length - 1];
+        if (total < 1) continue;
+        const limit = total * Math.max(0, Math.min(1, frac));
+        const trace = () => {
+          ctx.beginPath();
+          ctx.moveTo(scr[0][0], scr[0][1]);
+          for (let i = 1; i < scr.length; i++) {
+            if (lens[i] <= limit) {
+              ctx.lineTo(scr[i][0], scr[i][1]);
+            } else {
+              const seg = Math.max(1e-6, lens[i] - lens[i - 1]);
+              const t = (limit - lens[i - 1]) / seg;
+              ctx.lineTo(scr[i - 1][0] + (scr[i][0] - scr[i - 1][0]) * t, scr[i - 1][1] + (scr[i][1] - scr[i - 1][1]) * t);
+              break;
+            }
+          }
+        };
+        if (halo) {
+          ctx.strokeStyle = typeof halo === "string" ? halo : T.halo;
+          ctx.lineWidth = width + 2.6;
+          ctx.globalAlpha = alpha * 0.9;
+          ctx.setLineDash([]);
+          trace();
+          ctx.stroke();
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.globalAlpha = alpha;
+        ctx.setLineDash(dash);
+        trace();
+        ctx.stroke();
+        ctx.setLineDash([]);
+        if (arrows && arrows.length && total > 35 && r === 0) {
+          ctx.fillStyle = color;
+          const sz = Math.max(6, width * 2.1);
+          for (const u of arrows) {
+            const d = u * total;
+            if (d > limit - 4 || d < 8) continue;
+            for (let i = 1; i < lens.length; i++) {
+              if (lens[i] >= d) {
+                const seg = Math.max(1e-6, lens[i] - lens[i - 1]);
+                const t = (d - lens[i - 1]) / seg;
+                const ax = scr[i - 1][0] + (scr[i][0] - scr[i - 1][0]) * t;
+                const ay = scr[i - 1][1] + (scr[i][1] - scr[i - 1][1]) * t;
+                const ang = Math.atan2(scr[i][1] - scr[i - 1][1], scr[i][0] - scr[i - 1][0]);
+                ctx.beginPath();
+                ctx.moveTo(ax + sz * 0.55 * Math.cos(ang), ay + sz * 0.55 * Math.sin(ang));
+                ctx.lineTo(ax - sz * 0.65 * Math.cos(ang - 0.52), ay - sz * 0.65 * Math.sin(ang - 0.52));
+                ctx.lineTo(ax - sz * 0.65 * Math.cos(ang + 0.52), ay - sz * 0.65 * Math.sin(ang + 0.52));
+                ctx.closePath();
+                ctx.fill();
+                break;
+              }
+            }
+          }
+        }
+      }
+      ctx.restore();
+    };
+    wrap.drawFlowPulses = (pts, opts = {}) => {
+      const { color = T.blue, count = 3, speed = 0.08, time = 0, radius = 3.2, alpha = 0.85 } = opts;
+      if (!pts || pts.length < 2) return;
+      const scr = pts.map((p) => robCam.project(p));
+      const lens = [0];
+      for (let i = 1; i < scr.length; i++) {
+        const jump = Math.abs(pts[i][0] - pts[i - 1][0]) > 180;
+        lens.push(lens[i - 1] + (jump ? 0 : Math.hypot(scr[i][0] - scr[i - 1][0], scr[i][1] - scr[i - 1][1])));
+      }
+      const total = lens[lens.length - 1];
+      if (total < 10) return;
+      ctx.save();
+      api.resetScreen();
+      ctx.fillStyle = color;
+      ctx.globalAlpha = alpha;
+      for (let k = 0; k < count; k++) {
+        const u = (((time * speed + k / count) % 1) + 1) % 1;
+        const d = u * total;
+        for (let i = 1; i < lens.length; i++) {
+          if (lens[i] >= d && lens[i] > lens[i - 1]) {
+            const t = (d - lens[i - 1]) / (lens[i] - lens[i - 1]);
+            const px = scr[i - 1][0] + (scr[i][0] - scr[i - 1][0]) * t;
+            const py = scr[i - 1][1] + (scr[i][1] - scr[i - 1][1]) * t;
+            ctx.beginPath();
+            ctx.arc(px, py, radius, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          }
+        }
+      }
+      ctx.restore();
+    };
+    return wrap;
   }
 
   function drawHubPortfolioGrid(api, mapRect, time, motionPaused, frameInfo) {
@@ -3456,19 +3743,26 @@
     // -----------------------------------------------------------------------
     // PANEL (a): Full Corridor Map
     // -----------------------------------------------------------------------
-    ctx.save();
-    api.resetScreen();
-    api.roundedRectPath(ctx, leftRect[0], leftRect[1], leftRect[2], leftRect[3], 4);
-    ctx.fillStyle = oceanWash;
-    ctx.fill();
-    ctx.restore();
-
     let zoomBoxScreen = null;
-    drawSubMap(api, leftRect, d.main_bounds, (cam, projectLocal) => {
-      // Faint global network underlay
-      drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.11 : 0.08, scale: 0.62, cam });
+    drawSubMap(
+      api,
+      leftRect,
+      d.main_bounds,
+      (cam, projectLocal) => {
+        // Faint global network underlay masked cleanly by 50m coastlines
+        drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.09 : 0.06, scale: 0.56, cam });
+        ctx.save();
+        ctx.setTransform(cam.k * dpr, 0, 0, cam.k * dpr, cam.x * dpr, cam.y * dpr);
+        ctx.globalAlpha = T.isDark ? 0.85 : 0.88;
+        ctx.fillStyle = T.land;
+        for (const c of landCache) for (const p of c.paths) ctx.fill(p);
+        ctx.globalAlpha = 1.0;
+        ctx.strokeStyle = T.coast;
+        ctx.lineWidth = 0.72 / cam.k;
+        for (const c of landCache) for (const p of c.paths) ctx.stroke(p);
+        ctx.restore();
 
-      // Smooth baseline + optional dashed crimson detour
+        // Smooth baseline + optional dashed crimson detour
       const bInfo = drawScreenPolyline(baseSmooth, projectLocal, {
         color: colBase, width: 2.8, alpha: 0.94, halo: true, frac: Math.min(1, progress * 1.4),
       });
@@ -3580,16 +3874,7 @@
         ctx.fillText("100-km ocean hex graph", cxK, by + bh / 2);
       }
       ctx.restore();
-    });
-
-    // Crisp outer border on Panel (a)
-    ctx.save();
-    api.resetScreen();
-    api.roundedRectPath(ctx, leftRect[0], leftRect[1], leftRect[2], leftRect[3], 4);
-    ctx.strokeStyle = frameStroke;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.restore();
+    }, { oceanFill: oceanWash, graticule: T.graticuleSoft, borderStroke: frameStroke, radius: 5 });
 
     // Subtle connector lines from zoom box on Panel (a) to Panel (b)
     if (zoomBoxScreen) {
@@ -3823,7 +4108,7 @@
     const { progress, time, motionPaused } = meta;
     const dimModel = !!state.dimModel;
     const isGlobal = (state.rsZoom || "regional") === "global";
-    const bounds = isGlobal ? [-168, -50, 176, 66] : [-24, -44, 118, 48];
+    const bounds = isGlobal ? [-168, -50, 176, 66] : [-22, -40, 116, 47];
 
     const colDrop = T.isDark ? "#fb923c" : "#c2410c";   // Orange-red drop (Suez/Red Sea)
     const colSurge = T.isDark ? "#38bdf8" : "#005f99";  // Deep blue surge (Cape of Good Hope)
@@ -3841,17 +4126,18 @@
 
       const { projectLocal } = drawSubMap(api, rect, bounds, (cam) => {
         // Subtle ocean baseline
-        drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.12 : 0.08, scale: 0.62, cam });
+        drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.10 : 0.065, scale: 0.58, cam });
 
         // Batch segments by sign & magnitude tier for crisp 60 FPS rendering
         ctx.save();
         ctx.setTransform(cam.k * dpr, 0, 0, cam.k * dpr, cam.x * dpr, cam.y * dpr);
         ctx.lineCap = "round";
+        ctx.lineJoin = "round";
         const tiers = [
-          { min: 0.04, max: 0.25, w: 0.75, a: 0.40 },
-          { min: 0.25, max: 0.80, w: 1.55, a: 0.70 },
-          { min: 0.80, max: 1.80, w: 2.45, a: 0.88 },
-          { min: 1.80, max: 999,  w: 3.45, a: 0.96 },
+          { min: 0.04, max: 0.25, w: 0.65, a: 0.36 },
+          { min: 0.25, max: 0.80, w: 1.25, a: 0.68 },
+          { min: 0.80, max: 1.80, w: 1.95, a: 0.86 },
+          { min: 1.80, max: 999,  w: 2.75, a: 0.95 },
         ];
         [-1, 1].forEach((sgn) => {
           tiers.forEach((tr) => {
@@ -3879,7 +4165,7 @@
         ctx.save();
         ctx.setTransform(cam.k * dpr, 0, 0, cam.k * dpr, cam.x * dpr, cam.y * dpr);
         ctx.lineJoin = "round";
-        ctx.globalAlpha = T.isDark ? 0.80 : 0.82;
+        ctx.globalAlpha = T.isDark ? 0.84 : 0.86;
         ctx.fillStyle = T.land;
         for (const c of api.landCache) {
           for (const p of c.paths) ctx.fill(p);
@@ -3891,7 +4177,7 @@
           for (const p of c.paths) ctx.stroke(p);
         }
         ctx.restore();
-      }, { dim });
+      }, { dim, oceanFill: T.oceanMap, graticule: T.graticuleSoft, borderStroke: T.frameBorder, radius: 5 });
 
       if (!dim) {
         ctx.save();
@@ -3934,8 +4220,8 @@
       }
     }
 
-    const rsLeft  = [DUAL_MAP_LEFT[0],  162, DUAL_MAP_LEFT[2],  542];
-    const rsRight = [DUAL_MAP_RIGHT[0], 162, DUAL_MAP_RIGHT[2], 542];
+    const rsLeft  = [DUAL_MAP_LEFT[0],  162, DUAL_MAP_LEFT[2],  524];
+    const rsRight = [DUAL_MAP_RIGHT[0], 162, DUAL_MAP_RIGHT[2], 524];
     drawHexChangePanel(rsLeft,  rs.observed, "(a) Observed AIS vessel shifts (GFW, pre vs. Jun 2024)", false);
     drawHexChangePanel(rsRight, rs.model, "(b) Model predicted vessel reallocation (full recursive GE)", dimModel);
 
@@ -3944,7 +4230,7 @@
     api.resetScreen();
     ctx.font = `500 13.5px ${FONT}`;
     ctx.textBaseline = "middle";
-    const ly = 736;
+    const ly = 720;
     ctx.fillStyle = colSurge;
     ctx.fillRect(280, ly - 2.5, 22, 4.5);
     ctx.fillStyle = T.inkSoft;
@@ -4103,7 +4389,9 @@
         if (country.id === "CHN") {
           if (mapMode === "taiwan_blockade" && twStage < 2) return null;
           return {
-            fill: mapMode === "taiwan_counterblockade" ? T.rampPos[2] : T.rampNeg,
+            fill: mapMode === "taiwan_counterblockade"
+              ? (T.isDark ? "#6b2630" : "#f4c8c8")
+              : (T.isDark ? "#19332b" : "#dcebe0"),
             stroke: T.coast,
             width: 0.9,
             tooltip:
@@ -4115,7 +4403,7 @@
         if (["JPN", "KOR", "PHL", "VNM", "MYS", "IDN"].includes(country.id)) {
           if (mapMode === "taiwan_blockade" && twStage < 2) return null;
           return {
-            fill: T.rampPos[1],
+            fill: T.isDark ? "#2d222b" : "#f6e5e5",
             stroke: T.coast,
             width: 0.8,
             tooltip: `<b>${country.name}</b>Exposed via shared East Asian feeder & trunk loops.`,
@@ -4148,12 +4436,13 @@
             uCtx.stroke();
 
             uCtx.lineCap = "round";
+            uCtx.lineJoin = "round";
             (tw.arcs_shown || []).forEach((a) => {
               const val = a[4];
               const p1 = api.worldProject([a[0], a[1]]), p2 = api.worldProject([a[2], a[3]]);
-              const w = 0.65 + 4.1 * Math.sqrt(Math.min(Math.abs(val) / bnd, 1.0));
+              const w = 0.60 + 2.85 * Math.sqrt(Math.min(Math.abs(val) / bnd, 1.0));
               uCtx.strokeStyle = val >= 0 ? tealCol : redCol;
-              uCtx.globalAlpha = val >= 0 ? 0.92 : 0.86;
+              uCtx.globalAlpha = val >= 0 ? 0.90 : 0.82;
               uCtx.lineWidth = w / uCam.k;
               uCtx.beginPath();
               uCtx.moveTo(p1[0], p1[1]);
@@ -4168,26 +4457,161 @@
       mapMode === "global_network" &&
       (state.netView || "slots") === "hubs" &&
       (state.hubFocus || "grid") === "grid";
+    const isSingleHub =
+      mapMode === "global_network" &&
+      (state.netView || "slots") === "hubs" &&
+      (state.hubFocus || "grid") !== "grid" &&
+      (state.hubFocus || "grid") !== "all";
+    const rc = ensureRobCache();
+    const useRobinson =
+      !!rc &&
+      !isHubGrid &&
+      !isSingleHub &&
+      (mapMode === "global_network" ||
+        mapMode === "chokepoint_flows" ||
+        (mapMode === "detour_lab" && (state.detourFocus || "global_risk") === "global_risk") ||
+        mapMode === "loops_hops" ||
+        mapMode === "route_spread" ||
+        mapMode === "welfare_choropleth" ||
+        mapMode === "closures_912_map");
 
-    // Frameless TeX-faithful ocean canvas (skipped on 2x2 Robinson Hub Portfolio Grid)
-    if (!isHubGrid) {
-      api.drawBaseMap({
-        oceanFill: T.ocean,
+    const rawApi = api;
+    let robCam = null;
+    let globeFinished = false;
+
+    function finishGlobe() {
+      if (!useRobinson || globeFinished) return;
+      globeFinished = true;
+      const dpr = rawApi.dpr;
+      // 1. Crisp 50m coastline mask over thick route overshoots (preserves canals & choropleths)
+      ctx.setTransform(robCam.k * dpr, 0, 0, robCam.k * dpr, robCam.x * dpr, robCam.y * dpr);
+      ctx.lineJoin = "round";
+      if (!choropleth) {
+        ctx.save();
+        ctx.globalAlpha = T.isDark ? 0.84 : 0.86;
+        ctx.fillStyle = T.land;
+        ctx.fill(rc.landAll);
+        ctx.restore();
+      }
+      ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.28)" : "#b5c2ce";
+      ctx.lineWidth = 0.65 / robCam.k;
+      ctx.stroke(rc.landAll);
+      ctx.restore(); // exit rc.outline clip
+
+      // 2. Delicate outer Robinson globe rim
+      ctx.save();
+      ctx.setTransform(robCam.k * dpr, 0, 0, robCam.k * dpr, robCam.x * dpr, robCam.y * dpr);
+      ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.34)" : "#bfcbd6";
+      ctx.lineWidth = 1.0 / robCam.k;
+      ctx.stroke(rc.outline);
+      ctx.restore();
+    }
+
+    function finishRegionalMask(alphaVal) {
+      if (useRobinson || isHubGrid) return;
+      const cam = rawApi.getCamera();
+      const dpr = rawApi.dpr;
+      ctx.save();
+      ctx.setTransform(cam.k * dpr, 0, 0, cam.k * dpr, cam.x * dpr, cam.y * dpr);
+      ctx.lineJoin = "round";
+      if (!choropleth) {
+        ctx.globalAlpha = alphaVal != null ? alphaVal : (T.isDark ? 0.84 : 0.86);
+        ctx.fillStyle = T.land;
+        for (const c of rawApi.landCache) {
+          for (const p of c.paths) ctx.fill(p);
+        }
+      }
+      ctx.globalAlpha = 1.0;
+      ctx.strokeStyle = T.coast;
+      ctx.lineWidth = 0.72 / cam.k;
+      for (const c of rawApi.landCache) {
+        for (const p of c.paths) ctx.stroke(p);
+      }
+      ctx.restore();
+    }
+
+    if (useRobinson) {
+      const isSplitMap = mapRect === MAP_RECT;
+      const robPadBot =
+        (mapMode === "global_network" && (state.netView === "hubs" || state.netView === "rotations")) ||
+        mapMode === "loops_hops"
+          ? 42
+          : 12;
+      const robRect = isSplitMap
+        ? [mapRect[0] - 10, mapRect[1] + 2, mapRect[2] + 20, mapRect[3] - robPadBot - 4]
+        : [mapRect[0] - 6, mapRect[1] + 2, mapRect[2] + 12, mapRect[3] - robPadBot - 4];
+      robCam = fitRobinsonRect(rc, robRect, 3);
+      api = makeRobApi(rawApi, rc, robCam);
+
+      ctx.save();
+      rawApi.resetScreen();
+      ctx.beginPath();
+      ctx.rect(robRect[0] - 4, mapRect[1], robRect[2] + 8, mapRect[3]);
+      ctx.clip();
+
+      // Open Robinson oval clip for ocean + base land + route layers (closed by finishGlobe)
+      ctx.save();
+      ctx.setTransform(robCam.k * rawApi.dpr, 0, 0, robCam.k * rawApi.dpr, robCam.x * rawApi.dpr, robCam.y * rawApi.dpr);
+      ctx.clip(rc.outline);
+
+      const oceanGrad = ctx.createLinearGradient(0, rc.yTop, 0, rc.yBot);
+      if (T.isDark) {
+        oceanGrad.addColorStop(0, "#0a1220");
+        oceanGrad.addColorStop(0.5, "#0f1b2e");
+        oceanGrad.addColorStop(1, "#0a1220");
+      } else {
+        oceanGrad.addColorStop(0, "#ebf3f8");
+        oceanGrad.addColorStop(0.5, "#f6fafd");
+        oceanGrad.addColorStop(1, "#ebf3f8");
+      }
+      ctx.fillStyle = oceanGrad;
+      ctx.fill(rc.outline);
+
+      ctx.strokeStyle = T.isDark ? "rgba(148,163,184,0.085)" : "rgba(100,116,139,0.095)";
+      ctx.lineWidth = 0.55 / robCam.k;
+      ctx.stroke(rc.graticule);
+
+      if (choropleth) {
+        ctx.lineJoin = "round";
+        for (const c of rc.robCountries) {
+          const ov = choropleth(c);
+          ctx.fillStyle = ov && ov.fill ? ov.fill : T.land;
+          ctx.strokeStyle = ov && ov.stroke ? ov.stroke : T.coast;
+          ctx.lineWidth = (ov && ov.width ? ov.width : 0.7) / robCam.k;
+          for (const p of c.paths) {
+            ctx.fill(p);
+            ctx.stroke(p);
+          }
+          if (ov && ov.tooltip) {
+            rawApi.addHitCountryWithCam(c.paths, robCam, ov.tooltip, ov.onClick || null);
+          }
+        }
+      } else {
+        ctx.fillStyle = T.land;
+        ctx.fill(rc.landAll);
+      }
+    } else if (!isHubGrid) {
+      rawApi.drawBaseMap({
+        oceanFill: mapMode === "irina_eez_live" ? T.oceanHighSeas : T.oceanMap,
         landFill: T.land,
         coastStroke: T.coast,
-        graticule: null,
+        graticule: T.graticuleSoft,
         choropleth,
         underLand,
         clipRect: mapRect,
-        radius: 0,
+        radius: 5,
       });
+      ctx.save();
+      rawApi.resetScreen();
+      rawApi.roundedRectPath(ctx, mapRect[0], mapRect[1], mapRect[2], mapRect[3], 5);
+      ctx.clip();
+    } else {
+      ctx.save();
+      rawApi.resetScreen();
+      ctx.beginPath();
+      ctx.rect(mapRect[0], mapRect[1], mapRect[2], mapRect[3]);
+      ctx.clip();
     }
-
-    ctx.save();
-    api.resetScreen();
-    ctx.beginPath();
-    ctx.rect(mapRect[0], mapRect[1], mapRect[2], mapRect[3]);
-    ctx.clip();
 
     const corridors = data.corridors || [];
 
@@ -4207,7 +4631,8 @@
         if (hubFocus === "grid") {
           drawHubPortfolioGrid(api, mapRect, time, motionPaused, frameInfo);
         } else if (hubFocus === "all") {
-          drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.24 : 0.18, scale: 0.88 });
+          drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.20 : 0.14, scale: 0.78 });
+          finishGlobe();
           // Draw all 140 ports sized by active ships & color-coded by service count (hoverable!)
           const hubCoords = hubs.map((h) => [h.lon, h.lat]);
           for (let i = Math.min(139, ports.length - 1); i >= 0; i--) {
@@ -4262,7 +4687,8 @@
           strokeEdgeBucket(api, cache, hb.reachHi, T.teal, 2.35, 0.76);
           // Direct legs arriving/departing this hub (crimson/blue bold)
           strokeEdgeBucket(api, cache, hb.directLo, T.red, 1.8, 0.72);
-          strokeEdgeBucket(api, cache, hb.directHi, T.red, 3.4, 0.96);
+          strokeEdgeBucket(api, cache, hb.directHi, T.red, 3.2, 0.96);
+          finishRegionalMask(0.84);
 
           if (!motionPaused) {
             drawFleetVessels(api, cache, {
@@ -4345,7 +4771,7 @@
 
       } else if (netView === "rotations") {
         // Top 12 named global trunk rotations with real paths & clickable service selector!
-        drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.16 : 0.12, scale: 0.72 });
+        drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.14 : 0.10, scale: 0.68 });
         const rots = rm.top_rotations || [];
         const selIdx = state.rotIdx != null ? Number(state.rotIdx) : 0;
         const rotCols = [T.red, T.blue, T.teal, T.amber, "#7c3aed", "#0284c7"];
@@ -4355,8 +4781,8 @@
           const col = rotCols[idx % rotCols.length];
           drawSegmentedPolyline(api, rot.segs, {
             color: col,
-            width: selIdx === idx ? 3.8 : isSel ? 2.1 : 0.9,
-            alpha: selIdx === idx ? 0.96 : isSel ? 0.65 : 0.14,
+            width: selIdx === idx ? 3.4 : isSel ? 1.9 : 0.8,
+            alpha: selIdx === idx ? 0.96 : isSel ? 0.62 : 0.12,
             frac: selIdx === idx ? progress : 1,
             smooth: true,
             gentleSmooth: true,
@@ -4364,21 +4790,24 @@
             halo: selIdx === idx,
             arrows: selIdx === idx ? [0.22, 0.55, 0.82] : [],
           });
-          if (selIdx === idx && !motionPaused && progress > 0.7) {
-            const trk = cache.topRotTracks && cache.topRotTracks[idx];
-            if (trk) {
-              drawClosedLoopShips(api, trk, {
-                count: Math.max(3, Math.min(20, rot.vessels || 10)),
-                loopDays: rot.days || 60,
-                time,
-                color: col,
-                radius: 3.7,
-                simDaysPerSec: 0.72,
-                alpha: 0.96,
-              });
-            }
-          }
         });
+        finishGlobe();
+
+        if (selIdx >= 0 && selIdx < rots.length && !motionPaused && progress > 0.7) {
+          const rot = rots[selIdx];
+          const trk = useRobinson ? (rc.robTopRotTracks && rc.robTopRotTracks[selIdx]) : (cache.topRotTracks && cache.topRotTracks[selIdx]);
+          if (trk) {
+            drawClosedLoopShips(api, trk, {
+              count: Math.max(3, Math.min(20, rot.vessels || 10)),
+              loopDays: rot.days || 60,
+              time,
+              color: rotCols[selIdx % rotCols.length],
+              radius: 3.5,
+              simDaysPerSec: 0.72,
+              alpha: 0.96,
+            });
+          }
+        }
 
         // Clean empirical service card in bottom-left of map canvas + clickable Prev/Next/All controls
         const activeRot = selIdx >= 0 ? rots[selIdx] : null;
@@ -4500,8 +4929,9 @@
                 ]);
 
         for (let b = 0; b < 6; b++) {
-          strokeEdgeBucket(api, cache, buckets[b], styles[b].color, styles[b].w, styles[b].a);
+          strokeEdgeBucket(api, cache, buckets[b], styles[b].color, styles[b].w * 0.88, styles[b].a);
         }
+        finishGlobe();
 
         if (!motionPaused) {
           drawFleetVessels(api, cache, {
@@ -4597,12 +5027,13 @@
     // B. REAL COMPLETE 13-LEG MSC IRINA (MD5/JADE) LOOP (#6/irina — matches TeX p09!)
     // =========================================================================
     } else if (mapMode === "irina_rotation") {
-      drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.22 : 0.18, scale: 0.85 });
+      drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.14 : 0.11, scale: 0.72 });
+      finishRegionalMask(0.86);
       const loop = rm.irina_loop;
-      const irinaCol = T.isDark ? "#22d3ee" : "#0091ad";
+      const irinaCol = T.isDark ? "#22d3ee" : "#008ca8";
       if (loop && loop.segs) {
         drawSegmentedPolyline(api, loop.segs, {
-          color: irinaCol, width: 3.6, alpha: 0.96, frac: progress, smooth: true, gentleSmooth: true, stride: 2, halo: true, arrows: [0.10, 0.26, 0.44, 0.66, 0.86],
+          color: irinaCol, width: 3.5, alpha: 0.96, frac: progress, smooth: true, gentleSmooth: true, stride: 2, halo: true, arrows: [0.10, 0.26, 0.44, 0.66, 0.86],
         });
         if (!motionPaused && progress > 0.85) {
           if (cache.irinaTrack) {
@@ -4620,15 +5051,15 @@
         const labelOffsets = {
           Qingdao:       { dx: -10, dy: -13, align: "right" },
           Busan:         { dx: 11,  dy: -7,  align: "left" },
-          Ningbo:        { dx: 11,  dy: 14,  align: "left",  numOnly: true },
+          Ningbo:        { dx: 11,  dy: 13,  align: "left" },
           Shanghai:      { dx: -11, dy: 2,   align: "right" },
-          Yantian:       { dx: 11,  dy: 8,   align: "left" },
+          Yantian:       { dx: 11,  dy: 12,  align: "left" },
           Singapore:     { dx: 11,  dy: 14,  align: "left" },
           Vizhinjam:     { dx: -10, dy: 14,  align: "right" },
           Sines:         { dx: -10, dy: 12,  align: "right" },
-          Valencia:      { dx: -9,  dy: -14, align: "right" },
-          Barcelona:     { dx: 9,   dy: -14, align: "left",  numOnly: true },
-          "Gioia Tauro": { dx: 11,  dy: 12,  align: "left" },
+          Valencia:      { dx: -10, dy: -5,  align: "right" },
+          Barcelona:     { dx: 8,   dy: -18, align: "left" },
+          "Gioia Tauro": { dx: 11,  dy: 14,  align: "left" },
         };
         (loop.calls || []).forEach((c, idx) => {
           const pt = [c.lon, c.lat];
@@ -4636,9 +5067,9 @@
           const lo = labelOffsets[c.name];
           const badge = c.badge || String(idx + 1);
           if (lo) {
-            const lblTxt = lo.numOnly ? `${badge}` : `${badge} · ${c.name}`;
+            const lblTxt = `${badge} · ${c.name}`;
             api.drawLabel(lblTxt, pt, {
-              dx: lo.dx, dy: lo.dy, align: lo.align, size: 12.2, weight: "600", color: T.ink, pill: true,
+              dx: lo.dx, dy: lo.dy, align: lo.align, size: 12.0, weight: "600", color: T.ink, pill: true,
             });
           }
           const pRec = findPortRec(rm.P, c.name, c.cty);
@@ -4673,8 +5104,9 @@
             { color: "#0c1d5e", w: 3.55, a: 0.96 },
           ];
       for (let b = 0; b < 6; b++) {
-        strokeEdgeBucket(api, cache, cache.valBuckets[b], valStyles[b].color, valStyles[b].w, valStyles[b].a);
+        strokeEdgeBucket(api, cache, cache.valBuckets[b], valStyles[b].color, valStyles[b].w * 0.88, valStyles[b].a);
       }
+      finishGlobe();
       if (!motionPaused) {
         drawFleetVessels(api, cache, {
           mode: "flows",
@@ -4776,12 +5208,12 @@
 
         const colorForCat = (cat) => {
           if (!isBlocs) {
-            if (cat === 0) return T.isDark ? "#94a3b8" : "#59666f";
-            return T.isDark ? "#38bdf8" : "#1c7392";
+            if (cat === 0) return T.isDark ? "#94a3b8" : "#4b5563";
+            return T.isDark ? "#38bdf8" : "#156d8c";
           } else {
-            if (cat === 0) return T.isDark ? "#cbd5e1" : "#59666f";
-            if (cat === 1) return T.isDark ? "#38bdf8" : "#1c7392";
-            return T.isDark ? "#f87171" : "#b5453c";
+            if (cat === 0) return T.isDark ? "#cbd5e1" : "#4b5563";
+            if (cat === 1) return T.isDark ? "#38bdf8" : "#156d8c";
+            return T.isDark ? "#f87171" : "#b22c2c";
           }
         };
         const labelForCat = (cat) => {
@@ -4793,15 +5225,47 @@
           return "Foreign EEZ · Opposing UN voting bloc";
         };
 
+        // Sleek continuous color-coded ocean ribbon grouped by contiguous jurisdiction runs (high seas stay dashed)
         const nShow = Math.max(1, Math.round(eez.cells.length * Math.min(1, progress * 1.15)));
+        const runs = [];
+        let curRun = null;
         for (let i = 0; i < nShow; i++) {
           const c = eez.cells[i];
-          if (c[2] === 3) continue; // Exclude open high seas from colored markers
           const pt = [c[0], c[1]];
-          api.drawDot(pt, 4.1, { fill: colorForCat(c[2]), stroke: T.strokeContrast, strokeWidth: 0.9, alpha: 0.96 });
+          if (c[2] === 3) {
+            curRun = null;
+            continue;
+          }
+          const col = colorForCat(c[2]);
+          if (curRun && curRun.col === col && Math.hypot(c[0] - curRun.lastLon, c[1] - curRun.lastLat) < 3.2) {
+            curRun.pts.push(pt);
+            curRun.lastLon = c[0];
+            curRun.lastLat = c[1];
+          } else {
+            // Bridge smoothly from previous adjacent non-high-seas cell so color transitions have zero gap
+            const seedPts =
+              curRun && Math.hypot(c[0] - curRun.lastLon, c[1] - curRun.lastLat) < 2.2
+                ? [[curRun.lastLon, curRun.lastLat], pt]
+                : [pt];
+            curRun = { col, pts: seedPts, lastLon: c[0], lastLat: c[1] };
+            runs.push(curRun);
+          }
           const sovText = c[3] ? `${c[3]} EEZ` : "Coastal EEZ";
           api.addHitCircle(pt, 9, `<b>Cell ${i + 1}/162: ${sovText}</b>${labelForCat(c[2])}`);
         }
+        runs.forEach((run) => {
+          if (run.pts.length >= 2) {
+            api.drawPolyline(run.pts, {
+              color: run.col,
+              width: 4.3,
+              alpha: 0.96,
+              smooth: false,
+              halo: T.isDark ? "rgba(12,20,34,0.88)" : "rgba(255,255,255,0.90)",
+            });
+          } else if (run.pts.length === 1) {
+            api.drawDot(run.pts[0], 3.0, { fill: run.col, stroke: T.strokeContrast, strokeWidth: 1.0, alpha: 0.96 });
+          }
+        });
 
         const stopPos = {
           Yantian:   { dx: -10, dy: -11, align: "right" },
@@ -4832,7 +5296,8 @@
     } else if (mapMode === "detour_lab") {
       const f = state.detourFocus || "global_risk";
       if (f === "global_risk") {
-        drawAllEdgesSubtle(api, cache, { baseAlpha: 0.16, scale: 0.8 });
+        drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.14 : 0.10, scale: 0.68 });
+        finishGlobe();
         const cells = rm.fact3_cells || [];
         const sorted = cells.slice().sort((a, b) => a[3] - b[3]);
         const CLICK_MAP = {
@@ -4846,16 +5311,19 @@
         for (let i = 0; i < sorted.length; i++) {
           const c = sorted[i];
           const [sx, sy] = api.project([c[0], c[1]]);
-          const rad = Math.max(1.8, Math.min(8.5, 1.3 + Math.sqrt(Math.max(1, c[2])) * 0.16));
+          const isLow = c[3] < 8 && !c[5];
+          const rad = isLow
+            ? Math.max(1.2, Math.min(2.3, 1.0 + Math.sqrt(Math.max(1, c[2])) * 0.06))
+            : Math.max(2.4, Math.min(8.2, 1.6 + Math.sqrt(Math.max(1, c[2])) * 0.16));
           ctx.beginPath();
           ctx.arc(sx, sy, rad, 0, Math.PI * 2);
           ctx.fillStyle = detourCellColor(c[3], T);
-          ctx.globalAlpha = c[3] >= 30 ? 0.88 : c[3] >= 8 ? 0.72 : 0.42;
+          ctx.globalAlpha = c[3] >= 30 ? 0.92 : c[3] >= 8 ? 0.72 : 0.24;
           ctx.fill();
-          if (c[3] >= 80 || c[5]) {
+          if (c[3] >= 40 || c[5]) {
             ctx.strokeStyle = T.strokeContrast;
-            ctx.lineWidth = 1.0;
-            ctx.globalAlpha = 0.92;
+            ctx.lineWidth = c[5] ? 1.4 : 0.95;
+            ctx.globalAlpha = 0.95;
             ctx.stroke();
           }
           if (c[5] || c[3] >= 40 || c[2] >= 380) {
@@ -4872,7 +5340,7 @@
         ctx.restore();
 
         const namedLabels = [
-          { name: "Panama",          dx: 12,  dy: 14,  align: "left",  col: T.red },
+          { name: "Panama",          dx: -12, dy: 16,  align: "right", col: T.red },
           { name: "Gibraltar",       dx: -12, dy: 14,  align: "right", col: T.red },
           { name: "Bab el-Mandeb",   dx: -12, dy: 18,  align: "right", col: T.red },
           { name: "Malacca",         dx: 12,  dy: 16,  align: "left",  col: T.red },
@@ -4888,7 +5356,8 @@
           });
         });
       } else {
-        drawAllEdgesSubtle(api, cache, { baseAlpha: 0.22, scale: 0.85 });
+        drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.14 : 0.11, scale: 0.72 });
+        finishRegionalMask(0.86);
         const det = rm.detours && rm.detours[f];
         const cpMeta = {
           hex_31929: { marker: [43.3, 12.6],  mLabel: "Bab el-Mandeb closed", bPt: [20.5, -35.8],  bLabel: `Cape of Good Hope (+${det ? det.extra_nm.toLocaleString() : "4,256"} nm)` },
@@ -4937,17 +5406,17 @@
     } else if (mapMode === "loops_hops") {
       const hKey = state.hopChoke || "suez";
       const hopMax = state.hopMax != null ? Number(state.hopMax) : 3;
-      drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.22 : 0.20, scale: 0.78 });
+      drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.15 : 0.12, scale: 0.68 });
 
       const hopColors = T.isDark
         ? ["#f87171", "#fb923c", "#38bdf8", "#7dd3fc"]
         : ["#B84F49", "#D67E2C", "#1C7392", "#5C97B8"];
       const hopAlphas = [0.96, 0.88, 0.82, 0.74];
       const hopWidths = [
-        { thin: 1.45, med: 2.45, thick: 3.55 },
-        { thin: 1.30, med: 2.20, thick: 3.15 },
-        { thin: 1.15, med: 1.95, thick: 2.80 },
-        { thin: 1.00, med: 1.75, thick: 2.45 },
+        { thin: 1.25, med: 2.15, thick: 3.10 },
+        { thin: 1.10, med: 1.90, thick: 2.75 },
+        { thin: 0.98, med: 1.68, thick: 2.40 },
+        { thin: 0.85, med: 1.50, thick: 2.10 },
       ];
       const hb = cache.hops[hKey] || cache.hops.suez;
       for (let h = hopMax; h >= 0; h--) {
@@ -4958,6 +5427,7 @@
         strokeEdgeBucket(api, cache, hb[h].med, col, w.med, a * 0.92);
         strokeEdgeBucket(api, cache, hb[h].thick, col, w.thick, a);
       }
+      finishGlobe();
 
       const cpLocs = {
         suez:    { pt: [43.3, 12.6],  name: "Suez–Bab el-Mandeb", dx: -14, dy: 20,  align: "right" },
@@ -5040,7 +5510,8 @@
     // H. ALL 912 SOLVED OCEAN HEX CLOSURES: PE DIRECT <-> FULL GE (#24/closure-map)
     // =========================================================================
     } else if (mapMode === "closures_912_map") {
-      drawAllEdgesSubtle(api, cache, { baseAlpha: 0.16, scale: 0.78 });
+      drawAllEdgesSubtle(api, cache, { baseAlpha: 0.12, scale: 0.68 });
+      finishGlobe();
       const isGE = (state.closureMode || "full_ge") === "full_ge";
       const rows = (rm.closures_912 || []).slice();
       rows.sort((a, b) => (isGE ? a[3] - b[3] : a[4] - b[4]));
@@ -5105,9 +5576,10 @@
       const det = rm.detours && rm.detours[scen];
       if (det) {
         drawSegmentedPolyline(api, det.bypass_segs, {
-          color: T.teal, width: 2.4, alpha: 0.78, dash: [6, 5], smooth: true, gentleSmooth: true, stride: 3,
+          color: T.teal, width: 2.2, alpha: 0.78, dash: [6, 5], smooth: true, gentleSmooth: true, stride: 3,
         });
       }
+      finishGlobe();
 
       const activeCp = (data.chokepoints || []).find((cp) => cp.id === scen);
       if (activeCp) {
@@ -5201,20 +5673,21 @@
 
         order.forEach((t) => {
           const stp = palette[t];
-          strokeEdgeBucket(api, cache, sb.tiers[t].lo, stp.col, stp.loW, stp.loA);
-          strokeEdgeBucket(api, cache, sb.tiers[t].hi, stp.col, stp.hiW, stp.hiA);
+          strokeEdgeBucket(api, cache, sb.tiers[t].lo, stp.col, stp.loW * 0.78, stp.loA * 0.92);
+          strokeEdgeBucket(api, cache, sb.tiers[t].hi, stp.col, stp.hiW * 0.78, stp.hiA);
         });
         if (sb.closed.length) {
-          strokeEdgeBucket(api, cache, sb.closed, T.red, 2.3, 0.88, [5, 4]);
+          strokeEdgeBucket(api, cache, sb.closed, T.red, 2.0, 0.88, [5, 4]);
         }
 
-        // Bypass polyline & chokepoint marker
+        // Bypass polyline inside clipped Robinson globe, then 50m coastline mask & oval rim
         const det = rm.detours && rm.detours[scen];
         if (det) {
           drawSegmentedPolyline(api, det.bypass_segs, {
-            color: T.teal, width: 2.5, alpha: 0.84, dash: [6, 5], smooth: true, gentleSmooth: true, stride: 3,
+            color: T.teal, width: 2.4, alpha: 0.88, dash: [6, 5], smooth: true, gentleSmooth: true, stride: 3, halo: true,
           });
         }
+        finishGlobe();
         const activeCp = (data.chokepoints || []).find((cp) => cp.id === scen);
         if (activeCp) {
           const pt = [activeCp.lon, activeCp.lat];
@@ -5416,7 +5889,7 @@
           api.drawLabel("South China Sea", [113.2, 14.5], { dx: 0, dy: 0, align: "center", size: 12, weight: "500", color: T.muted });
           api.drawLabel("Philippine Sea", [129.6, 18.2], { dx: 0, dy: 0, align: "center", size: 12, weight: "500", color: T.muted });
 
-          // Compact inline map legend (bottom-left of right hybrid panel)
+          // Compact inline map legend (auto-sized, soft border)
           const legItems = [
             { kind: "box", color: T.isDark ? "#fbbf24" : "#9a3412", fill: T.amber, label: "2022 PLA exercise zones (6)" },
             { kind: "hex", color: T.red, label: "Restricted sea cells (71)" },
@@ -5424,16 +5897,17 @@
           ];
           ctx.save();
           api.resetScreen();
+          ctx.font = `500 12px ${FONT}`;
+          const legW = Math.ceil(20 + legItems.reduce((acc, it) => acc + ctx.measureText(it.label).width + 32, 0));
           const lx = mapRect[0] + 10, ly = mapRect[1] + mapRect[3] - 28;
-          ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.88)" : "rgba(255,255,255,0.92)";
-          ctx.strokeStyle = T.hairline;
+          ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.92)" : "rgba(255,255,255,0.94)";
+          ctx.strokeStyle = T.frameBorder || T.pillStroke;
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.roundRect(lx, ly - 8, 560, 28, 4);
+          ctx.roundRect(lx, ly - 8, legW, 28, 4);
           ctx.fill();
           ctx.stroke();
           let cx = lx + 12;
-          ctx.font = `500 12px ${FONT}`;
           ctx.textBaseline = "middle";
           ctx.textAlign = "left";
           legItems.forEach((it) => {
@@ -5456,25 +5930,29 @@
             }
             ctx.fillStyle = T.ink;
             ctx.fillText(it.label, cx + 19, ly + 6);
-            cx += ctx.measureText(it.label).width + 34;
+            cx += ctx.measureText(it.label).width + 32;
           });
           ctx.restore();
         } else {
           // VIEW 2: Certified equilibrium cargo rerouting (crimson drops vs. teal diversion east of the Philippines)
-          // 1. Subtle campaign & gate exclusion zone + 2022 PLA exercise outlines underneath
+          // 1. Campaign & gate exclusion zones + crisp hatched 2022 PLA military exercise zones on top of arcs
           (twData.campaign_zone || []).forEach((z) => {
             drawPolyRing(z.pts, {
-              fill: T.red, stroke: T.red, lineWidth: 0.85, dash: [3, 3], alpha: T.isDark ? 0.16 : 0.12,
+              fill: T.red, stroke: T.red, lineWidth: 0.9, dash: [3, 3], alpha: T.isDark ? 0.18 : 0.14,
             });
           });
           (twData.gate_zones || []).forEach((z) => {
             drawPolyRing(z.pts, {
-              fill: T.red, stroke: T.red, lineWidth: 0.9, dash: [3, 3], alpha: T.isDark ? 0.20 : 0.16,
+              fill: T.red, stroke: T.red, lineWidth: 0.95, dash: [3, 3], alpha: T.isDark ? 0.22 : 0.18,
             });
           });
           (twData.exercise_2022 || []).forEach((z) => {
             drawPolyRing(z.pts, {
-              fill: T.amber, stroke: T.isDark ? "#fbbf24" : "#9a3412", lineWidth: 1.25, alpha: T.isDark ? 0.22 : 0.18,
+              fill: T.amber,
+              stroke: T.isDark ? "#fbbf24" : "#9a3412",
+              lineWidth: 1.5,
+              alpha: T.isDark ? 0.28 : 0.24,
+              hatch: true,
             });
           });
 
@@ -5494,7 +5972,7 @@
           // 5. Certified proportional regional port change circles (hoverable!)
           const pBnd = twData.port_bound_bn || 150;
           (twData.ports || []).forEach((p) => {
-            const r = Math.max(2.6, Math.min(11.5, 2.2 + 9.2 * Math.sqrt(Math.abs(p.delta_bn) / pBnd)));
+            const r = Math.max(2.4, Math.min(9.5, 2.0 + 7.6 * Math.sqrt(Math.abs(p.delta_bn) / pBnd)));
             const fill = p.delta_bn >= 0 ? tealCol : redCol;
             api.drawDot([p.lon, p.lat], r, { fill, stroke: T.strokeContrast, strokeWidth: 1.0, alpha: 0.92 });
             const sign = p.delta_bn >= 0 ? "+" : "−";
@@ -5505,36 +5983,41 @@
             );
           });
 
-          // Clean labels
+          // Clean labels (explicitly identify sage-tinted China so figure-ground stays crystal clear)
+          api.drawLabel("China (+0.16 pp gain)", [108.5, 29.8], {
+            dx: 0, dy: 0, align: "center", size: 11.8, weight: "600", color: tealCol,
+          });
           api.drawLabel("Blockade & 2022 drill zones", [122.4, 24.6], {
-            dx: 12, dy: -8, align: "left", size: 12.2, weight: "600", color: redCol, pill: true,
+            dx: 16, dy: -6, align: "left", size: 12.2, weight: "600", color: redCol, pill: true,
           });
           api.drawLabel("Cargo diverts east of Philippines ↑", [127.0, 14.5], {
             dx: 8, dy: 0, align: "left", size: 12.2, weight: "600", color: tealCol, pill: true,
           });
           api.drawLabel("Malacca", [100.8, 2.8], { dx: -8, dy: 2, align: "right", size: 12, weight: "600", color: T.ink });
 
-          // Compact inline map legend (bottom-left of right hybrid panel)
-          ctx.save();
-          api.resetScreen();
-          const lx = mapRect[0] + 10, ly = mapRect[1] + mapRect[3] - 28;
-          ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.88)" : "rgba(255,255,255,0.92)";
-          ctx.strokeStyle = T.hairline;
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.roundRect(lx, ly - 8, 560, 28, 4);
-          ctx.fill();
-          ctx.stroke();
-          let cx = lx + 12;
-          ctx.font = `500 12px ${FONT}`;
-          ctx.textBaseline = "middle";
-          ctx.textAlign = "left";
-          [
+          // Compact auto-sized inline map legend (soft border)
+          const rLegItems = [
             { kind: "line", color: tealCol, label: "Cargo rises (rerouted)" },
             { kind: "line", color: redCol, label: "Cargo falls" },
             { kind: "zone", color: T.isDark ? "#fbbf24" : "#9a3412", label: "2022 drill / blockade zone" },
             { kind: "dot",  color: T.muted, label: "Port Δ$" },
-          ].forEach((it) => {
+          ];
+          ctx.save();
+          api.resetScreen();
+          ctx.font = `500 12px ${FONT}`;
+          const rLegW = Math.ceil(18 + rLegItems.reduce((acc, it) => acc + ctx.measureText(it.label).width + 30, 0));
+          const lx = mapRect[0] + 10, ly = mapRect[1] + mapRect[3] - 28;
+          ctx.fillStyle = T.isDark ? "rgba(15,23,42,0.92)" : "rgba(255,255,255,0.94)";
+          ctx.strokeStyle = T.frameBorder || T.pillStroke;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(lx, ly - 8, rLegW, 28, 4);
+          ctx.fill();
+          ctx.stroke();
+          let cx = lx + 12;
+          ctx.textBaseline = "middle";
+          ctx.textAlign = "left";
+          rLegItems.forEach((it) => {
             if (it.kind === "line") {
               ctx.strokeStyle = it.color;
               ctx.lineWidth = 3.0;
@@ -5543,7 +6026,7 @@
               ctx.lineTo(cx + 15, ly + 6);
               ctx.stroke();
             } else if (it.kind === "zone") {
-              ctx.fillStyle = "rgba(178,44,44,0.18)";
+              ctx.fillStyle = "rgba(217,119,6,0.22)";
               ctx.strokeStyle = it.color;
               ctx.lineWidth = 1.3;
               ctx.fillRect(cx, ly + 1, 13, 10);
@@ -5556,31 +6039,32 @@
             }
             ctx.fillStyle = T.ink;
             ctx.fillText(it.label, cx + 20, ly + 6);
-            cx += ctx.measureText(it.label).width + 32;
+            cx += ctx.measureText(it.label).width + 30;
           });
           ctx.restore();
         }
       } else {
-        drawAllEdgesSubtle(api, cache, { baseAlpha: 0.20, scale: 0.85 });
+        drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.12 : 0.09, scale: 0.68 });
+        strokeEdgeBucket(api, cache, cache.malaccaDirect.lo, T.red, 0.65, 0.20, [4, 4]);
+        strokeEdgeBucket(api, cache, cache.malaccaDirect.hi, T.red, 1.55, 0.44, [5, 5]);
+        finishRegionalMask(0.84);
         const showBypasses = state.showBypasses !== false;
         if (twData) {
           (twData.campaign_zone || []).forEach((z) => {
-            drawPolyRing(z.pts, { fill: T.red, stroke: T.red, lineWidth: 0.8, dash: [3, 3], alpha: T.isDark ? 0.16 : 0.12 });
+            drawPolyRing(z.pts, { fill: T.red, stroke: T.red, lineWidth: 0.85, dash: [3, 3], alpha: T.isDark ? 0.18 : 0.14 });
           });
           (twData.gate_zones || []).forEach((z) => {
-            drawPolyRing(z.pts, { fill: T.red, stroke: T.red, lineWidth: 0.8, dash: [3, 3], alpha: T.isDark ? 0.20 : 0.16 });
+            drawPolyRing(z.pts, { fill: T.red, stroke: T.red, lineWidth: 0.85, dash: [3, 3], alpha: T.isDark ? 0.22 : 0.18 });
           });
         }
-        strokeEdgeBucket(api, cache, cache.malaccaDirect.lo, T.red, 0.85, 0.24, [4, 4]);
-        strokeEdgeBucket(api, cache, cache.malaccaDirect.hi, T.red, 2.40, 0.64, [5, 5]);
         const malDet = rm.detours && rm.detours.hex_40348;
         if (showBypasses && malDet) {
           drawSegmentedPolyline(api, malDet.bypass_segs, {
-            color: T.amber, width: 4.2, alpha: 0.96, frac: progress, smooth: true, gentleSmooth: true, stride: 2, halo: true, arrows: [0.35, 0.72],
+            color: T.amber, width: 4.0, alpha: 0.96, frac: progress, smooth: true, gentleSmooth: true, stride: 2, halo: true, arrows: [0.35, 0.72],
           });
           if (malDet.bypass2_segs) {
             drawSegmentedPolyline(api, malDet.bypass2_segs, {
-              color: T.teal, width: 2.6, alpha: 0.84, dash: [5, 4], frac: progress, smooth: true, gentleSmooth: true, stride: 2,
+              color: T.teal, width: 2.6, alpha: 0.88, dash: [5, 4], frac: progress, smooth: true, gentleSmooth: true, stride: 2, halo: true,
             });
           }
           if (!motionPaused && progress > 0.85) {
@@ -5637,7 +6121,19 @@
       }
     }
 
+    finishGlobe();
     ctx.restore();
+
+    // Delicate 1px editorial border around framed regional maps (drawn cleanly on top of clip)
+    if (!useRobinson && !isHubGrid) {
+      ctx.save();
+      rawApi.resetScreen();
+      rawApi.roundedRectPath(ctx, mapRect[0] + 0.5, mapRect[1] + 0.5, mapRect[2] - 1, mapRect[3] - 1, 5);
+      ctx.strokeStyle = T.frameBorder;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
 

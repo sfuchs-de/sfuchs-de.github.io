@@ -43,10 +43,15 @@
       panelBg: "#ffffff",
       panelBorder: "transparent",
       ocean: "#ffffff",        /* Seamless frameless TeX canvas */
-      land: "#ebebee",         /* Clean neutral Beamer map land */
-      landMuted: "#f3f4f6",
-      coast: "#c5ccd6",
+      oceanMap: "#f1f6fa",     /* Editorial cool-pale ocean wash for framed maps */
+      oceanHighSeas: "#f6fafd",/* Whisper-soft high-seas tint under shaded EEZs */
+      frameBorder: "#d2dce6",  /* Crisp soft map frame */
+      hairline: "#cbd5e1",     /* Subtle legend / divider stroke */
+      land: "#e8ecef",         /* Clean warm-stone Beamer map land */
+      landMuted: "#f2f4f7",
+      coast: "#bcc7d3",
       graticule: null,         /* Zero noisy grid unless explicitly opted in */
+      graticuleSoft: "rgba(100, 116, 139, 0.095)",
       ink: "#000000",
       inkSoft: "#1f2937",
       muted: "#666666",
@@ -78,10 +83,15 @@
       panelBg: "#0e131d",
       panelBorder: "transparent",
       ocean: "#0e131d",        /* Seamless frameless dark canvas */
-      land: "#1d2738",
+      oceanMap: "#0c1423",     /* Deep slate ocean wash for framed dark maps */
+      oceanHighSeas: "#0b1220",/* Subtle dark high-seas tint under shaded EEZs */
+      frameBorder: "rgba(148, 163, 184, 0.24)",
+      hairline: "rgba(148, 163, 184, 0.28)",
+      land: "#1b2638",
       landMuted: "#151d2b",
       coast: "#3b4e6b",
       graticule: null,
+      graticuleSoft: "rgba(148, 163, 184, 0.085)",
       ink: "#f1f5f9",
       inkSoft: "#cbd5e1",
       muted: "#94a3b8",
@@ -293,6 +303,10 @@
         hits.push({ kind: "country", paths: country.paths, html, onClick });
       },
 
+      addHitCountryWithCam(paths, cam, html, onClick = null) {
+        hits.push({ kind: "country", paths, cam, html, onClick });
+      },
+
       /* --------------------------------------------------------------------
          Geographic Cartography Primitives
          -------------------------------------------------------------------- */
@@ -303,10 +317,12 @@
           landFill = T.land,
           coastStroke = T.coast,
           graticule = T.graticule,
+          graticuleStep = null,
           choropleth = null,
           underLand = null,
           clipRect = null,
           radius = 6,
+          borderStroke = null,
         } = opts;
 
         ctx.save();
@@ -322,15 +338,17 @@
         applyCameraTransform();
 
         if (graticule) {
+          const stepLon = graticuleStep || (camera.k > 10 ? 10 : 30);
+          const stepLat = graticuleStep || (camera.k > 10 ? 10 : 15);
           ctx.strokeStyle = graticule;
-          ctx.lineWidth = 0.65 / camera.k;
-          for (let lon = -150; lon <= 180; lon += 30) {
+          ctx.lineWidth = 0.6 / camera.k;
+          for (let lon = -180; lon <= 180; lon += stepLon) {
             ctx.beginPath();
             ctx.moveTo(lon, mercY(75));
             ctx.lineTo(lon, mercY(-58));
             ctx.stroke();
           }
-          for (let lat = -45; lat <= 60; lat += 15) {
+          for (let lat = -60; lat <= 75; lat += stepLat) {
             ctx.beginPath();
             ctx.moveTo(-180, mercY(lat));
             ctx.lineTo(180, mercY(lat));
@@ -357,6 +375,16 @@
           }
         }
         ctx.restore();
+
+        if (clipRect && borderStroke) {
+          ctx.save();
+          resetScreenTransform();
+          roundedRectPath(ctx, clipRect[0] + 0.5, clipRect[1] + 0.5, clipRect[2] - 1, clipRect[3] - 1, radius);
+          ctx.strokeStyle = borderStroke;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.restore();
+        }
       },
 
       drawPolyline(pts, opts = {}) {
@@ -1025,12 +1053,16 @@
         }
       }
 
-      applyCameraTransform();
       const px = sx * dpr;
       const py = sy * dpr;
       for (let i = hits.length - 1; i >= 0; i--) {
         const h = hits[i];
         if (h.kind === "country") {
+          if (h.cam) {
+            ctx.setTransform(h.cam.k * dpr, 0, 0, h.cam.k * dpr, h.cam.x * dpr, h.cam.y * dpr);
+          } else {
+            applyCameraTransform();
+          }
           for (const p of h.paths) {
             if (ctx.isPointInPath(p, px, py)) {
               return { hit: h, sx, sy };
