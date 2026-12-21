@@ -365,7 +365,7 @@
             <ul class="bq-list compact">
               <li>
                 <strong>Workhorse spatial-routing model (exogenous costs):</strong> importers source and route over ocean network <span data-math="(\\mathcal{N},\\mathcal{E})"></span> taking lane costs <span data-math="\\kappa_e"></span> as given, before we endogenize shipping supply.
-                <div class="c-muted" style="font-size:0.84em;margin-top:3px">E.g. Allen&nbsp;&amp;&nbsp;Arkolakis (2014, 2022); Donaldson&nbsp;&amp;&nbsp;Hornbeck (2016); Donaldson (2018); Fajgelbaum&nbsp;&amp;&nbsp;Schaal (2020); Co&scedil;ar&nbsp;&amp;&nbsp;Thomas (2021); Ganapati, Wong&nbsp;&amp;&nbsp;Ziv (2024); Fuchs&nbsp;&amp;&nbsp;Wong (2026).</div>
+                <div class="c-muted" style="font-size:0.84em;margin-top:3px">E.g. Fajgelbaum&nbsp;&amp;&nbsp;Schaal (2020); Allen&nbsp;&amp;&nbsp;Arkolakis (2022); Ganapati, Wong&nbsp;&amp;&nbsp;Ziv (2024); Heiland et&nbsp;al. (2025); Fuchs&nbsp;&amp;&nbsp;Wong (2026).</div>
               </li>
               <li class="${stage < 2 ? "bq-dim" : ""}">
                 Building on <strong>Allen &amp; Arkolakis (2022)</strong> and <strong>Allen, Fuchs &amp; Wong (2025)</strong>, country <span data-math="m"></span>'s first-order welfare loss is:
