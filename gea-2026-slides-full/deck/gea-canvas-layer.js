@@ -15,6 +15,78 @@
      - Frameless Light (BQ Beamer) + Dark (Obsidian Slate) theme adaptation
    ========================================================================== */
 (function () {
+  // Exact global equal-area 100-km hexagonal ocean lattice (pointy-top, contiguous edge-to-edge tiling)
+  const HEX_W = 1.113731;
+  const HEX_LON0 = 0.973532;
+  const HEX_DSIN = 0.0127137;
+  const HEX_SIN0 = 0.0015735;
+
+  function hexCellIndex(lon, lat) {
+    const k = Math.round((Math.sin((lat * Math.PI) / 180) - HEX_SIN0) / HEX_DSIN);
+    const m = Math.round((lon - HEX_LON0 - 0.5 * HEX_W * (k & 1)) / HEX_W);
+    return [k, m];
+  }
+
+  function hexCellCenter(k, m) {
+    const lonC = HEX_LON0 + (m + 0.5 * (k & 1)) * HEX_W;
+    const sinC = Math.max(-0.999, Math.min(0.999, HEX_SIN0 + k * HEX_DSIN));
+    return [lonC, (Math.asin(sinC) * 180) / Math.PI];
+  }
+
+  function hexCellVertices(k, m) {
+    const lonC = HEX_LON0 + (m + 0.5 * (k & 1)) * HEX_W;
+    const sinC = HEX_SIN0 + k * HEX_DSIN;
+    const toLat = (s) => (Math.asin(Math.max(-0.999, Math.min(0.999, s))) * 180) / Math.PI;
+    const hw = HEX_W * 0.5;
+    const sTop = sinC + (2 / 3) * HEX_DSIN;
+    const sUp = sinC + (1 / 3) * HEX_DSIN;
+    const sDn = sinC - (1 / 3) * HEX_DSIN;
+    const sBot = sinC - (2 / 3) * HEX_DSIN;
+    return [
+      [lonC, toLat(sTop)],
+      [lonC + hw, toLat(sUp)],
+      [lonC + hw, toLat(sDn)],
+      [lonC, toLat(sBot)],
+      [lonC - hw, toLat(sDn)],
+      [lonC - hw, toLat(sUp)],
+    ];
+  }
+
+  function traceHexCellProj(ctx, k, m, projFn) {
+    const verts = hexCellVertices(k, m);
+    const p0 = projFn(verts[0]);
+    ctx.moveTo(p0[0], p0[1]);
+    for (let i = 1; i < 6; i++) {
+      const pi = projFn(verts[i]);
+      ctx.lineTo(pi[0], pi[1]);
+    }
+    ctx.closePath();
+  }
+
+  function drawContiguousHexGrid(ctx, bounds, projFn, { fill = null, stroke = null, lineWidth = 0.8 } = {}) {
+    const [minLon, minLat, maxLon, maxLat] = bounds;
+    const kMin = Math.floor((Math.sin((minLat * Math.PI) / 180) - HEX_SIN0) / HEX_DSIN) - 2;
+    const kMax = Math.ceil((Math.sin((maxLat * Math.PI) / 180) - HEX_SIN0) / HEX_DSIN) + 2;
+    const mMin = Math.floor((minLon - HEX_LON0) / HEX_W) - 2;
+    const mMax = Math.ceil((maxLon - HEX_LON0) / HEX_W) + 2;
+    ctx.beginPath();
+    for (let k = kMin; k <= kMax; k++) {
+      for (let m = mMin; m <= mMax; m++) {
+        traceHexCellProj(ctx, k, m, projFn);
+      }
+    }
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    }
+  }
+
   // Canonical exhibit geometry grid (exact pixel lock with gea-charts-layer.js & BQCanvasStage.GRID)
   const MAP_RECT        = [648, 174, 896, 598];
   const HYBRID_LEFT     = [56, 128, 650, 562];
@@ -3910,30 +3982,12 @@
     ctx.fillStyle = oceanWash;
     ctx.fillRect(rightRect[0], rightRect[1], rightRect[2], rightRect[3]);
 
-    // 2. Actual 100-km ocean hex honeycomb mesh UNDER coastlines!
-    const hexPts = d.inset_hexes || [];
-    const screenHexes = hexPts.map(projIn);
-    // Estimate local hex cell radius in screen px from nearest-neighbor spacing
-    let minD = 9999;
-    const sampleN = Math.min(screenHexes.length, 40);
-    for (let i = 0; i < sampleN; i++) {
-      for (let j = i + 1; j < screenHexes.length; j++) {
-        const dd = Math.hypot(screenHexes[i][0] - screenHexes[j][0], screenHexes[i][1] - screenHexes[j][1]);
-        if (dd > 6 && dd < minD) minD = dd;
-      }
-    }
-    const hexRad = minD < 9999 ? minD * 0.56 : 14;
-    ctx.fillStyle = hexFill;
-    ctx.strokeStyle = hexStroke;
-    ctx.lineWidth = 0.85;
-    for (let i = 0; i < screenHexes.length; i++) {
-      const [hx, hy] = screenHexes[i];
-      if (hx < rightRect[0] - hexRad || hx > rightRect[0] + rightRect[2] + hexRad) continue;
-      if (hy < rightRect[1] - hexRad || hy > rightRect[1] + rightRect[3] + hexRad) continue;
-      hexPath(hx, hy, hexRad);
-      ctx.fill();
-      ctx.stroke();
-    }
+    // 2. Full contiguous edge-to-edge 100-km ocean hex honeycomb mesh UNDER coastlines!
+    drawContiguousHexGrid(ctx, d.inset_bounds, projIn, {
+      fill: hexFill,
+      stroke: hexStroke,
+      lineWidth: 0.85,
+    });
 
     // 3. Crisp land polygons on top of ocean hex mesh so coastlines slice cleanly
     ctx.save();
@@ -3956,19 +4010,32 @@
       drawScreenPolyline(detourSmooth, projIn, { color: colDetour, width: 3.6, dash: [9, 5], alpha: 0.98, halo: true });
     }
 
-    // 5. Highlighted SINGLE removed 100-km ocean hex cell with crisp X & subtle pulse
-    const [rmx, rmy] = projIn([d.removed.lon, d.removed.lat]);
+    // 5. Highlighted SINGLE removed 100-km ocean hex cell (locked flush to exact lattice cell!)
+    const [rk, rmIdx] = hexCellIndex(d.removed.lon, d.removed.lat);
+    const [rmx, rmy] = projIn(hexCellCenter(rk, rmIdx));
+    const rmVerts = hexCellVertices(rk, rmIdx).map(projIn);
+    const hexRad = Math.hypot(rmVerts[0][0] - rmx, rmVerts[0][1] - rmy);
+    const traceRemovedHex = (scale = 1) => {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const vx = rmx + (rmVerts[i][0] - rmx) * scale;
+        const vy = rmy + (rmVerts[i][1] - rmy) * scale;
+        if (i === 0) ctx.moveTo(vx, vy);
+        else ctx.lineTo(vx, vy);
+      }
+      ctx.closePath();
+    };
     if (showDetour) {
       if (!motionPaused) {
         const pulse = (time * 0.45) % 1;
-        hexPath(rmx, rmy, hexRad * (1.05 + pulse * 0.85));
+        traceRemovedHex(1.04 + pulse * 0.85);
         ctx.strokeStyle = colDetour;
         ctx.globalAlpha = (1 - pulse) * 0.55;
         ctx.lineWidth = 1.6;
         ctx.stroke();
         ctx.globalAlpha = 1;
       }
-      hexPath(rmx, rmy, Math.max(10, hexRad * 1.02));
+      traceRemovedHex(1.0);
       ctx.fillStyle = T.isDark ? "#991b1b" : "#1e293b";
       ctx.fill();
       ctx.strokeStyle = colDetour;
@@ -4025,7 +4092,7 @@
       }
     } else {
       // Subtle highlight of target cell g before removal
-      hexPath(rmx, rmy, Math.max(10, hexRad * 1.02));
+      traceRemovedHex(1.0);
       ctx.fillStyle = T.isDark ? "rgba(56,189,248,0.22)" : "rgba(13,107,128,0.16)";
       ctx.fill();
       ctx.strokeStyle = colBase;
@@ -4413,12 +4480,39 @@
       };
     }
 
+    const twActiveView =
+      mapMode === "taiwan_blockade"
+        ? state.twView || ((state.twStage != null ? Number(state.twStage) : 2) < 2 ? "zones" : "reroute")
+        : null;
+
     const underLand =
       mapMode === "irina_eez_live"
         ? (uCtx, uCam) => drawEezUnderlyingAreas(uCtx, uCam, cache, T, (state.eezView || "own_foreign") === "blocs")
-        : mapMode === "taiwan_blockade" &&
-          (state.twView || ((state.twStage != null ? Number(state.twStage) : 2) < 2 ? "zones" : "reroute")) !== "zones" &&
-          window.TAIWAN_BLOCKADE_DATA
+        : mapMode === "taiwan_blockade" && twActiveView === "zones" && window.TAIWAN_BLOCKADE_DATA
+        ? (uCtx, uCam) => {
+            const tw = window.TAIWAN_BLOCKADE_DATA;
+            uCtx.save();
+            // 1. Subtle contiguous 100-km ocean hex honeycomb covering the East/South China Sea
+            drawContiguousHexGrid(uCtx, [100, 3, 140, 35], api.worldProject, {
+              fill: null,
+              stroke: T.isDark ? "rgba(148,163,184,0.14)" : "rgba(71,85,105,0.14)",
+              lineWidth: 0.72 / uCam.k,
+            });
+            // 2. All 71 restricted 100-km ocean hexes tiled edge-to-edge under 50m coastlines!
+            uCtx.beginPath();
+            (tw.cut_cells || []).forEach((pt) => {
+              const [k, m] = hexCellIndex(pt[0], pt[1]);
+              traceHexCellProj(uCtx, k, m, api.worldProject);
+            });
+            uCtx.fillStyle = T.isDark ? "rgba(248,113,113,0.44)" : "rgba(178,44,44,0.38)";
+            uCtx.fill();
+            uCtx.strokeStyle = T.isDark ? "rgba(252,165,165,0.88)" : "rgba(153,27,27,0.80)";
+            uCtx.lineWidth = 0.95 / uCam.k;
+            uCtx.lineJoin = "round";
+            uCtx.stroke();
+            uCtx.restore();
+          }
+        : mapMode === "taiwan_blockade" && twActiveView !== "zones" && window.TAIWAN_BLOCKADE_DATA
         ? (uCtx, uCam) => {
             const tw = window.TAIWAN_BLOCKADE_DATA;
             const bnd = tw.bound_bn || 200;
@@ -5843,20 +5937,17 @@
           // VIEW 1: Restricted waters — Campaign & gate polygons, 71 cut hex cells, and 6 Aug 2022 PLA drill zones
           drawAllEdgesSubtle(api, cache, { baseAlpha: T.isDark ? 0.14 : 0.10, scale: 0.72 });
 
+          // 71 certified restricted 100-km sea hex cells are tiled edge-to-edge cleanly under 50m coastlines above.
+          // Add subtle campaign & gate outlines on top for geographic grouping.
           (twData.campaign_zone || []).forEach((z) => {
             drawPolyRing(z.pts, {
-              fill: T.red, stroke: T.red, lineWidth: 1.0, dash: [4, 3], alpha: T.isDark ? 0.20 : 0.14,
+              fill: null, stroke: T.red, lineWidth: 1.0, dash: [4, 3], alpha: T.isDark ? 0.65 : 0.55,
             });
           });
           (twData.gate_zones || []).forEach((z) => {
             drawPolyRing(z.pts, {
-              fill: T.red, stroke: T.red, lineWidth: 1.1, dash: [4, 3], alpha: T.isDark ? 0.26 : 0.20,
+              fill: null, stroke: T.red, lineWidth: 1.1, dash: [4, 3], alpha: T.isDark ? 0.72 : 0.62,
             });
-          });
-
-          // 71 certified restricted 100-km sea hex cells
-          (twData.cut_cells || []).forEach((pt) => {
-            drawHexMarker(pt, 5.4, { fill: T.red, stroke: T.strokeContrast, lineWidth: 0.85, alpha: 0.90 });
           });
 
           // 6 official August 2022 PLA military exercise exclusion zones (crisp amber-crimson hatched boxes)
