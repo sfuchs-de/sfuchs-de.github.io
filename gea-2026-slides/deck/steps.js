@@ -736,7 +736,7 @@
               <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}^S_{h,i}=\\mathbf{1}\\{i=n_h\\}+\\sum_k W_{h,ki}\\mathcal{P}^S_{h,k}, \\quad \\mathcal{Q}^S_{h,j}=\\mathbf{1}\\{j=n_h\\}+\\sum_k W_{h,jk}\\mathcal{Q}^S_{h,k}, \\quad ${charterTerm}."></div>
             </li>
             <li class="${stage < 3 ? "bq-dim" : ""}">
-              <strong>Hotelling's lemma &amp; link clearing:</strong> differentiating <span data-math="\\rho_h(q)"></span> delivers rotational supply gravity clearing every directed leg (<span data-math="S_e^D=S_e^S"></span>):
+              <strong>Hotelling's lemma &amp; link clearing:</strong> differentiating <span data-math="\\rho_h(q)"></span> delivers rotational supply gravity clearing every leg (<span data-math="S_e^D=S_e^S"></span>):
               <div class="bq-eq-wrap"><div class="bq-eq boxed compact" data-display="true" data-math="${demPart} \\;=\\; ${supPart}"></div></div>
               ${explainHtml}
             </li>

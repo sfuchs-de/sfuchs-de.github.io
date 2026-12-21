@@ -285,12 +285,12 @@
   function makeV3ArchStep({ key, label, start, end, print = false, stage = 4 }) {
     const lead =
       stage === 1
-        ? `<strong>1. Trade &amp; routing:</strong> at given lane costs <span data-math="\\kappa_e"></span>, sourcing, sequential routing, and domestic clearing pin down cargo demand <span class="c-blue" data-math="S_e^D"></span>.`
+        ? `<strong>1. Trade &amp; routing:</strong> given lane costs <span data-math="\\kappa_e"></span>, sourcing and sequential routing pin down cargo demand <span class="c-blue" data-math="S_e^D"></span>.`
         : stage === 2
-        ? `<strong>2. Multi-stop vessel supply:</strong> fixed fleets <span data-math="K_h"></span> allocate indivisible ships across closed rotations (complements on a loop, substitutes across loops) &rarr; <span class="c-red" data-math="S_e^S"></span>.`
+        ? `<strong>2. Vessel supply:</strong> fixed fleets <span data-math="K_h"></span> choose closed loops (complements along a loop, substitutes across) &rarr; <span class="c-red" data-math="S_e^S"></span>.`
         : stage === 3
-        ? `<strong>3. Disaggregated freight clearing:</strong> clearing every ocean leg (<span data-math="S_e^D = S_e^S"></span>) pins down endogenous freight rates <span class="c-red" data-math="q_e"></span> and fleet rentals <span data-math="\\rho_h"></span>.`
-        : `<strong>4. Closing the fixed point:</strong> endogenous freight <span class="c-red" data-math="q_e/v_e"></span> and port congestion <span class="c-teal" data-math="D_p(\\Theta_p)"></span> feed straight back into generalized trade costs <span class="c-blue" data-math="\\kappa_e"></span>.`;
+        ? `<strong>3. Freight clearing:</strong> clearing every ocean leg (<span data-math="S_e^D = S_e^S"></span>) pins down freight rates <span class="c-red" data-math="q_e"></span> and fleet rents <span data-math="\\rho_h"></span>.`
+        : `<strong>4. Fixed point:</strong> endogenous freight <span class="c-red" data-math="q_e/v_e"></span> and port congestion <span class="c-teal" data-math="D_p(\\Theta_p)"></span> feed back into trade costs <span class="c-blue" data-math="\\kappa_e"></span>.`;
     return {
       key,
       slideId: "model_arch",
@@ -303,7 +303,7 @@
       end,
       print,
       copy: `
-        <ul class="bq-list tight" style="margin:0 0 10px;min-height:66px">
+        <ul class="bq-list tight" style="margin:0 0 12px;min-height:40px">
           <li style="margin:0">${lead}</li>
         </ul>
         ${jointArchHtml(stage, true)}
@@ -986,23 +986,23 @@
         return `
           <ul class="bq-list">
             <li>
-              <strong>Geography:</strong> <span data-math="M"></span> countries with domestic ports <span data-math="\\mathcal{N}_m"></span> on directed maritime graph <span data-math="\\mathcal{G}=(\\mathcal{N},\\mathcal{E})"></span>.
+              <strong>Geography:</strong> <span data-math="M"></span> countries with domestic ports on a directed maritime network.
               <ul class="bq-sub">
-                <li>Fixed national labor <span data-math="\\bar L_m"></span>, port capacity <span data-math="K_p^P"></span>, and short-run carrier fleets <span class="c-red" data-math="K_h"></span> (home ports <span data-math="n_h"></span>).</li>
+                <li>Fixed national labor <span data-math="\\bar L_m"></span>, port capacity <span data-math="K_p^P"></span>, and short-run carrier fleets <span class="c-red" data-math="K_h"></span>.</li>
               </ul>
             </li>
             <li class="${stage < 2 ? "bq-dim" : ""}">
-              <strong>Demand &amp; production:</strong> CES Armington (<span data-math="\\sigma>1"></span>) and linear labor production <span data-math="Y_i=A_i L_i"></span>.
+              <strong>Standard spatial trade:</strong> CES Armington demand (<span data-math="\\sigma>1"></span>) and linear labor production.
               <ul class="bq-sub">
-                <li>Competitive prices <span data-math="p_i=w_i/A_i"></span>, income <span data-math="y_i=w_i L_i"></span>, and goods clearing <span data-math="y_i=\\sum_d X_{id}"></span>.</li>
+                <li>Competitive pricing, labor income <span data-math="y_i=w_i L_i"></span>, and bilateral goods clearing.</li>
               </ul>
             </li>
             <li class="${stage < 3 ? "bq-dim" : ""}">
-              <strong>Welfare &amp; domestic mobility:</strong> workers move freely within each country, equalizing real welfare:
-              <div class="bq-eq compact" data-display="true" data-math="W_m = u_i\\frac{E_i/L_i}{P_i} \\quad (L_i>0), \\qquad \\sum_{i\\in\\mathcal{N}_m} L_i = \\bar L_m."></div>
+              <strong>Domestic mobility:</strong> workers move freely across domestic ports, equalizing real welfare:
+              <div class="bq-eq compact" data-display="true" data-math="W_m = u_i\\frac{E_i/L_i}{P_i}, \\qquad \\sum_{i\\in\\mathcal{N}_m} L_i = \\bar L_m."></div>
             </li>
             <li class="${stage < 4 ? "bq-dim" : ""}">
-              <strong>Shipping link:</strong> delivered prices <span data-math="p_{ij}=p_i\\tau_{ij}"></span> couple <strong class="c-blue">cargo routing</strong> with <strong class="c-red">endogenous disaggregated freight markets</strong> (indivisible fleets on rotations).
+              <strong>Shipping link:</strong> bilateral trade costs <span data-math="\\tau_{ij}"></span> couple <strong class="c-blue">cargo routing</strong> with <strong class="c-red">endogenous disaggregated freight markets</strong> (indivisible fleets on rotations).
             </li>
           </ul>
         `;
@@ -1083,11 +1083,11 @@
               <div class="bq-eq compact" data-display="true" data-math="${kappaTex}"></div>
             </li>
             <li class="${stage < 2 ? "bq-dim" : ""}">
-              <strong>Recursive port access:</strong> sequential routing collapses all multi-stop paths into upstream goods (<span data-math="\\mathcal{P}_i"></span>) and downstream demand (<span data-math="\\mathcal{Q}_j"></span>):
+              <strong>Recursive port access:</strong> multi-stop paths collapse into upstream goods (<span data-math="\\mathcal{P}_i"></span>) and downstream demand (<span data-math="\\mathcal{Q}_j"></span>):
               <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}_i = \\frac{y_i}{\\mathcal{Q}_i} + \\sum_k \\kappa_{ki}^{-\\theta}\\mathcal{P}_k, \\qquad \\mathcal{Q}_j = \\frac{E_j}{\\mathcal{P}_j} + \\sum_k \\kappa_{jk}^{-\\theta}\\mathcal{Q}_k."></div>
             </li>
             <li class="${stage < 3 ? "bq-dim" : ""}">
-              <strong class="c-blue">Link cargo demand:</strong>
+              <strong class="c-blue">Link cargo demand</strong> (container slots, converting dollar flows via unit value <span data-math="v_e"></span>):
               <div class="bq-eq-wrap"><div class="bq-eq boxed compact" data-display="true" data-math="${demBoxTex}"></div></div>
             </li>
           </ul>
@@ -1101,12 +1101,12 @@
   function makeV3SupplyStep({ key, label, start, end, print = false, stage = 3 }) {
     const weightTex =
       stage === 1
-        ? `W_{he} \\;=\\; a_{he}\\,\\exp\\!\\Bigl(\\varphi\\Bigl[\\hired{\\underbrace{\\tfrac{R_{he}}{\\rho_h}}_{\\text{rev./rent}}} - \\underbrace{d_e}_{\\text{days}}\\Bigr]\\Bigr)`
-        : `W_{he} \\;=\\; a_{he}\\,\\exp\\!\\Bigl(\\varphi\\Bigl[\\underbrace{\\tfrac{R_{he}}{\\rho_h}}_{\\text{rev./rent}} - \\underbrace{d_e}_{\\text{days}}\\Bigr]\\Bigr)`;
+        ? `W_{he} \\;=\\; a_{he}\\,\\exp\\!\\Bigl(\\varphi\\Bigl[\\hired{\\underbrace{\\tfrac{R_{he}(q_e,\\rho_h)}{\\rho_h}}_{\\text{leg rev./rent}}} - \\underbrace{d_e}_{\\text{days}}\\Bigr]\\Bigr)`
+        : `W_{he} \\;=\\; a_{he}\\,\\exp\\!\\Bigl(\\varphi\\Bigl[\\underbrace{\\tfrac{R_{he}(q_e,\\rho_h)}{\\rho_h}}_{\\text{leg rev./rent}} - \\underbrace{d_e}_{\\text{days}}\\Bigr]\\Bigr)`;
     const supBoxTex =
       stage < 3
-        ? `\\cdim{S^S_{he} \\;=\\; K_h\\frac{\\partial\\rho_h}{\\partial q_e} \\;=\\; \\widetilde\\Lambda_h\\,W_{he}\\,\\mathcal{P}^S_{h,i(e)}\\,\\mathcal{Q}^S_{h,j(e)}\\,u_{he}^{1-1/\\zeta}}`
-        : `\\textcolor{#b22c2c}{S^S_{he}} \\;=\\; K_h\\frac{\\partial\\rho_h}{\\partial q_e} \\;=\\; \\widetilde\\Lambda_h\\,W_{he}\\,\\hired{\\textcolor{#b22c2c}{\\mathcal{P}^S_{h,i(e)}\\,\\mathcal{Q}^S_{h,j(e)}}}\\,\\textcolor{#007a72}{u_{he}^{1-1/\\zeta}}`;
+        ? `\\cdim{S^S_{he} \\;=\\; K_h\\frac{\\partial\\rho_h}{\\partial q_e} \\;=\\; \\underbrace{\\widetilde\\Lambda_h\\,W_{he}}_{\\text{fleet }K_h\\text{ \\& leg}} \\;\\cdot\\; \\underbrace{\\mathcal{P}^S_{h,i(e)}\\,\\mathcal{Q}^S_{h,j(e)}}_{\\text{loop complementarity}} \\;\\cdot\\; \\underbrace{u_{he}^{1-1/\\zeta}}_{\\text{slot load}}}`
+        : `\\textcolor{#b22c2c}{S^S_{he}} \\;=\\; K_h\\frac{\\partial\\rho_h}{\\partial q_e} \\;=\\; \\underbrace{\\widetilde\\Lambda_h\\,W_{he}}_{\\text{fleet }K_h\\text{ \\& leg}} \\;\\cdot\\; \\hired{\\underbrace{\\textcolor{#b22c2c}{\\mathcal{P}^S_{h,i(e)}\\,\\mathcal{Q}^S_{h,j(e)}}}_{\\text{loop complementarity}}} \\;\\cdot\\; \\underbrace{\\textcolor{#007a72}{u_{he}^{1-1/\\zeta}}}_{\\text{slot load}}`;
     return {
       key,
       slideId: "model-supply",
@@ -1165,12 +1165,15 @@
         return `
           <ul class="bq-list deriv">
             <li>
-              <strong>Fixed fleets &amp; flexible loads:</strong> carriers (<span data-math="K_h"></span>, home <span data-math="n_h"></span>) pick slot loads <span data-math="u_{he}"></span> and chain closed rotations:
+              <strong>Fixed fleets &amp; flexible loads:</strong> carriers (<span data-math="K_h"></span>, home <span data-math="n_h"></span>) load paid slots (<span data-math="q_e"></span>, share <span data-math="u_{he}"></span>) or sail empty on closed loops:
               <div class="bq-eq compact" data-display="true" data-math="${weightTex}"></div>
             </li>
             <li class="${stage < 2 ? "bq-dim" : ""}">
-              <strong>Recursive loop revenue:</strong> Bellman access (<span data-math="\\mathcal{P}^S_{h,i}"></span> arrivals, <span data-math="\\mathcal{Q}^S_{h,j}"></span> continuation) pins down daily rent <span data-math="\\rho_h(q)"></span>:
-              <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}^S_{h,i} = \\mathbf{1}\\{i=n_h\\} + \\sum_k W_{h,ki}\\mathcal{P}^S_{h,k}, \\quad \\mathcal{Q}^S_{h,j} = \\mathbf{1}\\{j=n_h\\} + \\sum_k W_{h,jk}\\mathcal{Q}^S_{h,k}, \\quad \\mathcal{Q}^S_{h,n_h}-1 = \\bar\\Psi_h."></div>
+              <strong>Recursive loop revenue:</strong> Bellman access (<span data-math="\\mathcal{P}^S_{h,i}"></span> from home, <span data-math="\\mathcal{Q}^S_{h,j}"></span> back home) mirrors cargo routing:
+              <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}^S_{h,i} = \\mathbf{1}\\{i=n_h\\} + \\sum_k W_{h,ki}\\mathcal{P}^S_{h,k}, \\qquad \\mathcal{Q}^S_{h,j} = \\mathbf{1}\\{j=n_h\\} + \\sum_k W_{h,jk}\\mathcal{Q}^S_{h,k}."></div>
+              <ul class="bq-sub">
+                <li>Zero-profit fleet chartering (<span data-math="\\mathcal{Q}^S_{h,n_h}(\\rho_h)-1 = \\bar\\Psi_h"></span>) pins down one daily rent <span class="c-red" data-math="\\rho_h(q)"></span> per fleet.</li>
+              </ul>
             </li>
             <li class="${stage < 3 ? "bq-dim" : ""}">
               <strong class="c-red">Rotational supply gravity</strong> (Hotelling&rsquo;s lemma):
@@ -1187,12 +1190,12 @@
   function makeV3ClearingStep({ key, label, start, end, print = false, stage = 3 }) {
     const demPart =
       stage === 1
-        ? `\\hiblue{\\eqpart{demand}{\\underbrace{\\frac{\\kappa_e^{-\\theta}}{v_e}\\,\\textcolor{#3333b3}{\\mathcal{P}_{i(e)}\\,\\mathcal{Q}_{j(e)}}}_{\\text{cargo demand }(S_e^D)}}}`
-        : `\\eqpart{demand}{\\underbrace{\\frac{\\kappa_e^{-\\theta}}{v_e}\\,\\textcolor{#3333b3}{\\mathcal{P}_{i(e)}\\,\\mathcal{Q}_{j(e)}}}_{\\text{cargo demand }(S_e^D)}}`;
+        ? `\\hiblue{\\underbrace{\\frac{\\kappa_e^{-\\theta}}{v_e}\\,\\textcolor{#3333b3}{\\mathcal{P}_{i(e)}\\,\\mathcal{Q}_{j(e)}}}_{\\text{cargo demand }(S_e^D)}}`
+        : `\\underbrace{\\frac{\\kappa_e^{-\\theta}}{v_e}\\,\\textcolor{#3333b3}{\\mathcal{P}_{i(e)}\\,\\mathcal{Q}_{j(e)}}}_{\\text{cargo demand }(S_e^D)}`;
     const supPart =
       stage === 1
-        ? `\\hired{\\eqpart{supply}{\\underbrace{\\sum_{h\\in\\mathcal{H}}\\widetilde\\Lambda_h\\,W_{he}\\,\\textcolor{#b22c2c}{\\mathcal{P}^S_{h,i(e)}\\,\\mathcal{Q}^S_{h,j(e)}}\\,\\textcolor{#007a72}{u_{he}^{1-1/\\zeta}}}_{\\text{multi-stop vessel supply }(S_e^S)}}}`
-        : `\\eqpart{supply}{\\underbrace{\\sum_{h\\in\\mathcal{H}}\\widetilde\\Lambda_h\\,W_{he}\\,\\textcolor{#b22c2c}{\\mathcal{P}^S_{h,i(e)}\\,\\mathcal{Q}^S_{h,j(e)}}\\,\\textcolor{#007a72}{u_{he}^{1-1/\\zeta}}}_{\\text{multi-stop vessel supply }(S_e^S)}}`;
+        ? `\\hired{\\underbrace{\\sum_{h\\in\\mathcal{H}}\\widetilde\\Lambda_h\\,W_{he}\\,\\textcolor{#b22c2c}{\\mathcal{P}^S_{h,i(e)}\\,\\mathcal{Q}^S_{h,j(e)}}\\,\\textcolor{#007a72}{u_{he}^{1-1/\\zeta}}}_{\\text{multi-stop vessel supply }(S_e^S)}}`
+        : `\\underbrace{\\sum_{h\\in\\mathcal{H}}\\widetilde\\Lambda_h\\,W_{he}\\,\\textcolor{#b22c2c}{\\mathcal{P}^S_{h,i(e)}\\,\\mathcal{Q}^S_{h,j(e)}}\\,\\textcolor{#007a72}{u_{he}^{1-1/\\zeta}}}_{\\text{multi-stop vessel supply }(S_e^S)}`;
     return {
       key,
       slideId: "model-clearing",
@@ -1251,29 +1254,22 @@
           `;
         }
         return `
-          <div data-eq-scope="v3model">
-            <ul class="bq-list deriv">
-              <li>
-                <strong>Disaggregated link clearing (<span data-math="S_e^D = S_e^S"></span>):</strong> every directed ocean leg clears recursive cargo demand against multi-stop vessel supply:
-                <div class="bq-eq-wrap"><div class="bq-eq boxed" data-display="true" data-math="${demPart} \\;=\\; ${supPart}"></div></div>
-              </li>
-              <li class="${stage < 2 ? "bq-dim" : ""}">
-                <strong>Two propagation channels</strong> operate inside vessel supply:
-                <ul class="bq-sub">
-                  <li><strong class="c-amber">Fleet indivisibility (<span data-math="\\rho_h"></span>):</strong> longer detours tie up ship days and bid up shared charter rents across oceans.</li>
-                  <li><strong class="c-red">Rotation complementarity (<span data-math="\\mathcal{P}^S\\mathcal{Q}^S"></span>):</strong> disrupting one leg shrinks supply on sibling legs along the same rotation.</li>
-                </ul>
-              </li>
-            </ul>
-            <div class="eq-explain is-teal ${stage < 3 ? "bq-dim" : ""}" data-eq-readout
-                 data-desc-demand="<strong class='c-blue'>Recursive cargo demand:</strong> CES sourcing + sequential Fr&eacute;chet routing (<span data-math='\\theta_R=\\theta'></span>) feed endogenous freight <span data-math='q_e/v_e'></span> and port congestion <span data-math='D_i D_j'></span> back into trade."
-                 data-tone-demand=""
-                 data-desc-supply="<strong class='c-red'>Multi-stop vessel supply:</strong> Bellman loop-revenue recursion (<span data-math='\\mathcal{P}^S,\\mathcal{Q}^S'></span>) + flexible loads <span data-math='u_{he}=(q_e/R_{he})^\\zeta'></span> couple sibling legs and pool ships via rent <span data-math='\\rho_h'></span>."
-                 data-tone-supply="is-red">
-              <span class="eq-explain-hint">Hover or click equation</span>
+          <ul class="bq-list deriv">
+            <li>
+              <strong>Disaggregated link clearing (<span data-math="S_e^D = S_e^S"></span>):</strong> recursive cargo demand meets multi-stop vessel supply on every leg:
+              <div class="bq-eq-wrap"><div class="bq-eq boxed" data-display="true" data-math="${demPart} \\;=\\; ${supPart}"></div></div>
+            </li>
+            <li class="${stage < 2 ? "bq-dim" : ""}">
+              <strong>Two propagation channels</strong> operate inside vessel supply:
+              <ul class="bq-sub">
+                <li><strong class="c-amber">Fleet indivisibility (<span data-math="\\rho_h"></span>):</strong> longer detours tie up ship days and bid up shared charter rents across oceans.</li>
+                <li><strong class="c-red">Rotation complementarity (<span data-math="\\mathcal{P}^S\\mathcal{Q}^S"></span>):</strong> disrupting one leg shrinks supply on sibling legs along the same rotation.</li>
+              </ul>
+            </li>
+            <li class="${stage < 3 ? "bq-dim" : ""}">
               <strong class="c-teal">Exact hat algebra (no rate data needed):</strong> observed slot loads <span data-math="u_e^0"></span> pin down baseline revenue shares &mdash; counterfactuals solve from schedules <span data-math="(d_e^0,u_e^0)"></span> alone.
-            </div>
-          </div>
+            </li>
+          </ul>
         `;
       },
       bindCopy: bindDetailBack,
