@@ -1732,7 +1732,7 @@
       start: 435,
       end: 450,
       print: false,
-      viewsLabel: "Sort top 20:",
+      viewsLabel: "Sort top 10:",
       state: { mode: "eez_bars", eezStage: 1 },
       views: [
         { id: "trade",   label: "Trade volume",   state: { eezSort: "trade" },   mapHeading: `<span class="map-kicker">Step 1: Own vs. foreign EEZ transit across 73 maritime economies (hover any bar)</span>` },
@@ -1757,7 +1757,7 @@
       label: "Fact 2 · 4. Global rival blocs (22%)",
       start: 450,
       end: 470,
-      viewsLabel: "Sort top 20:",
+      viewsLabel: "Sort top 10:",
       state: { mode: "eez_bars", eezStage: 2 },
       views: [
         { id: "trade",   label: "Trade volume",   state: { eezSort: "trade" },   mapHeading: `<span class="map-kicker">Own vs. foreign EEZ transit by UN voting bloc (73 maritime economies; Bailey et al., 2017)</span>` },

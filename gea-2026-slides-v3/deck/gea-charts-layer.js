@@ -112,7 +112,7 @@
   }
 
   /* ========================================================================
-     1. FACT 2 WORLD EEZ COMPOSITION (73 countries, top 20 + global medians)
+     1. FACT 2 WORLD EEZ COMPOSITION (73 countries, compact top 10 + medians)
      ======================================================================== */
   function drawEezBars(api, state, meta) {
     const ch = window.FLW_CHARTS && window.FLW_CHARTS.eez;
@@ -130,22 +130,22 @@
     } else {
       rows.sort((a, b) => b.exp_bn - a.exp_bn);
     }
-    const top = rows.slice(0, 20);
+    const top = rows.slice(0, 10);
 
-    const rect = [170, 158, 1260, 494];
-    const plotX = rect[0] + 152;
-    const plotY = rect[1] + 36;
-    const plotW = rect[2] - 252;
-    const plotH = rect[3] - 74;
+    // Compact, optically centered plot box (leaves generous breathing room)
+    const plotX = 448;
+    const plotY = 284;
+    const plotW = 720;
+    const plotH = 330;
     const rowH = plotH / top.length;
-    const barH = Math.min(15, rowH * 0.68);
+    const barH = Math.min(16, rowH * 0.50);
 
-    const cOwn = T.isDark ? "#94a3b8" : "#848f9a";
-    const cForeign = T.orange;
-    const cSame = T.isDark ? "#38bdf8" : "#1d6f8a";
-    const cRival = T.isDark ? "#f87171" : "#b5453c";
-    const cUnavail = T.isDark ? "#475569" : "#b8c2c7";
-    const cHigh = T.isDark ? "#1e293b" : "#e6edf1";
+    const cOwn = T.isDark ? "#94a3b8" : "#96a2ae";
+    const cForeign = T.isDark ? "#fb923c" : "#d97736";
+    const cSame = T.isDark ? "#38bdf8" : "#2b7b96";
+    const cRival = T.isDark ? "#f87171" : "#bf4e45";
+    const cUnavail = T.isDark ? "#475569" : "#c7d0d8";
+    const cHigh = T.isDark ? "#1e293b" : "#eaf0f4";
 
     ctx.save();
     api.resetScreen();
@@ -154,29 +154,30 @@
     [0, 25, 50, 75, 100].forEach((v) => {
       const x = plotX + (v / 100) * plotW;
       ctx.strokeStyle = v === 0 ? T.axis : T.gridLine;
-      ctx.lineWidth = v === 0 ? 1.4 : 1;
+      ctx.lineWidth = v === 0 ? 1.2 : 0.85;
       ctx.beginPath();
-      ctx.moveTo(x, plotY - 4);
-      ctx.lineTo(x, plotY + plotH);
+      ctx.moveTo(x, plotY - 2);
+      ctx.lineTo(x, plotY + plotH + 2);
       ctx.stroke();
 
       ctx.fillStyle = T.muted;
-      ctx.font = `400 ${TICK_SIZE}px ${FONT}`;
+      ctx.font = `400 13.5px ${FONT}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
-      ctx.fillText(`${v}%`, x, plotY + plotH + 8);
+      ctx.fillText(`${v}%`, x, plotY + plotH + 10);
     });
 
     ctx.fillStyle = T.inkSoft;
-    ctx.font = `600 ${AXIS_SIZE}px ${FONT}`;
+    ctx.font = `500 14.5px ${FONT}`;
     ctx.textAlign = "center";
-    ctx.fillText("Share of total routed maritime trade distance (% of route)", plotX + plotW / 2, plotY + plotH + 30);
+    ctx.textBaseline = "top";
+    ctx.fillText("Share of routed maritime trade distance (%)", plotX + plotW / 2, plotY + plotH + 34);
 
-    // Draw 20 country stacked horizontal bars (locked height/order across stage 1 & 2)
+    // Draw 10 country stacked horizontal bars with crisp rounded endcaps & single right-hand value
     top.forEach((r, i) => {
       const cy = plotY + (i + 0.5) * rowH;
       const by = cy - barH / 2;
-      const frac = stage === 1 ? clamp(prog * 1.25 - i * 0.015, 0, 1) : 1;
+      const frac = stage === 1 ? clamp(prog * 1.25 - i * 0.02, 0, 1) : 1;
 
       const segs =
         stage === 1
@@ -192,82 +193,101 @@
               { val: r.unavail || 0, col: cUnavail, key: "unavail" },
               { val: r.high, col: cHigh, key: "high" },
             ];
-      let curX = plotX;
-      segs.forEach((s) => {
-        const w = (s.val / 100) * plotW * frac;
-        if (w > 0.3) {
-          ctx.fillStyle = s.col;
-          ctx.fillRect(curX, by, w, barH);
-          // Crisp inline white percentage inside Other-bloc EEZ bar (matching TeX p14!)
-          if (stage >= 2 && s.key === "rival" && w >= 42 && frac > 0.85) {
-            ctx.fillStyle = "#ffffff";
-            ctx.font = `600 11px ${FONT}`;
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText(r.rival.toFixed(1), curX + w / 2, cy + 0.5);
+
+      const totalW = Math.max(0, plotW * frac);
+      if (totalW > 0.5) {
+        const rad = Math.min(3, barH / 2, totalW / 2);
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(plotX + rad, by);
+        ctx.lineTo(plotX + totalW - rad, by);
+        ctx.quadraticCurveTo(plotX + totalW, by, plotX + totalW, by + rad);
+        ctx.lineTo(plotX + totalW, by + barH - rad);
+        ctx.quadraticCurveTo(plotX + totalW, by + barH, plotX + totalW - rad, by + barH);
+        ctx.lineTo(plotX + rad, by + barH);
+        ctx.quadraticCurveTo(plotX, by + barH, plotX, by + barH - rad);
+        ctx.lineTo(plotX, by + rad);
+        ctx.quadraticCurveTo(plotX, by, plotX + rad, by);
+        ctx.closePath();
+        ctx.clip();
+
+        let curX = plotX;
+        segs.forEach((s) => {
+          const w = (s.val / 100) * plotW * frac;
+          if (w > 0.3) {
+            ctx.fillStyle = s.col;
+            ctx.fillRect(curX, by, w + 0.5, barH);
+            curX += w;
           }
-          curX += w;
-        }
-      });
+        });
+        ctx.restore();
+      }
 
       // Country label
       ctx.fillStyle = (r.c === "China" || r.c === "United States") ? T.blue : T.ink;
-      ctx.font = `${(r.c === "China" || r.c === "United States") ? "600" : "400"} ${ROW_SIZE}px ${FONT}`;
+      ctx.font = `${(r.c === "China" || r.c === "United States") ? "600" : "400"} 15px ${FONT}`;
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
-      ctx.fillText(r.c, plotX - 12, cy);
+      ctx.fillText(r.c, plotX - 14, cy);
 
-      // Right-hand metric tag (stage 1: foreign %, stage 2: rival %)
+      // Single clean right-hand percentage label (full decimals on hover)
       if (stage === 1) {
-        ctx.fillStyle = r.foreign_eez_pct >= 75 ? T.orange : T.muted;
-        ctx.font = `${r.foreign_eez_pct >= 75 ? "600" : "400"} ${VAL_SIZE}px ${FONT}`;
+        const forPct = Math.round(r.foreign_eez_pct);
+        ctx.fillStyle = forPct >= 75 ? T.orange : T.muted;
+        ctx.font = `${forPct >= 75 ? "600" : "400"} 14.5px ${FONT}`;
         ctx.textAlign = "left";
-        ctx.fillText(`${r.foreign_eez_pct.toFixed(0)}% foreign`, plotX + plotW + 10, cy);
+        ctx.fillText(`${forPct}% foreign`, plotX + plotW + 14, cy);
       } else {
-        ctx.fillStyle = r.rival_eez_pct >= 30 ? T.red : T.muted;
-        ctx.font = `${r.rival_eez_pct >= 30 ? "600" : "400"} ${VAL_SIZE}px ${FONT}`;
+        const rivPct = Math.round(r.rival_eez_pct);
+        ctx.fillStyle = rivPct >= 30 ? T.red : T.muted;
+        ctx.font = `${rivPct >= 30 ? "600" : "400"} 14.5px ${FONT}`;
         ctx.textAlign = "left";
-        ctx.fillText(`${r.rival_eez_pct.toFixed(0)}% rival`, plotX + plotW + 10, cy);
+        ctx.fillText(`${rivPct}% rival`, plotX + plotW + 14, cy);
       }
 
       api.addHitRect(
-        [rect[0], cy - rowH / 2, rect[2], rowH],
+        [plotX - 145, cy - rowH / 2, plotW + 255, rowH],
         `<b>${r.c} (${r.bloc === "US" ? "U.S.-aligned" : "China-aligned"} UN bloc)</b>` +
           `Foreign EEZ share: <strong>${r.foreign_eez_pct.toFixed(1)}%</strong> · Opposing-bloc EEZ: <strong>${r.rival_eez_pct.toFixed(1)}%</strong><br>` +
           `Full route: Own ${r.own.toFixed(0)}% · Same-bloc ${r.same.toFixed(0)}% · Rival ${r.rival.toFixed(0)}% · High seas ${r.high.toFixed(0)}%`
       );
     });
 
-    // Global 73-country median summary callout on top-right
+    // Calm centered summary caption + legend stacked cleanly above the compact bars
+    const rankTag =
+      sortBy === "rival"
+        ? "Top 10 by opposing-bloc share"
+        : sortBy === "foreign"
+          ? "Top 10 by foreign-EEZ share"
+          : "Top 10 maritime economies";
     const medText =
       stage === 1
-        ? `73-country median:  Foreign waters = ${ch.median_foreign_pct.toFixed(1)}%`
-        : `73-country medians:  Foreign = ${ch.median_foreign_pct.toFixed(1)}%  ·  Opposing bloc = ${ch.median_rival_pct.toFixed(1)}%`;
+        ? `${rankTag}  ·  73-country median: ${Math.round(ch.median_foreign_pct)}% foreign waters`
+        : `${rankTag}  ·  73-country medians: ${Math.round(ch.median_foreign_pct)}% foreign  ·  ${Math.round(ch.median_rival_pct)}% opposing bloc`;
     ctx.fillStyle = T.blue;
-    ctx.font = `600 14px ${FONT}`;
-    ctx.textAlign = "right";
+    ctx.font = `600 14.5px ${FONT}`;
+    ctx.textAlign = "center";
     ctx.textBaseline = "bottom";
-    ctx.fillText(medText, plotX + plotW, plotY - 12);
+    ctx.fillText(medText, plotX + plotW / 2, plotY - 48);
 
-    // Legend top-left
     drawLegendRow(
       ctx,
       stage === 1
         ? [
             { label: "Own EEZ", color: cOwn },
-            { label: "Foreign EEZ (all sovereigns)", color: cForeign },
+            { label: "Foreign EEZ", color: cForeign },
             { label: "High seas", color: cHigh },
           ]
         : [
             { label: "Own EEZ", color: cOwn },
-            { label: "Foreign · same UN bloc", color: cSame },
-            { label: "Foreign · opposing UN bloc", color: cRival },
+            { label: "Same UN bloc", color: cSame },
+            { label: "Opposing UN bloc", color: cRival },
             { label: "High seas", color: cHigh },
           ],
-      plotX + (stage === 1 ? 195 : 262),
-      plotY - 18,
+      plotX + plotW / 2,
+      plotY - 24,
       T,
-      13
+      13.5
     );
 
     ctx.restore();
