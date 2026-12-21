@@ -32,20 +32,31 @@
     { key: "panama",  short: "Panama",  label: "Panama Canal" },
   ];
 
-  function agendaHtml(activeIdx, subtitle = "") {
+  function agendaHtml(activeIdx, activeSubIdx = 0) {
     const items = [
       "1. Framework and Empirical Facts",
       "2. Quantitative Model and Mechanism",
       "3. Quantification, Diagnostic, and Validation",
       "4. Quantitative Applications",
     ];
+    const appSubs = [
+      "4.1 Global Maritime Closures",
+      "4.2 Taiwan Blockade and Counterblockades",
+    ];
     return `<ul class="agenda-list">${items
-      .map(
-        (txt, i) =>
-          `<li class="agenda-item ${i + 1 === activeIdx ? "is-active" : ""}">${txt}${
-            i + 1 === activeIdx && subtitle ? `<div class="agenda-sub">${subtitle}</div>` : ""
-          }</li>`
-      )
+      .map((txt, i) => {
+        const isAct = i + 1 === activeIdx;
+        const subHtml =
+          i + 1 === 4 && isAct && activeSubIdx > 0
+            ? `<ul class="agenda-sub-list">${appSubs
+                .map(
+                  (st, j) =>
+                    `<li class="agenda-sub-item ${j + 1 === activeSubIdx ? "is-active" : ""}">${st}</li>`
+                )
+                .join("")}</ul>`
+            : "";
+        return `<li class="agenda-item ${isAct ? "is-active" : ""}">${txt}${subHtml}</li>`;
+      })
       .join("")}</ul>`;
   }
 
@@ -652,28 +663,29 @@
           <li>
             Measure <span class="c-blue">exposure</span>, <span class="c-teal">detours</span>, and <span class="c-red">rotations</span> from liner schedules.
             <ul class="bq-sub">
-              <li>Trade crosses <strong>foreign (~80%)</strong> and <strong>rival (22%)</strong> waters.</li>
+              <li><strong>68%</strong> of trade crosses eight chokepoints (<strong>33% &ge;2</strong>).</li>
+              <li>Crosses <strong>foreign (~80%)</strong> and <strong>rival (22%)</strong> waters.</li>
               <li>Rotations link <strong>25–43%</strong> of slots to straits.</li>
             </ul>
           </li>
           <li class="${stage < 2 ? "bq-dim" : ""}">
-            Build a quantitative model of <span class="c-red">containerized shipping</span> and <span class="c-blue">GE trade</span>.
+            Quantitative model of <span class="c-red">containerized shipping</span> and <span class="c-blue">GE trade</span>.
             <ul class="bq-sub">
-              <li><strong>Disaggregated freight markets:</strong> <strong>indivisible fleets</strong> on <strong>rotations</strong> create <strong>complementarity</strong> &amp; backhauls.</li>
-              <li>Recursive gravity solves in <strong>exact hat algebra</strong> from schedules.</li>
+              <li><strong>Disaggregated freight:</strong> <strong>indivisible fleets</strong> on <strong>rotations</strong> &rarr; <strong>complementarity</strong> &amp; backhauls.</li>
+              <li>Recursive gravity solves via <strong>exact hat algebra</strong>.</li>
             </ul>
           </li>
           <li class="${stage < 3 ? "bq-dim" : ""}">
-            Validate on the <strong>2024 Red Sea crisis</strong>.
+            Validate on <strong>2024 Red Sea crisis</strong>.
             <ul class="bq-sub">
-              <li>Matches rerouting, freight, and cargo (<strong>rejecting fixed freight</strong>).</li>
-              <li>Reproduces <strong>off-Suez spillovers</strong> across unexposed lanes.</li>
+              <li>Matches rerouting, freight, cargo (<strong>rejects fixed freight</strong>).</li>
+              <li>Reproduces <strong>off-Suez spillovers</strong> on unexposed lanes.</li>
             </ul>
           </li>
           <li class="${stage < 4 ? "bq-dim" : ""}">
             Quantify <strong>global closures</strong>, <strong>Taiwan</strong>, and <strong>counterblockades</strong>.
             <ul class="bq-sub">
-              <li>Supply turns <strong>local shocks into global ripples</strong>: <strong>4–6&times;</strong> losses (&gt;<strong>$1T</strong>).</li>
+              <li>Supply turns <strong>local shocks into global ripples</strong> (<strong>4–6&times;</strong>, &gt;<strong>$1T</strong>).</li>
               <li><strong>Taiwan</strong> hits hubs; <strong>+ Malacca</strong> flips China, lifts <strong>Sunda ~8&times;</strong>.</li>
             </ul>
           </li>
@@ -2832,15 +2844,15 @@
     // =======================================================================
     {
       key: "24/agenda",
-      slideId: "agenda4",
+      slideId: "agenda4a",
       layout: "agenda",
       canvas: false,
       title: "Agenda",
-      label: "Agenda · 4. Applications",
+      label: "Agenda · 4.1 Global Closures",
       start: 1665,
       end: 1675,
       print: true,
-      copy: agendaHtml(4, "4.1 Global Closures &nbsp;&nbsp;&amp;&nbsp;&nbsp; 4.2 Taiwan Blockade and Counterblockades"),
+      copy: agendaHtml(4, 1),
     },
 
     {
@@ -2972,6 +2984,19 @@
           </ul>
         </div>
       `,
+    },
+
+    {
+      key: "27/agenda",
+      slideId: "agenda4b",
+      layout: "agenda",
+      canvas: false,
+      title: "Agenda",
+      label: "Agenda · 4.2 Taiwan Blockade",
+      start: 1885,
+      end: 1892,
+      print: true,
+      copy: agendaHtml(4, 2),
     },
 
     {

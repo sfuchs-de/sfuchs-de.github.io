@@ -667,6 +667,30 @@ body.is-fullscreen .bq-stage {
   color: var(--bq-agenda-sub);
 }
 
+.agenda-sub-list {
+  list-style: none;
+  margin: 16px 0 0 0;
+  padding: 0 0 0 40px;
+}
+
+.agenda-sub-item {
+  font-size: 26px;
+  line-height: 1.44;
+  font-weight: 400;
+  color: var(--bq-agenda-muted);
+  margin-bottom: 10px;
+  transition: color 240ms var(--ease);
+}
+
+.agenda-sub-item:last-child {
+  margin-bottom: 0;
+}
+
+.agenda-sub-item.is-active {
+  color: var(--bq-agenda-sub);
+  font-weight: 500;
+}
+
 /* ==========================================================================
    Exact TeX BQ / Treb Blue-Dot Lists
    (12pt*0.9 helvet = 27.5px L1, 10.5pt*0.9 = 24px L2, tiny 6px/4.5px dots)

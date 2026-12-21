@@ -33,20 +33,31 @@
     { key: "panama",  short: "Panama",  label: "Panama Canal" },
   ];
 
-  function agendaHtml(activeIdx, subtitle = "") {
+  function agendaHtml(activeIdx, activeSubIdx = 0) {
     const items = [
       "1. Framework and Empirical Facts",
       "2. Quantitative Model and Mechanism",
       "3. Quantification, Diagnostic, and Validation",
       "4. Quantitative Applications",
     ];
+    const appSubs = [
+      "4.1 Global Maritime Closures",
+      "4.2 Taiwan Blockade and Counterblockades",
+    ];
     return `<ul class="agenda-list">${items
-      .map(
-        (txt, i) =>
-          `<li class="agenda-item ${i + 1 === activeIdx ? "is-active" : ""}">${txt}${
-            i + 1 === activeIdx && subtitle ? `<div class="agenda-sub">${subtitle}</div>` : ""
-          }</li>`
-      )
+      .map((txt, i) => {
+        const isAct = i + 1 === activeIdx;
+        const subHtml =
+          i + 1 === 4 && isAct && activeSubIdx > 0
+            ? `<ul class="agenda-sub-list">${appSubs
+                .map(
+                  (st, j) =>
+                    `<li class="agenda-sub-item ${j + 1 === activeSubIdx ? "is-active" : ""}">${st}</li>`
+                )
+                .join("")}</ul>`
+            : "";
+        return `<li class="agenda-item ${isAct ? "is-active" : ""}">${txt}${subHtml}</li>`;
+      })
       .join("")}</ul>`;
   }
 
@@ -417,28 +428,29 @@
           <li>
             Measure <span class="c-blue">exposure</span>, <span class="c-teal">detours</span>, and <span class="c-red">rotations</span> from liner schedules.
             <ul class="bq-sub">
-              <li>Trade crosses <strong>foreign (~80%)</strong> and <strong>rival (22%)</strong> waters.</li>
+              <li><strong>68%</strong> of trade crosses eight chokepoints (<strong>33% &ge;2</strong>).</li>
+              <li>Crosses <strong>foreign (~80%)</strong> and <strong>rival (22%)</strong> waters.</li>
               <li>Rotations link <strong>25–43%</strong> of slots to straits.</li>
             </ul>
           </li>
           <li class="${stage < 2 ? "bq-dim" : ""}">
-            Build a quantitative model of <span class="c-red">containerized shipping</span> and <span class="c-blue">GE trade</span>.
+            Quantitative model of <span class="c-red">containerized shipping</span> and <span class="c-blue">GE trade</span>.
             <ul class="bq-sub">
-              <li><strong>Disaggregated freight markets:</strong> <strong>indivisible fleets</strong> on <strong>rotations</strong> create <strong>complementarity</strong> &amp; backhauls.</li>
-              <li>Recursive gravity solves in <strong>exact hat algebra</strong> from schedules.</li>
+              <li><strong>Disaggregated freight:</strong> <strong>indivisible fleets</strong> on <strong>rotations</strong> &rarr; <strong>complementarity</strong> &amp; backhauls.</li>
+              <li>Recursive gravity solves via <strong>exact hat algebra</strong>.</li>
             </ul>
           </li>
           <li class="${stage < 3 ? "bq-dim" : ""}">
-            Validate on the <strong>2024 Red Sea crisis</strong>.
+            Validate on <strong>2024 Red Sea crisis</strong>.
             <ul class="bq-sub">
-              <li>Matches rerouting, freight, and cargo (<strong>rejecting fixed freight</strong>).</li>
-              <li>Reproduces <strong>off-Suez spillovers</strong> across unexposed lanes.</li>
+              <li>Matches rerouting, freight, cargo (<strong>rejects fixed freight</strong>).</li>
+              <li>Reproduces <strong>off-Suez spillovers</strong> on unexposed lanes.</li>
             </ul>
           </li>
           <li class="${stage < 4 ? "bq-dim" : ""}">
             Quantify <strong>global closures</strong>, <strong>Taiwan</strong>, and <strong>counterblockades</strong>.
             <ul class="bq-sub">
-              <li>Supply turns <strong>local shocks into global ripples</strong>: <strong>4–6&times;</strong> losses (&gt;<strong>$1T</strong>).</li>
+              <li>Supply turns <strong>local shocks into global ripples</strong> (<strong>4–6&times;</strong>, &gt;<strong>$1T</strong>).</li>
               <li><strong>Taiwan</strong> hits hubs; <strong>+ Malacca</strong> flips China, lifts <strong>Sunda ~8&times;</strong>.</li>
             </ul>
           </li>
@@ -1098,14 +1110,15 @@
 
   // Split Model (2/3): Multi-Stop Vessel Supply (3 clicks)
   function makeV3SupplyStep({ key, label, start, end, print = false, stage = 3 }) {
+    const revCore = `\\eqpart{rev}{\\underbrace{\\tfrac{R_{he}(q_e,\\rho_h)}{\\rho_h}}_{\\text{leg rev./rent}}}`;
     const weightTex =
       stage === 1
-        ? `W_{he} \\;=\\; a_{he}\\,\\exp\\!\\Bigl(\\varphi\\Bigl[\\hired{\\underbrace{\\tfrac{R_{he}(q_e,\\rho_h)}{\\rho_h}}_{\\text{leg rev./rent}}} - \\underbrace{d_e}_{\\text{days}}\\Bigr]\\Bigr)`
-        : `W_{he} \\;=\\; a_{he}\\,\\exp\\!\\Bigl(\\varphi\\Bigl[\\underbrace{\\tfrac{R_{he}(q_e,\\rho_h)}{\\rho_h}}_{\\text{leg rev./rent}} - \\underbrace{d_e}_{\\text{days}}\\Bigr]\\Bigr)`;
+        ? `W_{he} \\;=\\; \\eqpart{access}{\\underbrace{a_{he}}_{\\text{access}}}\\,\\exp\\!\\Bigl(\\varphi\\Bigl[\\hired{${revCore}} - \\eqpart{days}{\\underbrace{d_e}_{\\text{days}}}\\Bigr]\\Bigr)`
+        : `W_{he} \\;=\\; \\eqpart{access}{\\underbrace{a_{he}}_{\\text{access}}}\\,\\exp\\!\\Bigl(\\varphi\\Bigl[${revCore} - \\eqpart{days}{\\underbrace{d_e}_{\\text{days}}}\\Bigr]\\Bigr)`;
     const supBoxTex =
       stage < 3
-        ? `\\cdim{S^S_{he} \\;=\\; K_h\\frac{\\partial\\rho_h}{\\partial q_e} \\;=\\; \\underbrace{\\widetilde\\Lambda_h\\,W_{he}}_{\\text{fleet }K_h\\text{ \\& leg}} \\;\\cdot\\; \\underbrace{\\mathcal{P}^S_{h,i(e)}\\,\\mathcal{Q}^S_{h,j(e)}}_{\\text{loop complementarity}} \\;\\cdot\\; \\underbrace{u_{he}^{1-1/\\zeta}}_{\\text{slot load}}}`
-        : `\\textcolor{#b22c2c}{S^S_{he}} \\;=\\; K_h\\frac{\\partial\\rho_h}{\\partial q_e} \\;=\\; \\underbrace{\\widetilde\\Lambda_h\\,W_{he}}_{\\text{fleet }K_h\\text{ \\& leg}} \\;\\cdot\\; \\hired{\\underbrace{\\textcolor{#b22c2c}{\\mathcal{P}^S_{h,i(e)}\\,\\mathcal{Q}^S_{h,j(e)}}}_{\\text{loop complementarity}}} \\;\\cdot\\; \\underbrace{\\textcolor{#007a72}{u_{he}^{1-1/\\zeta}}}_{\\text{slot load}}`;
+        ? `\\cdim{S^S_{he} \\;=\\; K_h\\frac{\\partial\\rho_h}{\\partial q_e} \\;=\\; \\underbrace{\\widetilde\\Lambda_h}_{\\text{fleet }K_h}\\;\\underbrace{W_{he}}_{\\text{leg}} \\;\\cdot\\; \\underbrace{\\mathcal{P}^S_{h,i(e)}\\,\\mathcal{Q}^S_{h,j(e)}}_{\\text{loop complementarity}} \\;\\cdot\\; \\underbrace{u_{he}^{1-1/\\zeta}}_{\\text{paid-slot share}}}`
+        : `\\textcolor{#b22c2c}{S^S_{he}} \\;=\\; K_h\\frac{\\partial\\rho_h}{\\partial q_e} \\;=\\; \\eqpart{scale}{\\underbrace{\\widetilde\\Lambda_h}_{\\text{fleet }K_h}}\\;\\eqpart{leg}{\\underbrace{W_{he}}_{\\text{leg}}} \\;\\cdot\\; \\hired{\\eqpart{loop}{\\underbrace{\\textcolor{#b22c2c}{\\mathcal{P}^S_{h,i(e)}\\,\\mathcal{Q}^S_{h,j(e)}}}_{\\text{loop complementarity}}}} \\;\\cdot\\; \\eqpart{load}{\\underbrace{\\textcolor{#007a72}{u_{he}^{1-1/\\zeta}}}_{\\text{paid-slot share}}}`;
     return {
       key,
       slideId: "model-supply",
@@ -1162,23 +1175,32 @@
           `;
         }
         return `
-          <ul class="bq-list deriv">
-            <li>
-              <strong>Fixed fleets &amp; flexible loads:</strong> carriers (<span data-math="K_h"></span>, home <span data-math="n_h"></span>) load paid slots (<span data-math="q_e"></span>, share <span data-math="u_{he}"></span>) or sail empty on closed loops:
-              <div class="bq-eq compact" data-display="true" data-math="${weightTex}"></div>
-            </li>
-            <li class="${stage < 2 ? "bq-dim" : ""}">
-              <strong>Recursive loop revenue:</strong> Bellman access (<span data-math="\\mathcal{P}^S_{h,i}"></span> from home, <span data-math="\\mathcal{Q}^S_{h,j}"></span> back home) mirrors cargo routing:
-              <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}^S_{h,i} = \\mathbf{1}\\{i=n_h\\} + \\sum_k W_{h,ki}\\mathcal{P}^S_{h,k}, \\qquad \\mathcal{Q}^S_{h,j} = \\mathbf{1}\\{j=n_h\\} + \\sum_k W_{h,jk}\\mathcal{Q}^S_{h,k}."></div>
-              <ul class="bq-sub">
-                <li>Zero-profit fleet chartering (<span data-math="\\mathcal{Q}^S_{h,n_h}(\\rho_h)-1 = \\bar\\Psi_h"></span>) pins down one daily rent <span class="c-red" data-math="\\rho_h(q)"></span> per fleet.</li>
-              </ul>
-            </li>
-            <li class="${stage < 3 ? "bq-dim" : ""}">
-              <strong class="c-red">Rotational supply gravity</strong> (Hotelling&rsquo;s lemma):
-              <div class="bq-eq-wrap"><div class="bq-eq boxed compact" data-display="true" data-math="${supBoxTex}"></div></div>
-            </li>
-          </ul>
+          <div data-eq-scope="v3supply">
+            <ul class="bq-list deriv compact">
+              <li>
+                <strong>Fixed fleets &amp; leg weights (<span data-math="W_{he}"></span>):</strong> fleet <span data-math="h"></span> (<span data-math="K_h"></span> ships, home <span data-math="n_h"></span>) values each leg by net day surplus:
+                <div class="bq-eq compact" data-display="true" data-math="${weightTex}"></div>
+                <ul class="bq-sub">
+                  <li><span data-eq-target="access"><span data-math="a_{he}"></span>: operational access</span>; &nbsp;<span data-math="\\varphi"></span>: Gumbel route elasticity; &nbsp;<span data-eq-target="rev"><span data-math="R_{he}"></span>: expected slot revenue (paid <span data-math="q_e"></span> vs. empty), <span data-math="\\rho_h"></span>: daily charter rent</span>; &nbsp;<span data-eq-target="days"><span data-math="d_e"></span>: sailing days</span>.</li>
+                </ul>
+              </li>
+              <li class="${stage < 2 ? "bq-dim" : ""}">
+                <strong>Recursive loop revenue:</strong> sequential loop choice collapses into two linear access vectors (mirroring cargo routing):
+                <div class="bq-eq compact" data-display="true" data-math="\\mathcal{P}^S_{h,i} = \\mathbf{1}\\{i=n_h\\} + \\sum_k W_{h,ki}\\mathcal{P}^S_{h,k}, \\qquad \\mathcal{Q}^S_{h,j} = \\mathbf{1}\\{j=n_h\\} + \\sum_k W_{h,jk}\\mathcal{Q}^S_{h,k}."></div>
+                <ul class="bq-sub">
+                  <li><span data-math="\\mathcal{P}^S_{h,i}"></span>: cumulative leg value from home <span data-math="n_h"></span> to <span data-math="i"></span>; &nbsp;<span data-math="\\mathcal{Q}^S_{h,j}"></span>: continuation value returning from <span data-math="j"></span> to <span data-math="n_h"></span>.</li>
+                  <li><strong>Zero-profit chartering:</strong> <span data-math="\\mathcal{Q}^S_{h,n_h}(\\rho_h)-1 = \\bar\\Psi_h"></span> equates full-loop value to outside option <span data-math="\\bar\\Psi_h"></span> &rarr; one rent <span class="c-red" data-math="\\rho_h(q)"></span> per fleet.</li>
+                </ul>
+              </li>
+              <li class="${stage < 3 ? "bq-dim" : ""}">
+                <strong class="c-red">Rotational supply gravity</strong> (Hotelling&rsquo;s lemma):
+                <div class="bq-eq-wrap"><div class="bq-eq boxed compact" data-display="true" data-math="${supBoxTex}"></div></div>
+                <ul class="bq-sub">
+                  <li><span data-eq-target="scale"><span data-math="\\widetilde\\Lambda_h"></span>: fleet-capacity scale (clears <span data-math="K_h"></span>)</span>; &nbsp;<span data-eq-target="loop"><span class="c-red" data-math="\\mathcal{P}^S_{h,i}\\mathcal{Q}^S_{h,j}"></span>: loop profitability around leg <span data-math="e"></span> (links sibling legs)</span>; &nbsp;<span data-eq-target="load"><span class="c-teal" data-math="u_{he}^{1-1/\\zeta}"></span>: paid-slot share (Fr&eacute;chet <span data-math="\\zeta"></span>)</span>.</li>
+                </ul>
+              </li>
+            </ul>
+          </div>
         `;
       },
       bindCopy: bindDetailBack,
@@ -2721,15 +2743,15 @@
     // =======================================================================
     {
       key: "16/agenda",
-      slideId: "agenda4",
+      slideId: "agenda4a",
       layout: "agenda",
       canvas: false,
       title: "Agenda",
-      label: "Agenda · 4. Applications",
+      label: "Agenda · 4.1 Global Closures",
       start: 965,
       end: 970,
       print: true,
-      copy: agendaHtml(4, "4.1 Global Closures &nbsp;&nbsp;&amp;&nbsp;&nbsp; 4.2 Taiwan Blockade and Counterblockades"),
+      copy: agendaHtml(4, 1),
     },
 
     {
@@ -2777,6 +2799,19 @@
     makeV2RouteSpreadStep({ key: "17/spread-local",  label: "Routes · 1. Local 1-leg",     start: 1015, end: 1040, print: false, scenVal: "hex_31929", rungVal: "single_leg_local",  metricVal: "q" }),
     makeV2RouteSpreadStep({ key: "17/spread-shared", label: "Routes · 2. + Shared fleet",  start: 1040, end: 1065, print: false, scenVal: "hex_31929", rungVal: "single_leg_shared", metricVal: "q" }),
     makeV2RouteSpreadStep({ key: "17/route-spread",  label: "Routes · 3. + Multi-stop",    start: 1065, end: 1095, print: true,  scenVal: "hex_31929", rungVal: "flw_full_ge",       metricVal: "q" }),
+
+    {
+      key: "18/agenda",
+      slideId: "agenda4b",
+      layout: "agenda",
+      canvas: false,
+      title: "Agenda",
+      label: "Agenda · 4.2 Taiwan Blockade",
+      start: 1095,
+      end: 1100,
+      print: true,
+      copy: agendaHtml(4, 2),
+    },
 
     {
       key: "18/tw-direct",
