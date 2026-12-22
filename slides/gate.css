@@ -159,6 +159,36 @@ body {
 }
 .bq-gate-foot a:hover { text-decoration: underline; }
 
+.bq-gate-spinner-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.bq-gate-spinner-row .bq-gate-title {
+  margin: 0;
+  font-size: 21px;
+}
+
+.bq-gate-spinner {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2.5px solid #dde2eb;
+  border-top-color: var(--gate-blue);
+  animation: bqGateSpin 0.8s linear infinite;
+}
+
+@keyframes bqGateSpin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bq-gate-spinner { animation: none; }
+}
+
 /* ---- Unlocked /slides/ Hub ---- */
 .hub-wrap {
   max-width: 960px;

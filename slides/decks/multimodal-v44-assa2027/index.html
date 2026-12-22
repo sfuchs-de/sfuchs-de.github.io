@@ -7,19 +7,19 @@
   <title>Protected Slides</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%233333b3'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="../../vendor/katex/katex.min.css">
-  <link rel="stylesheet" data-bq-gate="1" href="../../gate.css">
+  <link rel="stylesheet" data-bq-gate="1" href="../../gate.css?v=0ca60465">
   <script src="../../vendor/katex/katex.min.js"></script>
-  <script src="../../gate.js"></script>
+  <script data-bq-gate="1" src="../../gate.js?v=9464ff2f"></script>
 </head>
 <body>
   <main id="gateRoot"></main>
-  <script>
+  <script data-bq-gate="1">
     window.addEventListener("DOMContentLoaded", function () {
-      window.BQSlidesGate.initDeck({ payloadUrl: "./payload.enc", hubHref: "../../" }).catch(function (err) {
+      window.BQSlidesGate.initDeck({ payloadUrl: "./payload.enc?v=4df4b5e7", hubHref: "../../" }).catch(function (err) {
         var r = document.getElementById("gateRoot");
         if (r) r.innerHTML = '<div class="bq-gate-shell"><div class="bq-gate-card"><h1 class="bq-gate-title">Unable to load deck</h1><p class="bq-gate-sub">' + String(err) + '</p></div></div>';
       });
-    });
+    }, { once: true });
   </script>
 </body>
 </html>

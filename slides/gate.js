@@ -7,6 +7,36 @@
   "use strict";
 
   const STORAGE_PREFIX = "bq_slides_key_v1:";
+  let hubInitStarted = false;
+  let deckInitStarted = false;
+  let deckBooted = false;
+
+  function yieldFrame() {
+    return new Promise((resolve) => {
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(() => setTimeout(resolve, 0));
+      } else {
+        setTimeout(resolve, 0);
+      }
+    });
+  }
+
+  function renderLoadingScreen(heading, subtitle) {
+    document.body.classList.add("bq-gate-locked");
+    const root = document.getElementById("gateRoot") || document.body;
+    root.innerHTML = `
+      <div class="bq-gate-shell">
+        <div class="bq-gate-card bq-gate-loading">
+          <div class="bq-gate-eyebrow">Protected Research Slides</div>
+          <div class="bq-gate-spinner-row">
+            <span class="bq-gate-spinner" aria-hidden="true"></span>
+            <h1 class="bq-gate-title">${escHtml(heading)}</h1>
+          </div>
+          <p class="bq-gate-sub">${escHtml(subtitle)}</p>
+        </div>
+      </div>
+    `;
+  }
 
   function bytesToHex(u8) {
     return Array.from(u8, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -199,7 +229,9 @@
   // Mode 1: /slides/ Hub Unlock & Dashboard Renderer
   // -------------------------------------------------------------------------
   async function initHub({ catalogUrl = "./catalog.enc" } = {}) {
-    const resp = await fetch(catalogUrl, { cache: "no-store" });
+    if (hubInitStarted) return;
+    hubInitStarted = true;
+    const resp = await fetch(catalogUrl);
     if (!resp.ok) throw new Error(`Failed to fetch ${catalogUrl} (${resp.status})`);
     const env = parseEnvelope(await resp.arrayBuffer());
 
@@ -445,6 +477,10 @@
   }
 
   async function bootDecryptedDeck(packBytes, hubHref) {
+    if (deckBooted) return;
+    deckBooted = true;
+    window.__BQ_GATE_BOOT_COUNT = (window.__BQ_GATE_BOOT_COUNT || 0) + 1;
+
     const magic = String.fromCharCode(
       packBytes[0], packBytes[1], packBytes[2], packBytes[3], packBytes[4], packBytes[5]
     );
@@ -472,8 +508,8 @@
       document.documentElement.setAttribute(k, v);
     }
 
-    // 3. Remove lock-screen stylesheet and inject decrypted deck stylesheets in exact order
-    document.querySelectorAll("style[data-bq-gate], link[data-bq-gate]").forEach((el) => el.remove());
+    // 3. Remove lock-screen stylesheet/bootstrap scripts and inject decrypted deck stylesheets in exact order
+    document.querySelectorAll("style[data-bq-gate], link[data-bq-gate], script[data-bq-gate]").forEach((el) => el.remove());
     for (const st of manifest.styles || []) {
       const css = rewriteCssUrls(
         decoder.decode(packBytes.subarray(dataBase + st.offset, dataBase + st.offset + st.length)),
@@ -511,13 +547,21 @@
       document.head.appendChild(scriptEl);
     }
 
-    // 6. Trigger standard DOMContentLoaded boot for engine/deck.js
+    // 6. Trigger standard DOMContentLoaded boot for engine/deck.js (safe: gate listeners are { once: true } + guarded)
     window.dispatchEvent(new Event("DOMContentLoaded"));
     document.dispatchEvent(new Event("DOMContentLoaded"));
   }
 
   async function initDeck({ payloadUrl = "./payload.enc", hubHref = "../../" } = {}) {
-    const resp = await fetch(payloadUrl, { cache: "no-store" });
+    if (deckInitStarted || deckBooted) return;
+    deckInitStarted = true;
+
+    renderLoadingScreen(
+      "Loading presentation…",
+      "Downloading encrypted deck and checking your browser session."
+    );
+
+    const resp = await fetch(payloadUrl);
     if (!resp.ok) throw new Error(`Failed to fetch ${payloadUrl} (${resp.status})`);
     const env = parseEnvelope(await resp.arrayBuffer());
 
@@ -525,6 +569,11 @@
     const cached = await importCachedKey(env.saltHex);
     if (cached) {
       try {
+        renderLoadingScreen(
+          "Decrypting presentation…",
+          "Unpacking figures and initializing interactive slides locally."
+        );
+        await yieldFrame();
         const pt = await decryptEnvelope(env, cached);
         await bootDecryptedDeck(pt, hubHref);
         return;
@@ -542,6 +591,11 @@
         const key = await deriveKey(pw, env.salt, env.iterations);
         const pt = await decryptEnvelope(env, key);
         await storeKey(env.saltHex, key, remember);
+        renderLoadingScreen(
+          "Starting presentation…",
+          "Mounting slides and interactive visualizations."
+        );
+        await yieldFrame();
         await bootDecryptedDeck(pt, hubHref);
       },
     });
