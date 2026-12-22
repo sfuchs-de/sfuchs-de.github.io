@@ -264,9 +264,12 @@
               const darkHref = `${href}?theme=dark`;
               const printHref = `${href}?print=1`;
               const presHref = `${href}?presenter=1`;
+              const prefetchAttr = d.payload_v
+                ? ` data-prefetch="./decks/${encodeURIComponent(d.slug)}/payload.enc?v=${encodeURIComponent(d.payload_v)}"`
+                : "";
               const badgeCls = d.primary ? "hub-badge is-primary" : "hub-badge";
               return `
-                <div class="hub-deck-row${d.primary ? " is-primary" : ""}">
+                <div class="hub-deck-row${d.primary ? " is-primary" : ""}"${prefetchAttr}>
                   <div class="hub-deck-main">
                     <div class="hub-deck-head">
                       <a class="hub-deck-link" href="${href}">${escHtml(d.label)}</a>
@@ -357,6 +360,17 @@
 
       const searchEl = document.getElementById("hubSearch");
       const listEl = document.getElementById("hubList");
+      const prefetched = new Set();
+      function warmDeckRow(target) {
+        const row = target && target.closest ? target.closest(".hub-deck-row[data-prefetch]") : null;
+        if (!row) return;
+        const url = row.getAttribute("data-prefetch");
+        if (!url || prefetched.has(url)) return;
+        prefetched.add(url);
+        fetch(url).catch(() => {});
+      }
+      listEl.addEventListener("pointerover", (ev) => warmDeckRow(ev.target));
+      listEl.addEventListener("focusin", (ev) => warmDeckRow(ev.target));
       searchEl.addEventListener("input", () => {
         listEl.innerHTML = renderPapers(searchEl.value);
       });
@@ -395,10 +409,29 @@
   }
 
   // -------------------------------------------------------------------------
-  // Mode 2: Encrypted Deck Unlock & Runtime Bootstrapper
+  // Mode 2: Encrypted Deck Unlock & Runtime Bootstrapper (Inline + Lazy Blobs)
   // -------------------------------------------------------------------------
-  function installAssetShims(assetMap) {
-    if (!assetMap || assetMap.size === 0) return;
+  const BLANK_GIF = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+  function loadExternalScript(url) {
+    return new Promise((resolve, reject) => {
+      const el = document.createElement("script");
+      el.src = url;
+      el.async = false;
+      el.onload = () => resolve();
+      el.onerror = () => reject(new Error(`Failed to load shared script ${url}`));
+      document.head.appendChild(el);
+    });
+  }
+
+  function installAssetShims(assetMap, lazyMap, resolveLazyAsset) {
+    const hasAny = (assetMap && assetMap.size > 0) || (lazyMap && lazyMap.size > 0);
+    if (!hasAny) return;
+
+    const origFetch = window.fetch.bind(window);
+    const origSetAttr = Element.prototype.setAttribute;
+    const imgDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+    const innerDesc = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
 
     function normalizeAssetPath(raw) {
       if (typeof raw !== "string") return null;
@@ -408,36 +441,91 @@
       return clean.slice(idx);
     }
 
-    function resolveAsset(raw) {
+    function resolveAssetSync(raw) {
       const norm = normalizeAssetPath(raw);
       return norm && assetMap.has(norm) ? assetMap.get(norm) : raw;
     }
 
+    function notifyCanvasAssetReady() {
+      try {
+        window.dispatchEvent(new Event("bq-asset-loaded"));
+      } catch {}
+    }
+
+    function hydrateImageEl(el, normPath) {
+      el.__bqPendingAsset = normPath;
+      resolveLazyAsset(normPath)
+        .then((blobUrl) => {
+          if (el.__bqPendingAsset !== normPath) return;
+          el.__bqPendingAsset = null;
+          el.removeAttribute("data-bq-lazy-src");
+          if (imgDesc && imgDesc.set && el instanceof HTMLImageElement) {
+            el.addEventListener("load", notifyCanvasAssetReady, { once: true });
+            imgDesc.set.call(el, blobUrl);
+          } else {
+            origSetAttr.call(el, "src", blobUrl);
+          }
+          notifyCanvasAssetReady();
+        })
+        .catch(() => {
+          if (el.__bqPendingAsset === normPath) {
+            el.__bqPendingAsset = null;
+            try {
+              el.dispatchEvent(new Event("error"));
+            } catch {}
+          }
+        });
+    }
+
     // 1. Patch HTMLImageElement.prototype.src (handles `new Image(); img.src = "assets/..."`)
-    const imgDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
     if (imgDesc && imgDesc.set) {
       Object.defineProperty(HTMLImageElement.prototype, "src", {
         configurable: true,
         enumerable: imgDesc.enumerable,
         get: imgDesc.get,
         set(val) {
-          imgDesc.set.call(this, resolveAsset(val));
+          const norm = normalizeAssetPath(val);
+          if (norm && assetMap.has(norm)) {
+            this.__bqPendingAsset = null;
+            imgDesc.set.call(this, assetMap.get(norm));
+            return;
+          }
+          if (norm && lazyMap && lazyMap.has(norm)) {
+            hydrateImageEl(this, norm);
+            return;
+          }
+          this.__bqPendingAsset = null;
+          imgDesc.set.call(this, val);
         },
       });
     }
 
     // 2. Patch Element.prototype.setAttribute for src / poster
-    const origSetAttr = Element.prototype.setAttribute;
     Element.prototype.setAttribute = function (name, value) {
       const lc = String(name).toLowerCase();
       if ((lc === "src" || lc === "poster") && typeof value === "string") {
-        return origSetAttr.call(this, name, resolveAsset(value));
+        const norm = normalizeAssetPath(value);
+        if (norm && assetMap.has(norm)) {
+          this.__bqPendingAsset = null;
+          return origSetAttr.call(this, name, assetMap.get(norm));
+        }
+        if (norm && lazyMap && lazyMap.has(norm)) {
+          this.__bqPendingAsset = norm;
+          resolveLazyAsset(norm)
+            .then((blobUrl) => {
+              if (this.__bqPendingAsset !== norm) return;
+              this.__bqPendingAsset = null;
+              origSetAttr.call(this, name, blobUrl);
+              notifyCanvasAssetReady();
+            })
+            .catch(() => {});
+          return;
+        }
       }
       return origSetAttr.call(this, name, value);
     };
 
     // 3. Patch Element.prototype.innerHTML to rewrite assets/ URLs BEFORE browser fires network requests
-    const innerDesc = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
     if (innerDesc && innerDesc.set) {
       const attrRe = /(\b(?:src|poster|href)\s*=\s*)(["'])([^"']*assets\/[^"']+)\2/gi;
       Object.defineProperty(Element.prototype, "innerHTML", {
@@ -445,25 +533,71 @@
         enumerable: innerDesc.enumerable,
         get: innerDesc.get,
         set(html) {
+          let hasLazy = false;
           if (typeof html === "string" && html.includes("assets/")) {
-            html = html.replace(attrRe, (m, pfx, q, url) => `${pfx}${q}${resolveAsset(url)}${q}`);
+            html = html.replace(attrRe, (m, pfx, q, url) => {
+              const norm = normalizeAssetPath(url);
+              if (norm && assetMap.has(norm)) return `${pfx}${q}${assetMap.get(norm)}${q}`;
+              if (norm && lazyMap && lazyMap.has(norm)) {
+                hasLazy = true;
+                if (/^href/i.test(pfx.trim())) {
+                  return `data-bq-lazy-href=${q}${norm}${q} ${pfx}${q}#${q}`;
+                }
+                if (/^poster/i.test(pfx.trim())) {
+                  return `data-bq-lazy-poster=${q}${norm}${q} ${pfx}${q}${BLANK_GIF}${q}`;
+                }
+                return `data-bq-lazy-src=${q}${norm}${q} ${pfx}${q}${BLANK_GIF}${q}`;
+              }
+              return m;
+            });
           }
           innerDesc.set.call(this, html);
+          if (hasLazy && this.querySelectorAll) {
+            this.querySelectorAll("[data-bq-lazy-src]").forEach((el) => {
+              const norm = el.getAttribute("data-bq-lazy-src");
+              if (norm) hydrateImageEl(el, norm);
+            });
+            this.querySelectorAll("[data-bq-lazy-poster]").forEach((el) => {
+              const norm = el.getAttribute("data-bq-lazy-poster");
+              if (norm) {
+                resolveLazyAsset(norm)
+                  .then((blobUrl) => {
+                    el.removeAttribute("data-bq-lazy-poster");
+                    origSetAttr.call(el, "poster", blobUrl);
+                  })
+                  .catch(() => {});
+              }
+            });
+            this.querySelectorAll("[data-bq-lazy-href]").forEach((el) => {
+              const norm = el.getAttribute("data-bq-lazy-href");
+              if (norm) {
+                resolveLazyAsset(norm)
+                  .then((blobUrl) => {
+                    el.removeAttribute("data-bq-lazy-href");
+                    origSetAttr.call(el, "href", blobUrl);
+                  })
+                  .catch(() => {});
+              }
+            });
+          }
         },
       });
     }
 
-    // 4. Patch fetch() for any decrypted asset path
-    const origFetch = window.fetch.bind(window);
+    // 4. Patch fetch() for any decrypted asset path (inline or lazy)
     window.fetch = function (input, init) {
       if (typeof input === "string") {
-        const mapped = resolveAsset(input);
-        if (mapped !== input) return origFetch(mapped, init);
+        const norm = normalizeAssetPath(input);
+        if (norm && assetMap.has(norm)) return origFetch(assetMap.get(norm), init);
+        if (norm && lazyMap && lazyMap.has(norm)) {
+          return resolveLazyAsset(norm).then((blobUrl) => origFetch(blobUrl, init));
+        }
       }
       return origFetch(input, init);
     };
 
-    window.__BQ_RESOLVE_ASSET = resolveAsset;
+    window.__BQ_RESOLVE_ASSET = resolveAssetSync;
+    window.__BQ_RESOLVE_ASSET_ASYNC = resolveLazyAsset;
   }
 
   function rewriteCssUrls(cssText, assetMap) {
@@ -476,7 +610,7 @@
     });
   }
 
-  async function bootDecryptedDeck(packBytes, hubHref) {
+  async function bootDecryptedDeck(packBytes, hubHref, cryptoKey) {
     if (deckBooted) return;
     deckBooted = true;
     window.__BQ_GATE_BOOT_COUNT = (window.__BQ_GATE_BOOT_COUNT || 0) + 1;
@@ -492,14 +626,53 @@
     const decoder = new TextDecoder("utf-8");
     const manifest = JSON.parse(decoder.decode(packBytes.subarray(manifestStart, dataBase)));
 
-    // 1. Materialize decrypted assets as in-memory blob: URLs
+    // 1. Materialize inline decrypted assets + register lazy content-addressed encrypted blobs
     const assetMap = new Map();
     for (const a of manifest.assets || []) {
       const slice = packBytes.subarray(dataBase + a.offset, dataBase + a.offset + a.length);
       const blob = new Blob([slice], { type: a.mime || "application/octet-stream" });
       assetMap.set(a.path, URL.createObjectURL(blob));
     }
-    installAssetShims(assetMap);
+
+    const lazyMap = new Map();
+    for (const la of manifest.lazyAssets || []) {
+      lazyMap.set(la.path, la);
+    }
+
+    const rawFetch = window.fetch.bind(window);
+    const blobBase = hubHref ? (hubHref.endsWith("/") ? hubHref : hubHref + "/") + "blobs/" : "../../blobs/";
+    const inFlightBlobs = new Map();
+    let lazyFetchCount = 0;
+
+    function resolveLazyAsset(normPath) {
+      if (assetMap.has(normPath)) return Promise.resolve(assetMap.get(normPath));
+      const entry = lazyMap.get(normPath);
+      if (!entry) return Promise.reject(new Error(`Unknown lazy asset: ${normPath}`));
+      if (inFlightBlobs.has(entry.blob)) return inFlightBlobs.get(entry.blob);
+
+      const p = (async () => {
+        lazyFetchCount += 1;
+        window.__BQ_LAZY_FETCH_COUNT = lazyFetchCount;
+        const resp = await rawFetch(blobBase + entry.blob);
+        if (!resp.ok) throw new Error(`Failed to fetch blob ${entry.blob} (${resp.status})`);
+        const env = parseEnvelope(await resp.arrayBuffer());
+        const bytes = await decryptEnvelope(env, cryptoKey);
+        const blobUrl = URL.createObjectURL(new Blob([bytes], { type: entry.mime || "application/octet-stream" }));
+        for (const [k, v] of lazyMap.entries()) {
+          if (v.blob === entry.blob) assetMap.set(k, blobUrl);
+        }
+        return blobUrl;
+      })().catch((err) => {
+        inFlightBlobs.delete(entry.blob);
+        throw err;
+      });
+      inFlightBlobs.set(entry.blob, p);
+      return p;
+    }
+
+    window.__BQ_LAZY_FETCH_COUNT = 0;
+    window.__BQ_LAZY_ASSET_COUNT = lazyMap.size;
+    installAssetShims(assetMap, lazyMap, resolveLazyAsset);
 
     // 2. Restore original <html> attributes & document title
     document.body.classList.remove("bq-gate-locked");
@@ -536,6 +709,12 @@
         backLink.style.textDecoration = "none";
         tools.insertBefore(backLink, tools.firstChild);
       }
+    }
+
+    // 4b. Load any shared public vendor scripts (e.g., 50m Natural Earth world-land-<sha8>.js)
+    //     once via HTTP cache before evaluating decrypted deck scripts
+    for (const sh of manifest.sharedScripts || []) {
+      await loadExternalScript(sh.url);
     }
 
     // 5. Execute decrypted scripts synchronously in exact original <script> order
@@ -575,7 +754,7 @@
         );
         await yieldFrame();
         const pt = await decryptEnvelope(env, cached);
-        await bootDecryptedDeck(pt, hubHref);
+        await bootDecryptedDeck(pt, hubHref, cached);
         return;
       } catch (_err) {
         clearStoredKeys(env.saltHex);
@@ -596,7 +775,7 @@
           "Mounting slides and interactive visualizations."
         );
         await yieldFrame();
-        await bootDecryptedDeck(pt, hubHref);
+        await bootDecryptedDeck(pt, hubHref, key);
       },
     });
   }
